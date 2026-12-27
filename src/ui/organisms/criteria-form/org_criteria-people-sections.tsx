@@ -175,7 +175,7 @@ export const CriteriaPeopleSections: React.FC<CriteriaPeopleSectionsProps> = Rea
                 type="button"
                 disabled={disabled}
                 onClick={onBackToContactSearch}
-                className={`h-7 px-2 text-[13px] sm:text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 ${
+                className={`h-[40px] sm:h-7 px-2 text-[13px] sm:text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 ${
                   !state.manualContactMode
                     ? "bg-white text-brand-navy shadow-xs"
                     : "text-gray-600 hover:text-brand-navy"
@@ -188,7 +188,7 @@ export const CriteriaPeopleSections: React.FC<CriteriaPeopleSectionsProps> = Rea
                 type="button"
                 disabled={disabled}
                 onClick={() => onEnableManualContactMode()}
-                className={`h-7 px-2 text-[13px] sm:text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 ${
+                className={`h-[40px] sm:h-7 px-2 text-[13px] sm:text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 ${
                   state.manualContactMode
                     ? "bg-white text-brand-navy shadow-xs"
                     : "text-gray-600 hover:text-brand-navy"
@@ -287,7 +287,7 @@ export const CriteriaPeopleSections: React.FC<CriteriaPeopleSectionsProps> = Rea
                   type="button"
                   disabled={disabled || manualOwners.length >= MAX_MANUAL_OWNERS}
                   onClick={onAddManualOwner}
-                  className="w-full h-8 px-3 rounded-md border border-dashed border-gray-300 hover:border-brand-gold bg-gray-50/60 hover:bg-brand-gold/5 text-[13px] sm:text-[11px] font-semibold text-brand-navy flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-gray-300 disabled:hover:bg-gray-50/60"
+                  className="w-full h-[44px] sm:h-8 px-3 rounded-md border border-dashed border-gray-300 hover:border-brand-gold bg-gray-50/60 hover:bg-brand-gold/5 text-[13px] sm:text-[11px] font-semibold text-brand-navy flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-gray-300 disabled:hover:bg-gray-50/60"
                 >
                   <Plus size={13} className="text-brand-gold" />
                   <span>

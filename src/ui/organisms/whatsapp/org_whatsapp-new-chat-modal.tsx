@@ -67,7 +67,7 @@ export const OrgWhatsAppNewChatModal: React.FC<OrgWhatsAppNewChatModalProps> = R
         <div className="bg-white rounded-xl border border-gray-200 shadow-xl w-full max-w-lg overflow-hidden flex flex-col max-h-[85vh]">
           <div className="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center">
+              <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center">
                 <MessageSquarePlus size={16} className="text-brand-gold" />
               </div>
               <div>
@@ -82,7 +82,7 @@ export const OrgWhatsAppNewChatModal: React.FC<OrgWhatsAppNewChatModalProps> = R
             <button
               type="button"
               onClick={onClose}
-              className="w-7 h-7 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center cursor-pointer"
+              className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center cursor-pointer"
             >
               <X size={16} />
             </button>
@@ -175,7 +175,7 @@ export const OrgWhatsAppNewChatModal: React.FC<OrgWhatsAppNewChatModalProps> = R
                         className="w-full px-3 py-2.5 flex items-center justify-between gap-3 hover:bg-gray-50 text-left transition-colors cursor-pointer disabled:opacity-50"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-8 h-8 rounded-full bg-brand-navy text-white text-[13px] sm:text-[11px] font-bold flex items-center justify-center shrink-0">
+                          <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-full bg-brand-navy text-white text-[13px] sm:text-[11px] font-bold flex items-center justify-center shrink-0">
                             {getInitials(fullName || c.phone)}
                           </div>
                           <div className="min-w-0">

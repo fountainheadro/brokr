@@ -100,8 +100,8 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
       return (
         <header className="fixed top-0 left-0 right-0 w-full z-40 bg-white select-none shadow-none">
           {showTopNavbar && (
-            <div className="w-full h-[56px] sm:h-12 bg-white">
-              <div className="w-full max-w-[1024px] mx-auto px-4 sm:px-6 lg:px-0 h-[56px] sm:h-12 flex items-center justify-between">
+            <div className="w-full h-[64px] sm:h-12 bg-white">
+              <div className="w-full max-w-[1024px] mx-auto px-4 sm:px-6 lg:px-0 h-[64px] sm:h-12 flex items-center justify-between">
                 <div className="flex items-center h-full">
                   <a
                     href="/"
@@ -118,7 +118,7 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
                   <button
                     type="button"
                     onClick={onNativeShare}
-                    className="h-9 w-9 rounded-lg flex items-center justify-center bg-transparent hover:bg-gray-100 text-gray-500 hover:text-brand-navy transition-colors shrink-0 cursor-pointer select-none group"
+                    className="h-[44px] sm:h-9 w-[44px] sm:w-9 rounded-lg flex items-center justify-center bg-transparent hover:bg-gray-100 text-gray-500 hover:text-brand-navy transition-colors shrink-0 cursor-pointer select-none group"
                     title="Distribuie proprietatea prin aplicația nativă a dispozitivului"
                   >
                     <Share2
@@ -131,10 +131,10 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
             </div>
           )}
 
-          <div className="w-full border-b border-gray-200 h-[48px] sm:h-10 bg-white">
+          <div className="w-full border-b border-gray-200 h-[56px] sm:h-10 bg-white">
             <div
               ref={publicTabsContainerRef}
-              className="w-full max-w-[1024px] mx-auto px-4 sm:px-6 lg:px-0 h-[48px] sm:h-10 flex items-stretch justify-between gap-4 overflow-x-auto no-scrollbar"
+              className="w-full max-w-[1024px] mx-auto px-4 sm:px-6 lg:px-0 h-[56px] sm:h-10 flex items-stretch justify-between gap-4 overflow-x-auto no-scrollbar"
             >
               <div className="flex items-stretch shrink-0 overflow-x-auto no-scrollbar">
                 {visiblePublicNavSections.map((sect) => {
@@ -224,8 +224,8 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
     return (
       <>
         {showTopNavbar && (
-          <nav className="h-[56px] sm:h-12 shrink-0 bg-white border-b border-gray-200 select-none z-30">
-            <div className="w-full px-4 h-[56px] sm:h-12 flex items-center justify-between">
+          <nav className="h-[64px] sm:h-12 shrink-0 bg-white border-b border-gray-200 select-none z-30">
+            <div className="w-full px-4 h-[64px] sm:h-12 flex items-center justify-between">
               <div className="flex items-center h-full">
                 <span className="font-title text-[26px] sm:text-[22px] font-extrabold tracking-tight text-brand-navy leading-none flex items-center">
                   brokr<span className="text-brand-gold">.</span>
@@ -236,7 +236,7 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
                 <button
                   type="button"
                   onClick={onPrint}
-                  className="h-9 w-9 rounded-lg flex items-center justify-center bg-transparent hover:bg-gray-100 text-gray-500 hover:text-gray-900 transition-colors shrink-0 cursor-pointer select-none group"
+                  className="h-[44px] sm:h-9 w-[44px] sm:w-9 rounded-lg flex items-center justify-center bg-transparent hover:bg-gray-100 text-gray-500 hover:text-gray-900 transition-colors shrink-0 cursor-pointer select-none group"
                   title="Tipărește oferta"
                 >
                   <Printer
@@ -248,7 +248,7 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
                 <button
                   type="button"
                   onClick={onNativeShare}
-                  className="h-9 w-9 rounded-lg flex items-center justify-center bg-transparent hover:bg-gray-100 text-gray-500 hover:text-brand-navy transition-colors shrink-0 cursor-pointer select-none group"
+                  className="h-[44px] sm:h-9 w-[44px] sm:w-9 rounded-lg flex items-center justify-center bg-transparent hover:bg-gray-100 text-gray-500 hover:text-brand-navy transition-colors shrink-0 cursor-pointer select-none group"
                   title="Distribuie proprietatea"
                 >
                   <Share2
@@ -273,7 +273,7 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
                 type="button"
                 onClick={onAddActivity}
                 aria-label="Adaugă activitate pentru această proprietate"
-                className="h-7 w-7 sm:w-auto px-0 sm:px-3 inline-flex items-center justify-center sm:gap-2 text-[13px] sm:text-xs font-medium bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs group"
+                className="h-[40px] sm:h-7 w-[40px] sm:w-auto px-0 sm:px-3 inline-flex items-center justify-center sm:gap-2 text-[13px] sm:text-xs font-medium bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs group"
                 title="Adaugă activitate pentru această proprietate"
               >
                 <Plus size={13} className="text-brand-gold" />

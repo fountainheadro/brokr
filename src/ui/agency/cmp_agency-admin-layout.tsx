@@ -239,7 +239,7 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
           <div className="flex items-center gap-3 min-w-0">
             <Link
               to="/"
-              className="h-7 px-2.5 rounded-md border border-gray-200 bg-gray-50 hover:bg-gray-100 text-[13px] sm:text-xs font-medium text-gray-600 hover:text-brand-navy flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+              className="h-[40px] sm:h-7 px-2.5 rounded-md border border-gray-200 bg-gray-50 hover:bg-gray-100 text-[13px] sm:text-xs font-medium text-gray-600 hover:text-brand-navy flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
             >
               <ArrowLeft size={13} className="text-brand-gold" />
               <span>Înapoi la CRM</span>

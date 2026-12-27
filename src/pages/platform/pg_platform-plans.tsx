@@ -149,7 +149,7 @@ export const PgPlatformPlans: React.FC = () => {
           <button
             type="button"
             onClick={() => handleSelectSection("plans")}
-            className={`h-7 px-3 rounded-md text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`h-[40px] sm:h-7 px-3 rounded-md text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
               activeSection === "plans"
                 ? "bg-brand-navy text-white shadow-2xs"
                 : "text-gray-600 hover:text-brand-navy hover:bg-gray-50"
@@ -161,7 +161,7 @@ export const PgPlatformPlans: React.FC = () => {
           <button
             type="button"
             onClick={() => handleSelectSection("modules")}
-            className={`h-7 px-3 rounded-md text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`h-[40px] sm:h-7 px-3 rounded-md text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
               activeSection === "modules"
                 ? "bg-brand-navy text-white shadow-2xs"
                 : "text-gray-600 hover:text-brand-navy hover:bg-gray-50"
@@ -240,7 +240,7 @@ export const PgPlatformPlans: React.FC = () => {
               }}
               title="Adaugă Plan"
               aria-label="Adaugă Plan"
-              className="h-8 w-8 sm:w-auto px-0 sm:px-3.5 inline-flex items-center justify-center sm:gap-2 bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold rounded-md shadow-xs transition-colors cursor-pointer shrink-0"
+              className="h-[44px] sm:h-8 w-[44px] sm:w-auto px-0 sm:px-3.5 inline-flex items-center justify-center sm:gap-2 bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold rounded-md shadow-xs transition-colors cursor-pointer shrink-0"
             >
               <Plus size={14} className="text-brand-gold" />
               <span className="hidden sm:inline">Adaugă Plan</span>
@@ -483,7 +483,7 @@ export const PgPlatformPlans: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md text-[13px] sm:text-xs font-medium transition-colors cursor-pointer"
+                  className="h-[44px] sm:h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md text-[13px] sm:text-xs font-medium transition-colors cursor-pointer"
                 >
                   Anulează
                 </button>
@@ -491,7 +491,7 @@ export const PgPlatformPlans: React.FC = () => {
                   type="submit"
                   form="platform-plan-editor-form"
                   disabled={isSaving}
-                  className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold rounded-md shadow-xs disabled:opacity-50 transition-colors cursor-pointer"
+                  className="h-[44px] sm:h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold rounded-md shadow-xs disabled:opacity-50 transition-colors cursor-pointer"
                 >
                   {isSaving ? "Se salvează..." : "Salvează Plan"}
                 </button>

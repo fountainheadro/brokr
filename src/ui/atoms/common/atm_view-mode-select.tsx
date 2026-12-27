@@ -18,7 +18,7 @@ export const AtmViewModeSelect: React.FC<AtmViewModeSelectProps> = ({
 }) => {
   const isTable = value === "table";
   const nextMode: ListViewMode = isTable ? "cards" : "table";
-  const sizeClass = size === "md" ? "w-8 h-8 bg-white" : "w-7 h-7 bg-gray-50";
+  const sizeClass = size === "md" ? "w-[44px] sm:w-8 h-[44px] sm:h-8 bg-white" : "w-[40px] sm:w-7 h-[40px] sm:h-7 bg-gray-50";
   const tooltip = isTable
     ? "Vizualizare Tabel — comută la Carduri"
     : "Vizualizare Carduri — comută la Tabel";

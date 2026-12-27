@@ -351,7 +351,7 @@ export const PgPlatformMigration: React.FC = () => {
         <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-brand-gold/50 transition-all">
           <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/10 text-brand-gold flex items-center justify-center shrink-0">
+              <div className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-navy/5 border border-brand-navy/10 text-brand-gold flex items-center justify-center shrink-0">
                 <Database size={15} />
               </div>
               <h2 className="font-title text-[13px] sm:text-xs font-semibold text-brand-navy flex items-center gap-2">
@@ -365,7 +365,7 @@ export const PgPlatformMigration: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void fetchAllMigrationTelemetry(true)}
-                className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-[13px] sm:text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                className="h-[44px] sm:h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-[13px] sm:text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
               >
                 <ShieldCheck size={13} className="text-brand-gold" />
                 <span>Test Izolat Scriere/Citire</span>
@@ -373,7 +373,7 @@ export const PgPlatformMigration: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void fetchAllMigrationTelemetry(false)}
-                className="h-8 px-3 bg-white border border-gray-200 rounded-md text-[13px] sm:text-xs font-medium text-gray-700 hover:text-brand-navy hover:bg-gray-50 flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="h-[44px] sm:h-8 px-3 bg-white border border-gray-200 rounded-md text-[13px] sm:text-xs font-medium text-gray-700 hover:text-brand-navy hover:bg-gray-50 flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <RefreshCw size={13} className="text-brand-gold" />
                 <span>Reîmprospătează</span>
@@ -491,7 +491,7 @@ export const PgPlatformMigration: React.FC = () => {
                 type="button"
                 onClick={handleRunDryRun}
                 disabled={isRunningDryRun || isExecutingLive}
-                className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md font-medium text-[13px] sm:text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                className="h-[44px] sm:h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md font-medium text-[13px] sm:text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
               >
                 {isRunningDryRun ? <Loader2 size={13} className="animate-spin text-brand-gold" /> : <ShieldCheck size={13} className="text-brand-gold" />}
                 <span>Rulează Verificare (Dry-Run)</span>
@@ -507,7 +507,7 @@ export const PgPlatformMigration: React.FC = () => {
                   latestReport.mode === "live" ||
                   !latestReport.summary.isSafeToMigrate
                 }
-                className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-[13px] sm:text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="h-[44px] sm:h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-[13px] sm:text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 title={
                   !latestReport
                     ? "Rulați mai întâi un Dry-Run!"
@@ -537,14 +537,14 @@ export const PgPlatformMigration: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsConfirmingExecute(false)}
-                    className="h-8 px-3 border border-gray-200 bg-white text-gray-700 rounded-md font-medium hover:bg-gray-50 cursor-pointer"
+                    className="h-[44px] sm:h-8 px-3 border border-gray-200 bg-white text-gray-700 rounded-md font-medium hover:bg-gray-50 cursor-pointer"
                   >
                     Anulează
                   </button>
                   <button
                     type="button"
                     onClick={handleExecuteLive}
-                    className="h-8 px-3.5 bg-brand-navy text-white rounded-md font-semibold hover:bg-brand-navy-hover cursor-pointer shadow-xs"
+                    className="h-[44px] sm:h-8 px-3.5 bg-brand-navy text-white rounded-md font-semibold hover:bg-brand-navy-hover cursor-pointer shadow-xs"
                   >
                     Confirmă și Execută
                   </button>
@@ -574,7 +574,7 @@ export const PgPlatformMigration: React.FC = () => {
                   type="text"
                   value={targetTenantId}
                   onChange={(e) => setTargetTenantId(e.target.value)}
-                  className="font-sans font-normal text-brand-navy text-[13px] sm:text-xs bg-white border border-gray-200 rounded-md px-2.5 h-8 mt-1.5 w-full focus:outline-none focus:border-brand-gold transition-colors"
+                  className="font-sans font-normal text-brand-navy text-[13px] sm:text-xs bg-white border border-gray-200 rounded-md px-2.5 h-[44px] sm:h-8 mt-1.5 w-full focus:outline-none focus:border-brand-gold transition-colors"
                 />
               </div>
 
@@ -593,7 +593,7 @@ export const PgPlatformMigration: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => void handleToggleCutoverMode("tenant_scoped")}
-                    className={`h-8 px-3 rounded-md text-[13px] sm:text-xs font-semibold cursor-pointer transition-colors ${
+                    className={`h-[44px] sm:h-8 px-3 rounded-md text-[13px] sm:text-xs font-semibold cursor-pointer transition-colors ${
                       cutoverReadiness?.cutoverMode?.mode !== "legacy_rollback_standby"
                         ? "bg-brand-navy text-white shadow-xs"
                         : "bg-white border border-gray-200 text-gray-700 hover:bg-gray-100"
@@ -604,7 +604,7 @@ export const PgPlatformMigration: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => void handleToggleCutoverMode("legacy_rollback_standby")}
-                    className={`h-8 px-3 rounded-md text-[13px] sm:text-xs font-semibold cursor-pointer transition-colors ${
+                    className={`h-[44px] sm:h-8 px-3 rounded-md text-[13px] sm:text-xs font-semibold cursor-pointer transition-colors ${
                       cutoverReadiness?.cutoverMode?.mode === "legacy_rollback_standby"
                         ? "bg-amber-600 text-white shadow-xs"
                         : "bg-white border border-gray-200 text-gray-700 hover:bg-gray-100"
@@ -683,14 +683,14 @@ export const PgPlatformMigration: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void handleVerifyBackup()}
-                className="h-8 px-3 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 hover:text-brand-navy rounded-md font-medium transition-colors cursor-pointer"
+                className="h-[44px] sm:h-8 px-3 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 hover:text-brand-navy rounded-md font-medium transition-colors cursor-pointer"
               >
                 Înregistrează Atestare
               </button>
               <button
                 type="button"
                 onClick={() => void handleVerifyLiveBackup()}
-                className="h-8 px-3.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md font-semibold transition-colors cursor-pointer shadow-xs"
+                className="h-[44px] sm:h-8 px-3.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md font-semibold transition-colors cursor-pointer shadow-xs"
               >
                 Verifică Real în GCP (PITR / Export)
               </button>
@@ -742,7 +742,7 @@ export const PgPlatformMigration: React.FC = () => {
                             onChange={(e) =>
                               setReviewTenants((prev) => ({ ...prev, [key]: e.target.value }))
                             }
-                            className="bg-gray-50 border border-gray-200 rounded-md px-2.5 h-8 font-sans font-normal text-[13px] sm:text-[11px] w-40 focus:outline-none focus:bg-white focus:border-brand-gold"
+                            className="bg-gray-50 border border-gray-200 rounded-md px-2.5 h-[44px] sm:h-8 font-sans font-normal text-[13px] sm:text-[11px] w-40 focus:outline-none focus:bg-white focus:border-brand-gold"
                           />
                         </td>
                         <td className="py-3 px-4">
@@ -762,7 +762,7 @@ export const PgPlatformMigration: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => void handleAssignManualReview(rec)}
-                            className="h-8 px-3 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-[13px] sm:text-xs cursor-pointer transition-colors"
+                            className="h-[44px] sm:h-8 px-3 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-[13px] sm:text-xs cursor-pointer transition-colors"
                           >
                             Atribuie
                           </button>

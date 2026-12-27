@@ -105,7 +105,7 @@ export const OrgAcademyReader: React.FC<OrgAcademyReaderProps> = ({
   return (
     <div className="h-full flex flex-col bg-gray-50 overflow-hidden">
       {/* Top Reader Bar */}
-      <div className="bg-white border-b border-gray-200 pl-0 pr-4 md:px-5 h-[56px] sm:h-12 shrink-0 flex items-center justify-between gap-3 md:gap-4">
+      <div className="bg-white border-b border-gray-200 pl-0 pr-4 md:px-5 h-[64px] sm:h-12 shrink-0 flex items-center justify-between gap-3 md:gap-4">
         <div className="flex items-center gap-3 h-full min-w-0">
           <button
             type="button"
@@ -260,7 +260,7 @@ export const OrgAcademyReader: React.FC<OrgAcademyReaderProps> = ({
                     onClick={() => setActiveIndex(navState.prev!.index)}
                     className="group bg-white border border-gray-200 hover:border-brand-gold rounded-lg px-4 py-3.5 text-left transition-all cursor-pointer shadow-2xs flex items-center gap-3"
                   >
-                    <div className="w-8 h-8 rounded-md bg-gray-50 group-hover:bg-brand-navy group-hover:text-white text-gray-500 flex items-center justify-center shrink-0 transition-colors">
+                    <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-md bg-gray-50 group-hover:bg-brand-navy group-hover:text-white text-gray-500 flex items-center justify-center shrink-0 transition-colors">
                       <ArrowLeft size={15} />
                     </div>
                     <div className="min-w-0">
@@ -290,7 +290,7 @@ export const OrgAcademyReader: React.FC<OrgAcademyReaderProps> = ({
                         {navState.next.numberLabel}. {navState.next.chapter.title}
                       </p>
                     </div>
-                    <div className="w-8 h-8 rounded-md bg-brand-navy group-hover:bg-brand-navy-hover text-white flex items-center justify-center shrink-0 transition-colors">
+                    <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-md bg-brand-navy group-hover:bg-brand-navy-hover text-white flex items-center justify-center shrink-0 transition-colors">
                       <ArrowRight size={15} />
                     </div>
                   </button>
@@ -308,7 +308,7 @@ export const OrgAcademyReader: React.FC<OrgAcademyReaderProps> = ({
                         Revino la toate materialele
                       </p>
                     </div>
-                    <div className="w-8 h-8 rounded-md bg-white/10 text-brand-gold flex items-center justify-center shrink-0">
+                    <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-md bg-white/10 text-brand-gold flex items-center justify-center shrink-0">
                       <Check size={15} />
                     </div>
                   </button>

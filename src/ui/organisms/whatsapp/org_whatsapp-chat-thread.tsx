@@ -147,7 +147,7 @@ const WhatsAppAuthMedia: React.FC<{
       onClick={() => void handleDownload()}
       className="w-full mb-2 flex items-center gap-2.5 p-2.5 rounded-lg bg-gray-50 border border-gray-200 hover:border-brand-navy/30 transition-colors text-left cursor-pointer"
     >
-      <div className="w-8 h-8 rounded-md bg-brand-navy/10 text-brand-navy flex items-center justify-center shrink-0">
+      <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-md bg-brand-navy/10 text-brand-navy flex items-center justify-center shrink-0">
         <FileText size={15} />
       </div>
       <div className="min-w-0 flex-1">
@@ -313,13 +313,13 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
               <button
                 type="button"
                 onClick={onBackMobile}
-                className="md:hidden w-8 h-8 rounded-lg text-gray-500 hover:bg-gray-100 flex items-center justify-center cursor-pointer"
+                className="md:hidden w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg text-gray-500 hover:bg-gray-100 flex items-center justify-center cursor-pointer"
                 aria-label="Înapoi la listă"
               >
                 <ArrowLeft size={16} />
               </button>
             )}
-            <div className="w-9 h-9 rounded-full bg-brand-navy text-white text-[14px] sm:text-[12px] font-bold flex items-center justify-center shrink-0">
+            <div className="w-[44px] sm:w-9 h-[44px] sm:h-9 rounded-full bg-brand-navy text-white text-[14px] sm:text-[12px] font-bold flex items-center justify-center shrink-0">
               {getInitials(displayName)}
             </div>
             <div className="min-w-0">
@@ -353,7 +353,7 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
 
           <div className="flex items-center gap-2 shrink-0">
             {/* Agent Assignment */}
-            <div className="hidden sm:flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-lg px-2 h-8">
+            <div className="hidden sm:flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-lg px-2 h-[44px] sm:h-8">
               <UserCheck size={13} className="text-brand-gold shrink-0" />
               <select
                 value={conversation.assignedAgentUid || ""}
@@ -377,7 +377,7 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
             <button
               type="button"
               onClick={() => void onToggleArchive()}
-              className="w-8 h-8 rounded-lg border border-gray-200 bg-white text-gray-500 hover:text-brand-navy hover:bg-gray-50 flex items-center justify-center transition-colors cursor-pointer"
+              className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg border border-gray-200 bg-white text-gray-500 hover:text-brand-navy hover:bg-gray-50 flex items-center justify-center transition-colors cursor-pointer"
               title={
                 conversation.status === "archived"
                   ? "Dezarhivează conversația"
@@ -394,7 +394,7 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
             <button
               type="button"
               onClick={onToggleContextPanel}
-              className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-colors cursor-pointer ${
+              className={`w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg border flex items-center justify-center transition-colors cursor-pointer ${
                 showContextPanel
                   ? "border-brand-gold bg-brand-gold/10 text-brand-navy"
                   : "border-gray-200 bg-white text-gray-500 hover:text-brand-navy hover:bg-gray-50"
@@ -603,7 +603,7 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
             <button
               type="button"
               onClick={() => setPendingFile(null)}
-              className="w-7 h-7 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center cursor-pointer"
+              className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center cursor-pointer"
             >
               <X size={15} />
             </button>
@@ -651,7 +651,7 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
                   value={propertySearch}
                   onChange={(e) => setPropertySearch(e.target.value)}
                   placeholder="Caută după ID, titlu sau zonă..."
-                  className="w-full h-8 px-2.5 text-[14px] sm:text-[12px] border border-gray-200 rounded-lg focus:outline-none focus:border-brand-navy/40"
+                  className="w-full h-[44px] sm:h-8 px-2.5 text-[14px] sm:text-[12px] border border-gray-200 rounded-lg focus:outline-none focus:border-brand-navy/40"
                 />
               </div>
               <div className="max-h-[220px] overflow-y-auto divide-y divide-gray-100">
@@ -700,7 +700,7 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isSending || (!windowOpen && !isSandboxMode)}
-              className="w-9 h-9 rounded-lg border border-gray-200 bg-gray-50 text-gray-600 hover:text-brand-navy hover:bg-gray-100 disabled:opacity-40 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+              className="w-[44px] sm:w-9 h-[44px] sm:h-9 rounded-lg border border-gray-200 bg-gray-50 text-gray-600 hover:text-brand-navy hover:bg-gray-100 disabled:opacity-40 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
               title="Atașează imagine sau PDF (max 10 MB)"
             >
               <Paperclip size={16} />
@@ -710,7 +710,7 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
               type="button"
               onClick={() => setIsPropertyPickerOpen((prev) => !prev)}
               disabled={isSending || (!windowOpen && !isSandboxMode)}
-              className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:opacity-40 ${
+              className={`w-[44px] sm:w-9 h-[44px] sm:h-9 rounded-lg border flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:opacity-40 ${
                 isPropertyPickerOpen
                   ? "border-brand-gold bg-brand-gold/10 text-brand-navy"
                   : "border-gray-200 bg-gray-50 text-gray-600 hover:text-brand-navy hover:bg-gray-100"
@@ -724,7 +724,7 @@ export const OrgWhatsAppChatThread: React.FC<OrgWhatsAppChatThreadProps> = React
               type="button"
               onClick={onOpenTemplateModal}
               disabled={isSending}
-              className="w-9 h-9 rounded-lg border border-gray-200 bg-gray-50 text-gray-600 hover:text-brand-navy hover:bg-gray-100 disabled:opacity-40 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+              className="w-[44px] sm:w-9 h-[44px] sm:h-9 rounded-lg border border-gray-200 bg-gray-50 text-gray-600 hover:text-brand-navy hover:bg-gray-100 disabled:opacity-40 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
               title="Trimite șablon aprobat WhatsApp"
             >
               <FileText size={16} />

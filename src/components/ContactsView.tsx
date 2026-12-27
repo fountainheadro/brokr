@@ -379,7 +379,7 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                     <button
                       type="button"
                       onClick={() => setFilters({ ...DEFAULT_CONTACT_FILTERS })}
-                      className="h-8 px-3.5 flex items-center gap-1.5 text-[13px] sm:text-xs font-medium bg-white border border-gray-200 text-gray-700 rounded-md hover:bg-gray-50 transition-colors cursor-pointer"
+                      className="h-[44px] sm:h-8 px-3.5 flex items-center gap-1.5 text-[13px] sm:text-xs font-medium bg-white border border-gray-200 text-gray-700 rounded-md hover:bg-gray-50 transition-colors cursor-pointer"
                     >
                       <RotateCcw size={13} />
                       <span>Resetează filtrele</span>
@@ -388,7 +388,7 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                   <button
                     type="button"
                     onClick={onAddContactClick}
-                    className="h-8 px-4 flex items-center gap-2 text-[13px] sm:text-xs font-medium bg-brand-navy text-white rounded-md hover:bg-brand-navy-hover transition-colors cursor-pointer"
+                    className="h-[44px] sm:h-8 px-4 flex items-center gap-2 text-[13px] sm:text-xs font-medium bg-brand-navy text-white rounded-md hover:bg-brand-navy-hover transition-colors cursor-pointer"
                   >
                     <Plus size={14} className="text-brand-gold" />
                     <span>Adaugă primul contact</span>

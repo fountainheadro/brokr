@@ -169,7 +169,7 @@ export const PgPlatformAgencyDetail: React.FC = () => {
           to="/platform/agencies"
           title="Înapoi la Agenții"
           aria-label="Înapoi la Agenții"
-          className="h-7 aspect-square md:aspect-auto md:w-auto px-0 md:px-2.5 bg-white hover:bg-gray-50 text-gray-600 hover:text-brand-navy border border-gray-200 rounded-md text-[13px] sm:text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors shrink-0"
+          className="h-[40px] sm:h-7 aspect-square md:aspect-auto md:w-auto px-0 md:px-2.5 bg-white hover:bg-gray-50 text-gray-600 hover:text-brand-navy border border-gray-200 rounded-md text-[13px] sm:text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors shrink-0"
         >
           <ArrowLeft size={12} className="text-brand-gold" />
           <span className="hidden md:inline">Înapoi la Agenții</span>
@@ -206,7 +206,7 @@ export const PgPlatformAgencyDetail: React.FC = () => {
               <button
                 type="button"
                 onClick={handleOpenStatusDrawer}
-                className={`h-8 px-3.5 rounded-md font-semibold text-[13px] sm:text-xs flex items-center gap-2 transition-colors cursor-pointer shadow-xs ${
+                className={`h-[44px] sm:h-8 px-3.5 rounded-md font-semibold text-[13px] sm:text-xs flex items-center gap-2 transition-colors cursor-pointer shadow-xs ${
                   agency.status === "suspended"
                     ? "bg-brand-navy hover:bg-brand-navy-hover text-white"
                     : "bg-red-600 hover:bg-red-700 text-white"
@@ -369,7 +369,7 @@ export const PgPlatformAgencyDetail: React.FC = () => {
                   <button
                     type="submit"
                     disabled={isAddingNote || !newNoteContent.trim()}
-                    className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-[13px] sm:text-xs font-semibold flex items-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs transition-colors"
+                    className="h-[44px] sm:h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-[13px] sm:text-xs font-semibold flex items-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs transition-colors"
                   >
                     <Plus size={13} className="text-brand-gold" />
                     <span>{isAddingNote ? "Se salvează..." : "Adaugă Notă"}</span>
@@ -419,7 +419,7 @@ export const PgPlatformAgencyDetail: React.FC = () => {
                 type="button"
                 onClick={() => setIsStatusDrawerOpen(false)}
                 disabled={isUpdatingStatus}
-                className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md text-[13px] sm:text-xs font-medium transition-colors cursor-pointer"
+                className="h-[44px] sm:h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md text-[13px] sm:text-xs font-medium transition-colors cursor-pointer"
               >
                 Anulează
               </button>
@@ -427,7 +427,7 @@ export const PgPlatformAgencyDetail: React.FC = () => {
                 type="submit"
                 form="platform-agency-detail-status-form"
                 disabled={isUpdatingStatus || !statusReason.trim()}
-                className={`h-8 px-3.5 text-[13px] sm:text-xs font-semibold text-white rounded-md transition-colors shadow-xs cursor-pointer disabled:opacity-50 ${
+                className={`h-[44px] sm:h-8 px-3.5 text-[13px] sm:text-xs font-semibold text-white rounded-md transition-colors shadow-xs cursor-pointer disabled:opacity-50 ${
                   agency.status === "suspended"
                     ? "bg-brand-navy hover:bg-brand-navy-hover"
                     : "bg-red-600 hover:bg-red-700"

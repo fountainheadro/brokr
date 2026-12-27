@@ -37,7 +37,7 @@ export const PgPlatformUsers: React.FC = () => {
       <div className="space-y-4">
         {/* Role Separation Notice */}
         <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-xs text-[13px] sm:text-xs text-gray-700 flex items-start gap-3">
-          <div className="w-7 h-7 rounded-md bg-brand-gold/15 border border-brand-gold/30 text-brand-gold flex items-center justify-center shrink-0 mt-0.5">
+          <div className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-gold/15 border border-brand-gold/30 text-brand-gold flex items-center justify-center shrink-0 mt-0.5">
             <Info size={14} />
           </div>
           <div className="leading-relaxed">
@@ -87,7 +87,7 @@ export const PgPlatformUsers: React.FC = () => {
                   <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors group">
                     <td className="py-3 px-4 font-semibold text-brand-navy">
                       <div className="flex items-center gap-2.5 max-w-[240px]" title={adm.name}>
-                        <div className="w-7 h-7 rounded-md bg-brand-navy text-brand-gold flex items-center justify-center font-semibold text-[13px] sm:text-xs shrink-0">
+                        <div className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-navy text-brand-gold flex items-center justify-center font-semibold text-[13px] sm:text-xs shrink-0">
                           <ShieldCheck size={14} />
                         </div>
                         <span className="table-cell-clamp">{adm.name}</span>

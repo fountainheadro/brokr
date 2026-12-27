@@ -492,7 +492,7 @@ export const OrgWorkspaceWhatsAppChat: React.FC<OrgWorkspaceWhatsAppChatProps> =
               <button
                 type="button"
                 onClick={() => setIsNewChatModalOpen(true)}
-                className="h-7 px-3 rounded-md bg-brand-navy text-white text-[14px] sm:text-[12px] font-medium hover:bg-brand-navy/90 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-[40px] sm:h-7 px-3 rounded-md bg-brand-navy text-white text-[14px] sm:text-[12px] font-medium hover:bg-brand-navy/90 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <MessageSquarePlus size={13} className="text-brand-gold" />
                 <span>Conversație nouă</span>
@@ -501,7 +501,7 @@ export const OrgWorkspaceWhatsAppChat: React.FC<OrgWorkspaceWhatsAppChatProps> =
                 <button
                   type="button"
                   onClick={() => navigate("/agency/admin/configurare/whatsapp")}
-                  className="h-7 px-2.5 rounded-md border border-gray-200 bg-white text-gray-700 hover:text-brand-navy hover:bg-gray-50 text-[14px] sm:text-[12px] font-medium transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-[40px] sm:h-7 px-2.5 rounded-md border border-gray-200 bg-white text-gray-700 hover:text-brand-navy hover:bg-gray-50 text-[14px] sm:text-[12px] font-medium transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                   title="Configurare WhatsApp Business"
                 >
                   <Settings size={13} />
@@ -542,7 +542,7 @@ export const OrgWorkspaceWhatsAppChat: React.FC<OrgWorkspaceWhatsAppChatProps> =
               <button
                 type="button"
                 onClick={handleOpenSimulateModal}
-                className="h-7 px-2.5 rounded-md border border-brand-navy/20 bg-white text-brand-navy hover:bg-brand-navy/5 text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="h-[40px] sm:h-7 px-2.5 rounded-md border border-brand-navy/20 bg-white text-brand-navy hover:bg-brand-navy/5 text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 title="Simulează un mesaj primit de la un client pentru testare completă"
               >
                 <TestTube2 size={12} className="text-brand-gold" />
@@ -555,7 +555,7 @@ export const OrgWorkspaceWhatsAppChat: React.FC<OrgWorkspaceWhatsAppChatProps> =
                 void loadConversations(false);
                 if (selectedConvId) void loadMessages(selectedConvId, false);
               }}
-              className="h-7 px-2 rounded-md border border-gray-200 bg-white text-gray-600 hover:text-brand-navy hover:bg-gray-50 inline-flex items-center justify-center cursor-pointer transition-colors"
+              className="h-[40px] sm:h-7 px-2 rounded-md border border-gray-200 bg-white text-gray-600 hover:text-brand-navy hover:bg-gray-50 inline-flex items-center justify-center cursor-pointer transition-colors"
               title="Reîmprospătează conversațiile"
             >
               <RefreshCw size={13} />
@@ -660,7 +660,7 @@ export const OrgWorkspaceWhatsAppChat: React.FC<OrgWorkspaceWhatsAppChatProps> =
                 <button
                   type="button"
                   onClick={() => setIsSimulateModalOpen(false)}
-                  className="w-7 h-7 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center cursor-pointer"
+                  className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center cursor-pointer"
                 >
                   <X size={15} />
                 </button>

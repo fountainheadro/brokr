@@ -167,10 +167,10 @@ export const ACTE_SARCINI_OPTIONS = [
 ] as const;
 
 const FORM_INPUT_CLASS =
-  "w-full h-8 px-2.5 text-[13px] sm:text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold bg-white disabled:opacity-60";
+  "w-full h-[44px] sm:h-8 px-2.5 text-[13px] sm:text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold bg-white disabled:opacity-60";
 
 const FORM_SELECT_CLASS =
-  "w-full h-8 px-2.5 text-[13px] sm:text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold bg-white cursor-pointer disabled:opacity-60";
+  "w-full h-[44px] sm:h-8 px-2.5 text-[13px] sm:text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold bg-white cursor-pointer disabled:opacity-60";
 
 const FORM_LABEL_CLASS =
   "block text-[13px] sm:text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none";
@@ -1070,7 +1070,7 @@ export const SimilarPropertiesSection: React.FC<{
   >
     <div className="px-5 py-4 bg-brand-navy text-white border-b border-brand-gold/30 flex items-center justify-between gap-3 select-none">
       <div className="flex items-center gap-3 min-w-0">
-        <div className="w-8 h-8 rounded-lg bg-brand-gold/20 text-brand-gold flex items-center justify-center shrink-0">
+        <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-gold/20 text-brand-gold flex items-center justify-center shrink-0">
           <Sparkles size={16} />
         </div>
         <div className="min-w-0">

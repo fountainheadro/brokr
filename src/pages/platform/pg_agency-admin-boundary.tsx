@@ -16,7 +16,7 @@ export const PgAgencyAdminBoundary: React.FC = () => {
         <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
           <div className="px-5 py-3.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-7 h-7 rounded-md bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
+              <div className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
                 <ShieldCheck size={15} />
               </div>
               <div className="min-w-0">
@@ -140,7 +140,7 @@ export const PgAgencyAdminBoundary: React.FC = () => {
               {canViewSubscription && (
                 <Link
                   to="/agency/admin/subscription"
-                  className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md font-medium text-[13px] sm:text-xs inline-flex items-center gap-1.5 transition-colors"
+                  className="h-[44px] sm:h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md font-medium text-[13px] sm:text-xs inline-flex items-center gap-1.5 transition-colors"
                 >
                   <CreditCard size={13} className="text-brand-gold" />
                   <span>Abonament</span>

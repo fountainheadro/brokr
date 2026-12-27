@@ -2,10 +2,23 @@
   "scheme": "option-b-weighted-semantic-3level",
   "major": 0,
   "minor": 71,
-  "patch": 676,
-  "aiInputsCount": 621,
-  "builtAt": "2026-12-27T00:45:16.441Z",
+  "patch": 926,
+  "aiInputsCount": 622,
+  "builtAt": "2026-12-27T01:02:53.702Z",
   "history": [
+    {
+      "version": "0.71.926",
+      "aiInputsCount": 622,
+      "builtAt": "2026-12-27T01:02:53.702Z",
+      "bumpType": "patch",
+      "updateType": "modification",
+      "pointsAdded": 250,
+      "filesAdded": 0,
+      "filesModified": 172,
+      "filesDeleted": 0,
+      "linesChanged": 5032,
+      "summary": "Uniformizare proporțională pe mobil (<640px) pentru antete detalii (64px / buton înapoi 64x64), bare de taburi/status/acțiuni (56px), butoane/controale (44px/40px) și pagina publică"
+    },
     {
       "version": "0.71.676",
       "aiInputsCount": 621,
@@ -382,19 +395,6 @@
       "filesDeleted": 0,
       "linesChanged": 480,
       "summary": "Includere secțiuni bifate (Apartament, Bloc, Cartier, Transport) și în descrierea paginii publice de share"
-    },
-    {
-      "version": "0.68.844",
-      "aiInputsCount": 592,
-      "builtAt": "2026-12-25T15:00:59.804Z",
-      "bumpType": "patch",
-      "updateType": "modification",
-      "pointsAdded": 1,
-      "filesAdded": 0,
-      "filesModified": 1,
-      "filesDeleted": 0,
-      "linesChanged": 8,
-      "summary": "Ajustare text etichetă sub Descriere în Introducere proprietate"
     }
   ]
 }

@@ -119,7 +119,7 @@ export const OrgPropertyPretConditiiCard: React.FC<OrgPropertyPretConditiiCardPr
       >
         <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between select-none">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
+            <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <BadgePercent size={16} />
             </div>
             <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">
@@ -275,7 +275,7 @@ export const OrgPropertyIntroducereCard: React.FC<OrgPropertyIntroducereCardProp
       >
         <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between select-none">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
+            <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <FileText size={16} />
             </div>
             <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">Introducere</h2>

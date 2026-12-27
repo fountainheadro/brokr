@@ -188,7 +188,7 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-7 px-2 bg-white border border-gray-200 rounded text-[13px] sm:text-[11px] text-gray-700"
+              className="h-[40px] sm:h-7 px-2 bg-white border border-gray-200 rounded text-[13px] sm:text-[11px] text-gray-700"
             >
               <option value="all">Toate statusurile</option>
               <option value="paid">Plătite</option>
@@ -202,7 +202,7 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
               type="button"
               disabled={busyId === "export_csv"}
               onClick={handleExportCsv}
-              className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 text-brand-navy rounded-md text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="h-[40px] sm:h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 text-brand-navy rounded-md text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               {busyId === "export_csv" ? (
                 <Loader2 size={12} className="animate-spin text-brand-gold" />
@@ -214,7 +214,7 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
             <button
               type="button"
               onClick={() => setIsFormOpen((v) => !v)}
-              className="h-7 px-3 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-[40px] sm:h-7 px-3 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <FilePlus2 size={13} className="text-brand-gold" />
               <span>{isFormOpen ? "Închide Formular" : "Emite Factură / Proformă"}</span>
@@ -233,7 +233,7 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
                 required
                 value={tenantId}
                 onChange={(e) => setTenantId(e.target.value)}
-                className="w-full h-8 px-2.5 bg-white border border-gray-200 rounded-md"
+                className="w-full h-[44px] sm:h-8 px-2.5 bg-white border border-gray-200 rounded-md"
               >
                 {agencies.map((ag) => (
                   <option key={ag.id} value={ag.id}>
@@ -247,7 +247,7 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
               <select
                 value={invoiceType}
                 onChange={(e) => setInvoiceType(e.target.value as "fiscal" | "proforma")}
-                className="w-full h-8 px-2.5 bg-white border border-gray-200 rounded-md"
+                className="w-full h-[44px] sm:h-8 px-2.5 bg-white border border-gray-200 rounded-md"
               >
                 <option value="proforma">Proformă</option>
                 <option value="fiscal">Factură Fiscală</option>
@@ -258,7 +258,7 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
               <select
                 value={billingInterval}
                 onChange={(e) => setBillingInterval(e.target.value as "month" | "year")}
-                className="w-full h-8 px-2.5 bg-white border border-gray-200 rounded-md"
+                className="w-full h-[44px] sm:h-8 px-2.5 bg-white border border-gray-200 rounded-md"
               >
                 <option value="month">Lunară</option>
                 <option value="year">Anuală</option>
@@ -272,7 +272,7 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
                 max={500}
                 value={seatCount}
                 onChange={(e) => setSeatCount(Math.max(1, Number(e.target.value) || 1))}
-                className="w-full h-8 px-2.5 bg-white border border-gray-200 rounded-md tabular-nums"
+                className="w-full h-[44px] sm:h-8 px-2.5 bg-white border border-gray-200 rounded-md tabular-nums"
               />
             </div>
             <div>
@@ -284,7 +284,7 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
                 value={subtotalNet}
                 onChange={(e) => setSubtotalNet(e.target.value)}
                 placeholder="Auto din plan"
-                className="w-full h-8 px-2.5 bg-white border border-gray-200 rounded-md tabular-nums"
+                className="w-full h-[44px] sm:h-8 px-2.5 bg-white border border-gray-200 rounded-md tabular-nums"
               />
             </div>
             <div className="md:col-span-4">
@@ -294,14 +294,14 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Observații opționale pe factură..."
-                className="w-full h-8 px-2.5 bg-white border border-gray-200 rounded-md"
+                className="w-full h-[44px] sm:h-8 px-2.5 bg-white border border-gray-200 rounded-md"
               />
             </div>
             <div className="md:col-span-2 flex justify-end">
               <button
                 type="submit"
                 disabled={isIssuing}
-                className="h-8 px-4 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="h-[44px] sm:h-8 px-4 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 {isIssuing && <Loader2 size={13} className="animate-spin text-brand-gold" />}
                 <span>Emite și Trimite Email</span>
@@ -396,7 +396,7 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
                             disabled={busyId === inv.id}
                             onClick={() => handleUpdateStatus(inv, "paid")}
                             title="Marchează Plătită"
-                            className="h-7 px-2 rounded border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[12px] sm:text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                            className="h-[40px] sm:h-7 px-2 rounded border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[12px] sm:text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                           >
                             <CheckCircle2 size={11} />
                             <span>Încasată</span>
@@ -408,7 +408,7 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
                             disabled={busyId === inv.id}
                             onClick={() => handleUpdateStatus(inv, "void")}
                             title="Anulează Factura"
-                            className="h-7 px-2 rounded border border-gray-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-gray-600 hover:text-rose-700 text-[12px] sm:text-[10px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                            className="h-[40px] sm:h-7 px-2 rounded border border-gray-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-gray-600 hover:text-rose-700 text-[12px] sm:text-[10px] font-medium inline-flex items-center gap-1 cursor-pointer"
                           >
                             <XCircle size={11} />
                             <span>Anulează</span>
@@ -418,7 +418,7 @@ export const OrgPlatformBillingInvoices: React.FC<OrgPlatformBillingInvoicesProp
                           type="button"
                           disabled={busyId === inv.id}
                           onClick={() => handleDownloadPdf(inv)}
-                          className="h-7 px-2.5 rounded border border-gray-200 bg-white hover:bg-gray-50 text-brand-navy text-[12px] sm:text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                          className="h-[40px] sm:h-7 px-2.5 rounded border border-gray-200 bg-white hover:bg-gray-50 text-brand-navy text-[12px] sm:text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                         >
                           {busyId === inv.id ? (
                             <Loader2 size={11} className="animate-spin text-brand-gold" />

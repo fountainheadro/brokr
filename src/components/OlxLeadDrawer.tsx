@@ -243,7 +243,7 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
             {/* Header */}
             <div className="h-[56px] sm:h-12 px-5 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
+                <span className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
                   {isAutoScan ? <Timer size={14} /> : <SlidersHorizontal size={14} />}
                 </span>
                 <h3 className="text-[15px] sm:text-[13px] font-semibold text-brand-navy truncate">
@@ -289,7 +289,7 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
                     <select
                       value={scanIntervalMinutes}
                       onChange={(e) => onScanIntervalChange?.(Number(e.target.value))}
-                      className="flex-1 min-w-0 h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-white border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:border-brand-navy transition-colors cursor-pointer"
+                      className="flex-1 min-w-0 h-[44px] sm:h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-white border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:border-brand-navy transition-colors cursor-pointer"
                     >
                       {OLX_SCAN_INTERVAL_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -303,7 +303,7 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
                       onChange={(e) => onScanLimitChange?.(Number(e.target.value))}
                       title="Număr anunțuri preluate per interval"
                       aria-label="Număr anunțuri preluate per interval"
-                      className="h-8 px-2 text-[14px] sm:text-[12px] font-normal bg-white border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:border-brand-navy transition-colors cursor-pointer shrink-0 tabular-nums"
+                      className="h-[44px] sm:h-8 px-2 text-[14px] sm:text-[12px] font-normal bg-white border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:border-brand-navy transition-colors cursor-pointer shrink-0 tabular-nums"
                     >
                       {OLX_SCAN_COUNT_OPTIONS.map((count) => (
                         <option key={count} value={count}>
@@ -424,7 +424,7 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
                 <button
                   type="button"
                   onClick={handleResetDraft}
-                  className="h-8 px-3 flex items-center gap-1.5 text-[14px] sm:text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                  className="h-[44px] sm:h-8 px-3 flex items-center gap-1.5 text-[14px] sm:text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
                 >
                   <RotateCcw size={12} />
                   <span>Resetează</span>
@@ -438,7 +438,7 @@ export const OlxLeadDrawer: React.FC<OlxLeadDrawerProps> = ({
               <button
                 type="button"
                 onClick={handleApplyFilters}
-                className="h-8 px-4 text-[14px] sm:text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shadow-xs"
+                className="h-[44px] sm:h-8 px-4 text-[14px] sm:text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shadow-xs"
               >
                 Aplică filtrare
               </button>

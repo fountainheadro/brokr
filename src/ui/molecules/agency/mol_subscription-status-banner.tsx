@@ -57,7 +57,7 @@ export const MolSubscriptionStatusBanner: React.FC = React.memo(() => {
           <button
             type="button"
             onClick={() => navigate("/agency/admin/subscription")}
-            className="h-7 px-3 rounded bg-white text-rose-800 hover:bg-rose-50 font-semibold text-[13px] sm:text-[11px] inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+            className="h-[40px] sm:h-7 px-3 rounded bg-white text-rose-800 hover:bg-rose-50 font-semibold text-[13px] sm:text-[11px] inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
           >
             <CreditCard size={12} />
             <span>Reactivează Abonamentul</span>
@@ -85,7 +85,7 @@ export const MolSubscriptionStatusBanner: React.FC = React.memo(() => {
           <button
             type="button"
             onClick={() => navigate("/agency/admin/subscription")}
-            className="h-7 px-3 rounded bg-brand-navy hover:bg-brand-navy-hover text-white font-semibold text-[13px] sm:text-[11px] inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+            className="h-[40px] sm:h-7 px-3 rounded bg-brand-navy hover:bg-brand-navy-hover text-white font-semibold text-[13px] sm:text-[11px] inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
           >
             <CreditCard size={12} className="text-brand-gold" />
             <span>Confirmă Plata</span>

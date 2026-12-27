@@ -615,7 +615,7 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
             <button
               type="button"
               onClick={fitAllPins}
-              className="h-7 w-7 rounded-lg bg-white/95 border border-gray-200 shadow-sm flex items-center justify-center text-brand-navy hover:bg-white transition-colors cursor-pointer"
+              className="h-[40px] sm:h-7 w-[40px] sm:w-7 rounded-lg bg-white/95 border border-gray-200 shadow-sm flex items-center justify-center text-brand-navy hover:bg-white transition-colors cursor-pointer"
               title="Încadrează toți pinii pe hartă"
               aria-label="Încadrează toți pinii"
             >
@@ -625,7 +625,7 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
             <button
               type="button"
               onClick={toggleFullscreen}
-              className="h-7 w-7 rounded-lg bg-white/95 border border-gray-200 shadow-sm flex items-center justify-center text-brand-navy hover:bg-white transition-colors cursor-pointer"
+              className="h-[40px] sm:h-7 w-[40px] sm:w-7 rounded-lg bg-white/95 border border-gray-200 shadow-sm flex items-center justify-center text-brand-navy hover:bg-white transition-colors cursor-pointer"
               title={isFullscreen ? "Ieși din ecran complet" : "Ecran complet"}
               aria-label={isFullscreen ? "Ieși din ecran complet" : "Ecran complet"}
             >

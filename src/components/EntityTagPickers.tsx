@@ -162,7 +162,7 @@ export const DuplicateContactPhoneWarning: React.FC<{
         type="button"
         disabled={disabled}
         onClick={() => onUse(matched)}
-        className="h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+        className="h-[40px] sm:h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
       >
         <UserCheck size={12} className="text-brand-gold" />
         <span>Folosește contactul</span>
@@ -171,7 +171,7 @@ export const DuplicateContactPhoneWarning: React.FC<{
         type="button"
         disabled={disabled}
         onClick={() => onEdit(matched)}
-        className="h-7 px-2.5 rounded-md bg-white hover:bg-amber-100/70 border border-amber-300 text-brand-navy text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+        className="h-[40px] sm:h-7 px-2.5 rounded-md bg-white hover:bg-amber-100/70 border border-amber-300 text-brand-navy text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
       >
         <Pencil size={11} className="text-brand-gold" />
         <span>Editează contactul</span>
@@ -359,7 +359,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
   onSwitchToManual,
   firstInputRef,
   labelClassName = "block text-[13px] sm:text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none",
-  containerClassName = "min-h-8 h-auto border border-gray-200 rounded-md p-[3px] bg-white focus-within:border-brand-gold flex flex-wrap gap-1 items-center transition-colors cursor-text",
+  containerClassName = "min-h-[44px] sm:min-h-8 h-auto border border-gray-200 rounded-md p-[3px] bg-white focus-within:border-brand-gold flex flex-wrap gap-1 items-center transition-colors cursor-text",
   singleSelect = false,
   singleColumn = false,
   autoEditContactKey = null,
@@ -899,7 +899,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
   }, [containerClassName, allowInlineCreate]);
 
   const editInputClass =
-    "w-full h-8 px-2.5 text-[13px] sm:text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold bg-white";
+    "w-full h-[44px] sm:h-8 px-2.5 text-[13px] sm:text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold bg-white";
 
   return (
     <div ref={wrapperRef} className="space-y-2 relative">
@@ -1058,7 +1058,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
                         setIsOpen(false);
                         onSwitchToManual(pending);
                       }}
-                      className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-medium transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 h-[40px] sm:h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-medium transition-colors cursor-pointer"
                     >
                       <UserPlus size={12} className="text-brand-gold" />
                       <span>Introducere manuală</span>
@@ -1266,7 +1266,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
               type="button"
               disabled={isSavingEdit}
               onClick={() => setEditingContact(null)}
-              className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] font-medium cursor-pointer"
+              className="h-[40px] sm:h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] font-medium cursor-pointer"
             >
               Anulează
             </button>
@@ -1274,7 +1274,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
               type="button"
               disabled={isSavingEdit}
               onClick={() => void handleSaveEdit()}
-              className="h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="h-[40px] sm:h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               {isSavingEdit ? (
                 <Loader2 size={11} className="animate-spin text-brand-gold" />
@@ -1444,7 +1444,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
               type="button"
               disabled={isSavingCreate}
               onClick={() => setCreatingContact(null)}
-              className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] font-medium cursor-pointer"
+              className="h-[40px] sm:h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] font-medium cursor-pointer"
             >
               Anulează
             </button>
@@ -1452,7 +1452,7 @@ export const ContactTagsPicker: React.FC<ContactTagsPickerProps> = ({
               type="button"
               disabled={isSavingCreate}
               onClick={() => void handleSaveCreate()}
-              className="h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="h-[40px] sm:h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               {isSavingCreate ? (
                 <Loader2 size={11} className="animate-spin text-brand-gold" />
@@ -1487,7 +1487,7 @@ export const StaffSingleSelectPicker: React.FC<StaffSingleSelectPickerProps> = (
   disabled = false,
   placeholder,
   labelClassName = "block text-[13px] sm:text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none",
-  containerClassName = "min-h-8 h-auto border border-gray-200 rounded-md p-[3px] bg-white focus-within:border-brand-gold flex flex-wrap gap-1 items-center transition-colors cursor-text",
+  containerClassName = "min-h-[44px] sm:min-h-8 h-auto border border-gray-200 rounded-md p-[3px] bg-white focus-within:border-brand-gold flex flex-wrap gap-1 items-center transition-colors cursor-text",
 }) => {
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
@@ -1715,7 +1715,7 @@ export const StaffTagsPicker: React.FC<StaffTagsPickerProps> = ({
   disabled = false,
   placeholder,
   labelClassName = "block text-[14px] sm:text-[12px] leading-4 font-semibold text-brand-navy select-none",
-  containerClassName = "min-h-8 h-auto border border-gray-200 rounded-md p-[3px] bg-white focus-within:border-brand-gold flex flex-wrap gap-1 items-center transition-colors cursor-text",
+  containerClassName = "min-h-[44px] sm:min-h-8 h-auto border border-gray-200 rounded-md p-[3px] bg-white focus-within:border-brand-gold flex flex-wrap gap-1 items-center transition-colors cursor-text",
   dropdownClassName = "absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-[260px] overflow-y-auto divide-y divide-gray-100",
 }) => {
   const [query, setQuery] = useState("");
@@ -2008,7 +2008,7 @@ export const PropertyTagsPicker: React.FC<PropertyTagsPickerProps> = ({
   disabled = false,
   placeholder,
   labelClassName = "block text-[13px] sm:text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none",
-  containerClassName = "min-h-8 h-auto border border-gray-200 rounded-md p-[3px] bg-white focus-within:border-brand-gold flex flex-wrap gap-1 items-center transition-colors cursor-text",
+  containerClassName = "min-h-[44px] sm:min-h-8 h-auto border border-gray-200 rounded-md p-[3px] bg-white focus-within:border-brand-gold flex flex-wrap gap-1 items-center transition-colors cursor-text",
   transactionType,
   enableRemoteSearch = false,
 }) => {

@@ -166,7 +166,7 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
           <button
             type="button"
             onClick={loadReport}
-            className="h-8 px-3 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-xs font-medium text-gray-700 inline-flex items-center gap-1.5 cursor-pointer"
+            className="h-[44px] sm:h-8 px-3 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-xs font-medium text-gray-700 inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw size={13} className="text-brand-gold" />
             <span>Reevaluează</span>
@@ -240,7 +240,7 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
                     type="button"
                     disabled={isTesting}
                     onClick={() => handleTestConnector(pillar.connectorId!)}
-                    className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-[11px] font-semibold text-brand-navy inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="h-[40px] sm:h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-[11px] font-semibold text-brand-navy inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     {isTesting ? (
                       <Loader2 size={12} className="animate-spin text-brand-gold" />
@@ -289,7 +289,7 @@ export const OrgPlatformGoLiveReadiness: React.FC = React.memo(() => {
               <button
                 type="button"
                 onClick={() => handleCopyWebhook(report.webhook.endpointUrl)}
-                className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 rounded text-[13px] sm:text-[11px] font-medium text-gray-700 inline-flex items-center gap-1 cursor-pointer shrink-0"
+                className="h-[40px] sm:h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 rounded text-[13px] sm:text-[11px] font-medium text-gray-700 inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
                 {copiedWebhook ? (
                   <ClipboardCheck size={12} className="text-emerald-600" />

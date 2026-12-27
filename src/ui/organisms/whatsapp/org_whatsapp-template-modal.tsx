@@ -81,7 +81,7 @@ export const OrgWhatsAppTemplateModal: React.FC<OrgWhatsAppTemplateModalProps> =
         <div className="bg-white rounded-xl border border-gray-200 shadow-xl w-full max-w-xl overflow-hidden flex flex-col max-h-[88vh]">
           <div className="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center">
+              <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center">
                 <FileText size={16} className="text-brand-gold" />
               </div>
               <div>
@@ -96,7 +96,7 @@ export const OrgWhatsAppTemplateModal: React.FC<OrgWhatsAppTemplateModalProps> =
             <button
               type="button"
               onClick={onClose}
-              className="w-7 h-7 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center cursor-pointer"
+              className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center cursor-pointer"
             >
               <X size={16} />
             </button>

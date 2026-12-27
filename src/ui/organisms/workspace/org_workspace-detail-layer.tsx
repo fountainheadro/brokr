@@ -338,7 +338,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                                   : null,
                               })
                             }
-                            className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-brand-navy hover:text-white hover:border-brand-navy text-brand-navy text-[14px] sm:text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+                            className="h-[44px] w-[44px] sm:h-8 sm:w-auto px-0 sm:px-2.5 rounded-md border border-gray-200 bg-white hover:bg-brand-navy hover:text-white hover:border-brand-navy text-brand-navy text-[14px] sm:text-[12px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
                             title={`Scrie pe WhatsApp către ${resolvedPhone}`}
                           >
                             <MessageSquare size={13} className="text-brand-gold shrink-0" />
@@ -350,7 +350,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                         <button
                           type="button"
                           onClick={() => void onCopyShareLink(selectedLead)}
-                          className="h-8 w-8 rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-brand-navy flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                          className="h-[44px] sm:h-8 w-[44px] sm:w-8 rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-brand-navy flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
                           title={
                             getRecordTransactionSection(selectedLead) === "Inchiriere"
                               ? "Copiază link public de prezentare (fără date locator)"
@@ -456,7 +456,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                             ? "Adaugă activitate pentru această cerere"
                             : "Adaugă activitate pentru acest lead"
                         }
-                        className="h-7 w-7 sm:w-auto px-0 sm:px-3 inline-flex items-center justify-center sm:gap-2 text-[13px] sm:text-xs font-medium bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs group"
+                        className="h-[40px] sm:h-7 w-[40px] sm:w-auto px-0 sm:px-3 inline-flex items-center justify-center sm:gap-2 text-[13px] sm:text-xs font-medium bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs group"
                         title={
                           isCerere
                             ? "Adaugă activitate pentru această cerere"

@@ -1265,7 +1265,7 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
 
   const palette = SIGNER_SLOT_COLORS[activeSignerSlot] || SIGNER_SLOT_COLORS[1];
   const toolbarBtnClass =
-    "h-7 px-2 rounded text-gray-600 hover:text-brand-navy hover:bg-gray-200/70 transition-colors flex items-center justify-center gap-1 text-[13px] sm:text-[11px] font-semibold cursor-pointer";
+    "h-[40px] sm:h-7 px-2 rounded text-gray-600 hover:text-brand-navy hover:bg-gray-200/70 transition-colors flex items-center justify-center gap-1 text-[13px] sm:text-[11px] font-semibold cursor-pointer";
 
   return (
     <div className="flex flex-col">
@@ -1405,7 +1405,7 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="space-y-1">
                   <span className="block text-[12px] sm:text-[10px] font-medium text-gray-500">Rânduri</span>
-                  <div className="flex items-center justify-between h-7 rounded-md border border-gray-200 bg-gray-50 px-1">
+                  <div className="flex items-center justify-between h-[40px] sm:h-7 rounded-md border border-gray-200 bg-gray-50 px-1">
                     <button
                       type="button"
                       onClick={() => setNewTableRows((r) => Math.max(1, r - 1))}
@@ -1430,7 +1430,7 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
 
                 <div className="space-y-1">
                   <span className="block text-[12px] sm:text-[10px] font-medium text-gray-500">Coloane</span>
-                  <div className="flex items-center justify-between h-7 rounded-md border border-gray-200 bg-gray-50 px-1">
+                  <div className="flex items-center justify-between h-[40px] sm:h-7 rounded-md border border-gray-200 bg-gray-50 px-1">
                     <button
                       type="button"
                       onClick={() => setNewTableCols((c) => Math.max(1, c - 1))}
@@ -1460,7 +1460,7 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
                   <button
                     type="button"
                     onClick={() => setNewTableBordered(true)}
-                    className={`h-7 rounded-md text-[13px] sm:text-[11px] font-medium border transition-colors cursor-pointer ${
+                    className={`h-[40px] sm:h-7 rounded-md text-[13px] sm:text-[11px] font-medium border transition-colors cursor-pointer ${
                       newTableBordered
                         ? "bg-brand-navy text-white border-brand-navy"
                         : "bg-white text-gray-700 border-gray-200 hover:bg-gray-50"
@@ -1471,7 +1471,7 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
                   <button
                     type="button"
                     onClick={() => setNewTableBordered(false)}
-                    className={`h-7 rounded-md text-[13px] sm:text-[11px] font-medium border transition-colors cursor-pointer ${
+                    className={`h-[40px] sm:h-7 rounded-md text-[13px] sm:text-[11px] font-medium border transition-colors cursor-pointer ${
                       !newTableBordered
                         ? "bg-brand-navy text-white border-brand-navy"
                         : "bg-white text-gray-700 border-gray-200 hover:bg-gray-50"
@@ -1486,7 +1486,7 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={handleInsertTable}
-                className="w-full h-8 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="w-full h-[44px] sm:h-8 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Plus size={13} className="text-brand-gold" />
                 <span>Inserează tabel</span>
@@ -1600,7 +1600,7 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
                   key={slot}
                   type="button"
                   onClick={() => onSelectSignerSlot(slot)}
-                  className={`h-7 px-2.5 rounded-md text-[13px] sm:text-[11px] font-semibold transition-colors cursor-pointer ${
+                  className={`h-[40px] sm:h-7 px-2.5 rounded-md text-[13px] sm:text-[11px] font-semibold transition-colors cursor-pointer ${
                     active
                       ? p.badge
                       : "bg-gray-100 text-gray-600 hover:bg-gray-200"
@@ -1615,7 +1615,7 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
                 type="button"
                 onClick={onAddSignerSlot}
                 title="Adaugă persoană"
-                className="h-7 px-2 rounded-md border border-dashed border-gray-300 hover:border-brand-gold text-gray-500 hover:text-brand-navy text-[13px] sm:text-[11px] font-medium flex items-center gap-0.5 transition-colors cursor-pointer"
+                className="h-[40px] sm:h-7 px-2 rounded-md border border-dashed border-gray-300 hover:border-brand-gold text-gray-500 hover:text-brand-navy text-[13px] sm:text-[11px] font-medium flex items-center gap-0.5 transition-colors cursor-pointer"
               >
                 <Plus size={12} />
               </button>
@@ -1634,7 +1634,7 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
                   )
                 }
                 aria-label="Tip persoană"
-                className="h-7 pl-2.5 pr-7 rounded-md border border-gray-200 bg-white text-[13px] sm:text-[11px] font-medium text-gray-800 focus:outline-none focus:border-brand-gold appearance-none cursor-pointer"
+                className="h-[40px] sm:h-7 pl-2.5 pr-7 rounded-md border border-gray-200 bg-white text-[13px] sm:text-[11px] font-medium text-gray-800 focus:outline-none focus:border-brand-gold appearance-none cursor-pointer"
               >
                 <option value="fizica">Persoană fizică</option>
                 <option value="juridica">Persoană juridică</option>
@@ -1649,7 +1649,7 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
           {/* Current Agent checkbox right next to Persoana 1 select control */}
           {activeSignerSlot === 1 && onToggleSigner1IsCurrentAgent && (
             <label
-              className="h-7 px-2.5 rounded-md border border-gray-200 bg-gray-50/80 hover:border-brand-gold/60 flex items-center gap-1.5 text-[13px] sm:text-[11px] font-medium text-gray-700 cursor-pointer select-none transition-colors"
+              className="h-[40px] sm:h-7 px-2.5 rounded-md border border-gray-200 bg-gray-50/80 hover:border-brand-gold/60 flex items-center gap-1.5 text-[13px] sm:text-[11px] font-medium text-gray-700 cursor-pointer select-none transition-colors"
               title="Folosește automat datele agentului curent și generează un link separat de semnare pentru agent"
             >
               <input
@@ -1667,7 +1667,7 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => insertTokenAtCursor(activeSignatureToken)}
-            className="ml-auto h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="ml-auto h-[40px] sm:h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <PenTool size={11} className="text-brand-gold" />
             <span>{activeSignatureToken}</span>

@@ -377,7 +377,7 @@ export const PgPlatformAiUsage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleSelectTab("monitor")}
-                className="h-7 px-2.5 rounded-md bg-white/90 hover:bg-white border border-gray-300 text-brand-navy text-[13px] sm:text-[11px] font-semibold cursor-pointer transition-colors"
+                className="h-[40px] sm:h-7 px-2.5 rounded-md bg-white/90 hover:bg-white border border-gray-300 text-brand-navy text-[13px] sm:text-[11px] font-semibold cursor-pointer transition-colors"
               >
                 Monitorizare & Praguri
               </button>
@@ -388,7 +388,7 @@ export const PgPlatformAiUsage: React.FC = () => {
                 }
                 target="_blank"
                 rel="noopener noreferrer"
-                className="h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
+                className="h-[40px] sm:h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
               >
                 <CreditCard size={11} className="text-brand-gold" />
                 Plăți Gemini
@@ -413,7 +413,7 @@ export const PgPlatformAiUsage: React.FC = () => {
             {/* Active Sub-Section Context & Privacy Banner */}
             <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-lg bg-brand-navy/5 border border-brand-navy/10 text-brand-navy flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy/5 border border-brand-navy/10 text-brand-navy flex items-center justify-center shrink-0 mt-0.5">
                   {activeTab === "errors" ? (
                     <AlertTriangle size={15} className="text-amber-600" />
                   ) : activeFeatureDef ? (

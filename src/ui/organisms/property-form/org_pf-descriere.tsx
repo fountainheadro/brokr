@@ -232,7 +232,7 @@ export const DescriereSection: React.FC<DescriereSectionProps> = React.memo(
       <div className="space-y-4">
         <div className="bg-amber-50/60 border border-amber-200/80 rounded-lg p-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-md bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+            <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-md bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
               <Sparkles size={16} />
             </div>
             <div>

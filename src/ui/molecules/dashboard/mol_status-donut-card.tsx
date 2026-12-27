@@ -66,7 +66,7 @@ export const MolStatusDonutCard: React.FC<MolStatusDonutCardProps> = React.memo(
       <section className="bg-white border border-gray-200 rounded-lg p-4 flex flex-col justify-between shadow-2xs min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-7 h-7 rounded-md bg-brand-navy/5 text-brand-navy flex items-center justify-center shrink-0">
+            <span className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-navy/5 text-brand-navy flex items-center justify-center shrink-0">
               {icon}
             </span>
             <div className="min-w-0">

@@ -23,8 +23,8 @@ export const AtmAvatar: React.FC<AtmAvatarProps> = ({
 
   const sizeStyles: Record<AvatarSize, { dimension: string; text: string; iconSize: number }> = {
     xs: { dimension: "w-5 h-5", text: "text-[11px] sm:text-[9px]", iconSize: 10 },
-    sm: { dimension: "w-7 h-7", text: "text-[13px] sm:text-[11px]", iconSize: 13 },
-    md: { dimension: "w-9 h-9", text: "text-[13px] sm:text-xs", iconSize: 16 },
+    sm: { dimension: "w-[40px] sm:w-7 h-[40px] sm:h-7", text: "text-[13px] sm:text-[11px]", iconSize: 13 },
+    md: { dimension: "w-[44px] sm:w-9 h-[44px] sm:h-9", text: "text-[13px] sm:text-xs", iconSize: 16 },
     lg: { dimension: "w-11 h-11", text: "text-[14px] sm:text-sm", iconSize: 19 },
     xl: { dimension: "w-14 h-14", text: "text-[16px] sm:text-base", iconSize: 24 },
   };

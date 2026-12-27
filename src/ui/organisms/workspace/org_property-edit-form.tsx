@@ -237,14 +237,14 @@ export const OrgPropertyEditForm: React.FC<OrgPropertyEditFormProps> = React.mem
             <button
               type="button"
               onClick={onCancel}
-              className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-xs font-semibold transition-colors cursor-pointer"
+              className="h-[44px] sm:h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-xs font-semibold transition-colors cursor-pointer"
             >
               Anulează
             </button>
             <button
               type="button"
               onClick={() => void handleSaveAndClose()}
-              className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+              className="h-[44px] sm:h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
             >
               <Check size={13} className="text-brand-gold" />
               <span>Salvează</span>

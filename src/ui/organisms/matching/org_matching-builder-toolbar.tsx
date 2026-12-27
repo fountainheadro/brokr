@@ -52,7 +52,7 @@ export const OrgMatchingBuilderToolbar: React.FC<OrgMatchingBuilderToolbarProps>
         {/* Top Row: Scope Context & Primary Actions */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
+            <div className="w-[44px] sm:w-9 h-[44px] sm:h-9 rounded-lg bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
               <GitCompareArrows size={18} />
             </div>
             <div className="min-w-0">
@@ -151,7 +151,7 @@ export const OrgMatchingBuilderToolbar: React.FC<OrgMatchingBuilderToolbarProps>
                 onChange={(e) => onSearchQueryChange(e.target.value)}
                 placeholder="Caută atribut sau secțiune..."
                 aria-label="Caută atribut sau secțiune"
-                className="w-full h-8 pl-8 pr-7 text-[13px] sm:text-xs text-gray-800 placeholder:text-gray-400 bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:outline-none focus:border-brand-gold transition-colors"
+                className="w-full h-[44px] sm:h-8 pl-8 pr-7 text-[13px] sm:text-xs text-gray-800 placeholder:text-gray-400 bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:outline-none focus:border-brand-gold transition-colors"
               />
               {searchQuery && (
                 <button

@@ -360,7 +360,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsConfiguratorOpen(true)}
-                  className="h-8 px-3.5 bg-rose-700 hover:bg-rose-800 text-white text-[13px] sm:text-xs font-semibold rounded-md shrink-0 cursor-pointer transition-colors"
+                  className="h-[44px] sm:h-8 px-3.5 bg-rose-700 hover:bg-rose-800 text-white text-[13px] sm:text-xs font-semibold rounded-md shrink-0 cursor-pointer transition-colors"
                 >
                   Activează Abonamentul
                 </button>
@@ -437,7 +437,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                     type="button"
                     disabled={isOpeningPortal}
                     onClick={handleOpenBillingPortal}
-                    className="h-8 px-3 inline-flex items-center gap-1.5 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-brand-navy text-[13px] sm:text-xs font-medium rounded-md transition-colors cursor-pointer disabled:opacity-50"
+                    className="h-[44px] sm:h-8 px-3 inline-flex items-center gap-1.5 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-brand-navy text-[13px] sm:text-xs font-medium rounded-md transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {isOpeningPortal ? (
                       <Loader2 size={13} className="animate-spin text-brand-gold" />
@@ -449,7 +449,7 @@ export const PgAgencyAdminSubscription: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsConfiguratorOpen(true)}
-                    className="h-8 px-3.5 inline-flex items-center gap-2 bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold rounded-md shadow-xs transition-colors cursor-pointer"
+                    className="h-[44px] sm:h-8 px-3.5 inline-flex items-center gap-2 bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold rounded-md shadow-xs transition-colors cursor-pointer"
                   >
                     <Sparkles size={13} className="text-brand-gold" />
                     <span>Configurează Plan sau Module</span>

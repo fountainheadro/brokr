@@ -43,7 +43,7 @@ export const OrgTenantStatusCard: React.FC<OrgTenantStatusCardProps> = React.mem
       {/* Top Meta Header Bar (LeadCard pattern) */}
       <div className="px-4 py-3 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-7 h-7 rounded-md bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
+          <div className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
             <Building2 size={14} />
           </div>
           <div className="min-w-0">

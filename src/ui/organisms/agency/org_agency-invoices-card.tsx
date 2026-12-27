@@ -112,7 +112,7 @@ export const OrgAgencyInvoicesCard: React.FC<OrgAgencyInvoicesCardProps> = React
           <button
             type="button"
             onClick={loadInvoices}
-            className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-[11px] font-medium text-gray-700 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="h-[40px] sm:h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-[11px] font-medium text-gray-700 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <RefreshCw size={12} className="text-brand-gold" />
             <span>Actualizează</span>
@@ -178,7 +178,7 @@ export const OrgAgencyInvoicesCard: React.FC<OrgAgencyInvoicesCardProps> = React
                         type="button"
                         disabled={downloadingId === inv.id}
                         onClick={() => handleDownloadPdf(inv)}
-                        className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-[11px] font-medium text-brand-navy inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        className="h-[40px] sm:h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-[11px] font-medium text-brand-navy inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
                         {downloadingId === inv.id ? (
                           <Loader2 size={12} className="animate-spin text-brand-gold" />

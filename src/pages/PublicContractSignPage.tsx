@@ -992,7 +992,7 @@ export const PublicContractSignPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleClearSignature}
-                      className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="h-[40px] sm:h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <RotateCcw size={11} />
                       <span>Șterge</span>

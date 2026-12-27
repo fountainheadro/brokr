@@ -214,7 +214,7 @@ export const OrgGeoZonesTab: React.FC<OrgGeoZonesTabProps> = React.memo(
                 type="color"
                 value={newZoneColor}
                 onChange={(e) => setNewZoneColor(e.target.value)}
-                className="w-7 h-7 rounded-md border border-gray-200 cursor-pointer shrink-0 p-0.5 bg-white"
+                className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md border border-gray-200 cursor-pointer shrink-0 p-0.5 bg-white"
                 title="Culoare strat"
               />
               <AtmInputText
@@ -338,7 +338,7 @@ export const OrgGeoZonesTab: React.FC<OrgGeoZonesTabProps> = React.memo(
                             type="color"
                             value={editColor}
                             onChange={(e) => setEditColor(e.target.value)}
-                            className="w-7 h-7 rounded-md border border-gray-200 cursor-pointer shrink-0 p-0.5 bg-white"
+                            className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md border border-gray-200 cursor-pointer shrink-0 p-0.5 bg-white"
                             title="Culoare strat"
                           />
                           <AtmInputText

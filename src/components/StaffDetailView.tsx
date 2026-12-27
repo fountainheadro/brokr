@@ -154,7 +154,7 @@ export const StaffDetailView: React.FC<StaffDetailViewProps> = ({
                     type="button"
                     disabled={isSaving}
                     onClick={() => setIsEditing(false)}
-                    className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer"
+                    className="h-[40px] sm:h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer"
                   >
                     <X size={12} />
                     <span>Anulează</span>
@@ -163,7 +163,7 @@ export const StaffDetailView: React.FC<StaffDetailViewProps> = ({
                     type="button"
                     disabled={isSaving}
                     onClick={() => void handleSave()}
-                    className="h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
+                    className="h-[40px] sm:h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
                   >
                     {isSaving ? (
                       <Loader2 size={12} className="animate-spin text-brand-gold" />
@@ -177,7 +177,7 @@ export const StaffDetailView: React.FC<StaffDetailViewProps> = ({
                 <button
                   type="button"
                   onClick={startEdit}
-                  className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy text-[13px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
+                  className="h-[40px] sm:h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy text-[13px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
                 >
                   <Pencil size={11} className="text-brand-gold" />
                   <span>Modifică</span>

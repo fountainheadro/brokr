@@ -308,7 +308,7 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
       >
         <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between select-none">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
+            <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <Camera size={16} />
             </div>
             <div>
@@ -469,7 +469,7 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
                         e.stopPropagation();
                         onDeletePhotoAt(safeIndex);
                       }}
-                      className="h-7 px-3 rounded-md bg-red-600 hover:bg-red-700 text-white text-[13px] sm:text-[11px] font-sans font-medium backdrop-blur-xs flex items-center gap-1 transition-colors cursor-pointer shadow-xs"
+                      className="h-[40px] sm:h-7 px-3 rounded-md bg-red-600 hover:bg-red-700 text-white text-[13px] sm:text-[11px] font-sans font-medium backdrop-blur-xs flex items-center gap-1 transition-colors cursor-pointer shadow-xs"
                       title="Șterge fotografia curentă"
                     >
                       <X size={11} />
@@ -479,7 +479,7 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
                   <button
                     type="button"
                     onClick={() => onOpenLightbox(safeIndex)}
-                    className="h-7 px-2 rounded-md bg-black/65 hover:bg-black/85 text-white text-[13px] sm:text-[11px] font-normal backdrop-blur-xs flex items-center gap-1 transition-colors cursor-pointer tabular-nums"
+                    className="h-[40px] sm:h-7 px-2 rounded-md bg-black/65 hover:bg-black/85 text-white text-[13px] sm:text-[11px] font-normal backdrop-blur-xs flex items-center gap-1 transition-colors cursor-pointer tabular-nums"
                     title="Deschide galeria completă"
                   >
                     <Camera size={11} className="text-brand-gold" />
@@ -497,7 +497,7 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
                         e.stopPropagation();
                         setCarouselIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
                       }}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center opacity-80 sm:opacity-0 group-hover:opacity-100 transition-all cursor-pointer backdrop-blur-xs shadow-sm z-10"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center opacity-80 sm:opacity-0 group-hover:opacity-100 transition-all cursor-pointer backdrop-blur-xs shadow-sm z-10"
                       title="Fotografia anterioară"
                     >
                       <ChevronLeft size={16} />
@@ -508,7 +508,7 @@ export const OrgPropertyPhotoGallery: React.FC<OrgPropertyPhotoGalleryProps> = R
                         e.stopPropagation();
                         setCarouselIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1));
                       }}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center opacity-80 sm:opacity-0 group-hover:opacity-100 transition-all cursor-pointer backdrop-blur-xs shadow-sm z-10"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center opacity-80 sm:opacity-0 group-hover:opacity-100 transition-all cursor-pointer backdrop-blur-xs shadow-sm z-10"
                       title="Fotografia următoare"
                     >
                       <ChevronRight size={16} />

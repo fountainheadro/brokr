@@ -23,12 +23,12 @@ export const AtmStatusRadio: React.FC<AtmStatusRadioProps> = React.memo(
       role="radio"
       aria-checked={checked}
       onClick={onSelect}
-      className="group inline-flex items-center gap-2 bg-transparent border-0 p-0 whitespace-nowrap cursor-pointer shrink-0 focus:outline-none"
+      className="group min-h-[40px] sm:min-h-0 inline-flex items-center gap-2 bg-transparent border-0 p-0 whitespace-nowrap cursor-pointer shrink-0 focus:outline-none"
       title={title}
     >
       <span
         aria-hidden="true"
-        className={`w-3 h-3 rounded-full border-2 shrink-0 transition-colors ${
+        className={`w-4 h-4 sm:w-3 sm:h-3 rounded-full border-2 shrink-0 transition-colors ${
           checked
             ? "bg-brand-navy border-brand-navy"
             : "bg-transparent border-gray-300 group-hover:border-brand-navy/60"

@@ -706,7 +706,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                     className="flex-1 flex items-start gap-3 text-left min-w-0 cursor-pointer group"
                   >
                     <div
-                      className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border ${catMeta.badgeClass}`}
+                      className={`w-[44px] sm:w-9 h-[44px] sm:h-9 rounded-lg flex items-center justify-center shrink-0 border ${catMeta.badgeClass}`}
                     >
                       <NotificationCategoryIcon category={alert.category} size={17} />
                     </div>
@@ -763,7 +763,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
               {/* Modal Header */}
               <div className="px-5 py-4 border-b border-gray-200 bg-white flex items-center justify-between gap-3 shrink-0">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-lg bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
+                  <div className="w-[44px] sm:w-9 h-[44px] sm:h-9 rounded-lg bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
                     <Settings2 size={18} />
                   </div>
                   <div className="min-w-0">
@@ -792,7 +792,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                   <div className="p-3.5 rounded-lg bg-white border border-gray-200 flex items-center justify-between gap-3 flex-wrap">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div
-                        className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                        className={`w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg flex items-center justify-center shrink-0 ${
                           permission === "granted"
                             ? "bg-emerald-50 text-emerald-700"
                             : "bg-amber-50 text-amber-700"
@@ -833,7 +833,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                 <div className="p-3.5 rounded-lg bg-white border border-gray-200 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
                     <div
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                      className={`w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg flex items-center justify-center shrink-0 ${
                         preferences.muteAll
                           ? "bg-rose-50 text-rose-600"
                           : "bg-brand-navy/8 text-brand-navy"
@@ -910,7 +910,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
                               {isExpanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
                             </span>
                             <div
-                              className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${catMeta.badgeClass}`}
+                              className={`w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg flex items-center justify-center shrink-0 border ${catMeta.badgeClass}`}
                             >
                               <NotificationCategoryIcon category={catId} size={16} />
                             </div>

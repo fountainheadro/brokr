@@ -938,7 +938,7 @@ export const CmpTitleAutomationEditor: React.FC<TitleAutomationEditorProps> = ({
                   isActive ? "border-l-2 border-brand-gold" : "border-l-2 border-transparent"
                 }`
               : "px-1"
-          } h-7 text-[13px] sm:text-xs text-gray-800 placeholder:text-gray-400 border-0 focus:outline-none focus:ring-0 bg-transparent`}
+          } h-[40px] sm:h-7 text-[13px] sm:text-xs text-gray-800 placeholder:text-gray-400 border-0 focus:outline-none focus:ring-0 bg-transparent`}
         />
       );
     };

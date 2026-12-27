@@ -122,7 +122,7 @@ export const MolBrandLogoUploader: React.FC<MolBrandLogoUploaderProps> = ({
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-[11px] font-medium text-brand-navy flex items-center gap-1 transition-colors cursor-pointer"
+              className="h-[40px] sm:h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-[11px] font-medium text-brand-navy flex items-center gap-1 transition-colors cursor-pointer"
               title={`Înlocuiește ${title}`}
             >
               <Upload size={11} className="text-brand-gold" />
@@ -139,7 +139,7 @@ export const MolBrandLogoUploader: React.FC<MolBrandLogoUploaderProps> = ({
                     setLocalError(err?.message || "Ștergerea logo-ului a eșuat.");
                   }
                 }}
-                className="h-7 w-7 rounded-md border border-gray-200 bg-white hover:bg-red-50 hover:border-red-200 text-gray-500 hover:text-red-600 flex items-center justify-center transition-colors cursor-pointer"
+                className="h-[40px] sm:h-7 w-[40px] sm:w-7 rounded-md border border-gray-200 bg-white hover:bg-red-50 hover:border-red-200 text-gray-500 hover:text-red-600 flex items-center justify-center transition-colors cursor-pointer"
                 title={`Șterge ${title}`}
                 aria-label={`Șterge ${title}`}
               >
@@ -188,7 +188,7 @@ export const MolBrandLogoUploader: React.FC<MolBrandLogoUploaderProps> = ({
           </div>
         ) : (
           <div className="flex flex-col items-center text-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-brand-gold shadow-2xs">
+            <div className="w-[44px] sm:w-9 h-[44px] sm:h-9 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-brand-gold shadow-2xs">
               <ImagePlus size={18} />
             </div>
             <div className="space-y-0.5">
@@ -202,7 +202,7 @@ export const MolBrandLogoUploader: React.FC<MolBrandLogoUploaderProps> = ({
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="h-8 px-3 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+              className="h-[44px] sm:h-8 px-3 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
             >
               <Plus size={13} className="text-brand-gold" />
               <span>Adaugă logo</span>

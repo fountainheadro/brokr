@@ -207,7 +207,7 @@ export const Calendar: React.FC = () => {
           <div className="flex items-center gap-2 md:gap-4 bg-gray-50 p-1 md:p-2 rounded-[16px] border border-gray-100">
             <button 
               onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
-              className="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center rounded-xl bg-white text-gray-600 hover:bg-gray-100 transition-colors shadow-sm"
+              className="w-[44px] sm:w-8 h-[44px] sm:h-8 md:w-10 md:h-10 flex items-center justify-center rounded-xl bg-white text-gray-600 hover:bg-gray-100 transition-colors shadow-sm"
             >
               <ChevronLeft size={20} className="w-4 h-4 md:w-5 md:h-5" />
             </button>
@@ -216,7 +216,7 @@ export const Calendar: React.FC = () => {
             </span>
             <button 
               onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
-              className="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center rounded-xl bg-white text-gray-600 hover:bg-gray-100 transition-colors shadow-sm"
+              className="w-[44px] sm:w-8 h-[44px] sm:h-8 md:w-10 md:h-10 flex items-center justify-center rounded-xl bg-white text-gray-600 hover:bg-gray-100 transition-colors shadow-sm"
             >
               <ChevronRight size={20} className="w-4 h-4 md:w-5 md:h-5" />
             </button>
@@ -272,7 +272,7 @@ export const Calendar: React.FC = () => {
               } ${isToday ? 'ring-1 ring-inset ring-[--color-accent]/30 bg-[--color-accent]/[0.02]' : ''}`}
             >
               <div className="flex justify-between items-center mb-1 px-1">
-                <span className={`text-[14px] sm:text-[12px] font-normal tabular-nums w-7 h-7 flex items-center justify-center rounded-full ${
+                <span className={`text-[14px] sm:text-[12px] font-normal tabular-nums w-[40px] sm:w-7 h-[40px] sm:h-7 flex items-center justify-center rounded-full ${
                   isToday 
                     ? 'bg-[--color-accent] text-white shadow-lg shadow-[--color-accent]/20' 
                     : isCurrentMonth ? 'text-gray-900' : 'text-gray-300'

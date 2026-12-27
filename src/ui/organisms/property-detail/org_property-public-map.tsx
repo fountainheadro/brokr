@@ -389,7 +389,7 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
                 <button
                   type="button"
                   onClick={() => toggleGroup(allTransportCats)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[13px] sm:text-[11px] font-semibold border transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1 rounded-md text-[13px] sm:text-[11px] font-semibold border transition-colors cursor-pointer ${
                     allTransportActive
                       ? "bg-brand-navy text-white border-brand-navy"
                       : "bg-white text-gray-700 border-gray-200 hover:bg-gray-100"
@@ -405,7 +405,7 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
                       key={cat.id}
                       type="button"
                       onClick={() => toggleCategory(cat.id)}
-                      className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[13px] sm:text-[11px] font-medium border transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-2 sm:px-2 sm:py-1 rounded-md text-[13px] sm:text-[11px] font-medium border transition-colors cursor-pointer ${
                         active
                           ? "bg-white text-gray-900 border-gray-300 shadow-2xs"
                           : "bg-gray-100/70 text-gray-400 border-gray-200 hover:text-gray-600"
@@ -428,7 +428,7 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
                 <button
                   type="button"
                   onClick={() => toggleGroup(allCartierCats)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[13px] sm:text-[11px] font-semibold border transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1 rounded-md text-[13px] sm:text-[11px] font-semibold border transition-colors cursor-pointer ${
                     allCartierActive
                       ? "bg-brand-navy text-white border-brand-navy"
                       : "bg-white text-gray-700 border-gray-200 hover:bg-gray-100"
@@ -444,7 +444,7 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
                       key={cat.id}
                       type="button"
                       onClick={() => toggleCategory(cat.id)}
-                      className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[13px] sm:text-[11px] font-medium border transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-2 sm:px-2 sm:py-1 rounded-md text-[13px] sm:text-[11px] font-medium border transition-colors cursor-pointer ${
                         active
                           ? "bg-white text-gray-900 border-gray-300 shadow-2xs"
                           : "bg-gray-100/70 text-gray-400 border-gray-200 hover:text-gray-600"
@@ -477,7 +477,7 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
               <button
                 type="button"
                 onClick={() => setMapStyle("street")}
-                className={`h-6 px-2 rounded text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                className={`h-[36px] px-3 sm:h-6 sm:px-2 rounded text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
                   mapStyle === "street"
                     ? "bg-brand-navy text-white"
                     : "text-brand-navy hover:bg-gray-100"
@@ -490,7 +490,7 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
               <button
                 type="button"
                 onClick={() => setMapStyle("satellite")}
-                className={`h-6 px-2 rounded text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                className={`h-[36px] px-3 sm:h-6 sm:px-2 rounded text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
                   mapStyle === "satellite"
                     ? "bg-brand-navy text-white"
                     : "text-brand-navy hover:bg-gray-100"

@@ -117,7 +117,7 @@
 }
 
 @utility icon-brand-gold {
-  @apply w-8 h-8 rounded-lg bg-brand-gold-light border border-brand-gold-border flex items-center justify-center text-brand-gold shrink-0;
+  @apply w-[44px] h-[44px] sm:w-8 sm:h-8 rounded-lg bg-brand-gold-light border border-brand-gold-border flex items-center justify-center text-brand-gold shrink-0;
 }
 
 @utility font-title {

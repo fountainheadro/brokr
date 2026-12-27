@@ -521,7 +521,7 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setConfirmDelete(true)}
-                      className="h-8 px-3 rounded-md bg-red-600 hover:bg-red-700 text-white text-[13px] sm:text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                      className="h-[44px] sm:h-8 px-3 rounded-md bg-red-600 hover:bg-red-700 text-white text-[13px] sm:text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
                     >
                       <Trash2 size={12} />
                       <span>Șterge definitiv</span>
@@ -539,14 +539,14 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                             setDeleting(false);
                           }
                         }}
-                        className="h-8 px-3 rounded-md bg-red-600 hover:bg-red-700 text-white text-[13px] sm:text-xs font-semibold transition-colors cursor-pointer"
+                        className="h-[44px] sm:h-8 px-3 rounded-md bg-red-600 hover:bg-red-700 text-white text-[13px] sm:text-xs font-semibold transition-colors cursor-pointer"
                       >
                         {deleting ? "Se șterge..." : "Confirmă ștergerea"}
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDelete(false)}
-                        className="h-8 px-3 rounded-md border border-gray-200 bg-white text-gray-600 text-[13px] sm:text-xs font-semibold hover:bg-gray-50 cursor-pointer"
+                        className="h-[44px] sm:h-8 px-3 rounded-md border border-gray-200 bg-white text-gray-600 text-[13px] sm:text-xs font-semibold hover:bg-gray-50 cursor-pointer"
                       >
                         Anulează
                       </button>
@@ -577,8 +577,8 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
           ref={nav.mainScrollRef}
           className={
             showTopNavbar
-              ? "w-full bg-transparent overflow-visible pt-[118px] sm:pt-[6.5rem]"
-              : "w-full bg-transparent overflow-visible pt-[62px] sm:pt-[3.5rem]"
+              ? "w-full bg-transparent overflow-visible pt-[134px] sm:pt-[6.5rem]"
+              : "w-full bg-transparent overflow-visible pt-[70px] sm:pt-[3.5rem]"
           }
         >
           <div className="w-full max-w-[1024px] mx-auto px-4 sm:px-6 lg:px-0 pb-10 space-y-4">

@@ -49,7 +49,7 @@ const CARD_SHELL_CLASS = "bg-white rounded-xl border border-gray-200 shadow-2xs 
 const CARD_HEADER_CLASS =
   "px-5 py-3.5 bg-gray-50/80 border-b border-gray-200 rounded-t-xl flex items-center justify-between gap-2 select-none";
 const ICON_BOX_CLASS =
-  "w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center shrink-0";
+  "w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center shrink-0";
 
 function normalizeCode(raw?: string): string {
   return String(raw || "")
@@ -310,7 +310,7 @@ export const GeneratedContractDetailView: React.FC<GeneratedContractDetailViewPr
               type="button"
               onClick={handleDownloadPdf}
               disabled={!pdfBase64 || isRenderingPdf}
-              className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-700 hover:text-brand-navy text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-[40px] sm:h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-700 hover:text-brand-navy text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               title="Descarcă PDF"
             >
               <Download size={12} className="text-brand-gold" />
@@ -321,7 +321,7 @@ export const GeneratedContractDetailView: React.FC<GeneratedContractDetailViewPr
               type="button"
               onClick={() => void handlePrintPdf()}
               disabled={!pdfBase64 || isRenderingPdf || isPrintingPdf}
-              className="h-7 w-7 rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-brand-navy inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-[40px] sm:h-7 w-[40px] sm:w-7 rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-brand-navy inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               title="Printează PDF"
               aria-label="Printează PDF"
             >
@@ -547,7 +547,7 @@ export const GeneratedContractDetailView: React.FC<GeneratedContractDetailViewPr
                                     type="button"
                                     onClick={() => void handleCopySignerLink(signer)}
                                     title="Copiază link de semnare"
-                                    className="w-7 h-7 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-500 hover:text-brand-navy flex items-center justify-center transition-colors cursor-pointer"
+                                    className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-500 hover:text-brand-navy flex items-center justify-center transition-colors cursor-pointer"
                                   >
                                     {copiedSignerKey === copyKey ? (
                                       <Check size={12} className="text-emerald-600" />
@@ -591,7 +591,7 @@ export const GeneratedContractDetailView: React.FC<GeneratedContractDetailViewPr
                         type="button"
                         onClick={() => void renderContractPdf(contract)}
                         disabled={isRenderingPdf}
-                        className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 hover:text-brand-navy text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                        className="h-[40px] sm:h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 hover:text-brand-navy text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                         title="Reîncarcă previzualizarea PDF"
                       >
                         <RefreshCw size={11} className={isRenderingPdf ? "animate-spin" : ""} />
@@ -612,7 +612,7 @@ export const GeneratedContractDetailView: React.FC<GeneratedContractDetailViewPr
                         <button
                           type="button"
                           onClick={() => void renderContractPdf(contract)}
-                          className="mt-1 h-8 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-medium cursor-pointer"
+                          className="mt-1 h-[44px] sm:h-8 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-medium cursor-pointer"
                         >
                           Încearcă din nou
                         </button>

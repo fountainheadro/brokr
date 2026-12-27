@@ -241,7 +241,7 @@ export const PgPlatformBilling: React.FC = () => {
                   fetchBillingStatus();
                   setRefreshCounter((c) => c + 1);
                 }}
-                className="h-7 px-2.5 bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 rounded-md text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-[40px] sm:h-7 px-2.5 bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 rounded-md text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <RefreshCw size={12} className="text-brand-gold" />
                 <span>Actualizează</span>

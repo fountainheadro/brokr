@@ -84,7 +84,7 @@ export const PgPlatformDevelopmentHub: React.FC<PgPlatformDevelopmentHubProps> =
           {/* Header & Filters */}
           <div className="bg-white border border-gray-200 rounded-xl px-4 py-3 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3 text-[13px] sm:text-xs">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-md bg-brand-navy/5 border border-brand-navy/10 text-brand-gold flex items-center justify-center shrink-0">
+              <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-md bg-brand-navy/5 border border-brand-navy/10 text-brand-gold flex items-center justify-center shrink-0">
                 <History size={15} />
               </div>
               <div className="min-w-0">
@@ -108,7 +108,7 @@ export const PgPlatformDevelopmentHub: React.FC<PgPlatformDevelopmentHubProps> =
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Caută în jurnalul de versiuni..."
-                  className="w-full h-8 pl-8 pr-3 bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-xs focus:outline-none focus:bg-white focus:border-brand-gold"
+                  className="w-full h-[44px] sm:h-8 pl-8 pr-3 bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-xs focus:outline-none focus:bg-white focus:border-brand-gold"
                 />
               </div>
 
@@ -116,7 +116,7 @@ export const PgPlatformDevelopmentHub: React.FC<PgPlatformDevelopmentHubProps> =
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
                 aria-label="Filtrează după tipul actualizării"
-                className="h-8 px-2.5 bg-white border border-gray-200 rounded-md text-[13px] sm:text-xs text-gray-700 focus:outline-none focus:border-brand-gold cursor-pointer"
+                className="h-[44px] sm:h-8 px-2.5 bg-white border border-gray-200 rounded-md text-[13px] sm:text-xs text-gray-700 focus:outline-none focus:border-brand-gold cursor-pointer"
               >
                 {Object.entries(UPDATE_TYPE_LABELS).map(([key, label]) => (
                   <option key={key} value={key}>
@@ -127,7 +127,7 @@ export const PgPlatformDevelopmentHub: React.FC<PgPlatformDevelopmentHubProps> =
 
               <Link
                 to="/platform/migration"
-                className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md text-[13px] sm:text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                className="h-[44px] sm:h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md text-[13px] sm:text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                 title="Instrument tehnic migrare date CRM"
               >
                 <Database size={12} className="text-brand-gold" />
@@ -198,7 +198,7 @@ export const PgPlatformDevelopmentHub: React.FC<PgPlatformDevelopmentHubProps> =
       <div className="max-w-3xl">
         <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-xs">
           <div className="px-5 py-3.5 bg-gray-50/70 border-b border-gray-100 flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/10 text-brand-gold flex items-center justify-center shrink-0">
+            <div className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-navy/5 border border-brand-navy/10 text-brand-gold flex items-center justify-center shrink-0">
               {isRaportari ? <Bug size={14} /> : <ListTodo size={14} />}
             </div>
             <h2 className="font-title text-[13px] sm:text-xs font-semibold text-brand-navy">

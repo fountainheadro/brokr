@@ -1039,7 +1039,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
                 aria-label={tool.label}
                 aria-pressed={activeTool === tool.id}
                 onClick={() => onToolChange(tool.id)}
-                className={`h-7 px-2.5 rounded-md text-[13px] sm:text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                className={`h-[40px] sm:h-7 px-2.5 rounded-md text-[13px] sm:text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   activeTool === tool.id
                     ? "bg-brand-navy text-white shadow-2xs"
                     : "text-gray-700 hover:bg-gray-100"
@@ -1079,7 +1079,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
               onClick={onUndo}
               title="Anulează ultima acțiune (Undo)"
               aria-label="Anulează ultima acțiune"
-              className="h-7 px-2 ml-1 border-l border-gray-200 text-gray-600 hover:text-brand-navy disabled:opacity-35 cursor-pointer"
+              className="h-[40px] sm:h-7 px-2 ml-1 border-l border-gray-200 text-gray-600 hover:text-brand-navy disabled:opacity-35 cursor-pointer"
             >
               <Undo2 size={14} />
             </button>
@@ -1096,13 +1096,13 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
                   onChange={(e) => setSearchText(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleSearch()}
                   placeholder="Caută stradă / cartier..."
-                  className="h-8 w-44 sm:w-52 px-2.5 text-[13px] sm:text-xs text-gray-800 bg-transparent focus:outline-none"
+                  className="h-[44px] sm:h-8 w-44 sm:w-52 px-2.5 text-[13px] sm:text-xs text-gray-800 bg-transparent focus:outline-none"
                 />
                 <button
                   type="button"
                   aria-label="Caută pe hartă"
                   onClick={handleSearch}
-                  className="h-8 px-2.5 text-gray-500 hover:text-brand-navy cursor-pointer"
+                  className="h-[44px] sm:h-8 px-2.5 text-gray-500 hover:text-brand-navy cursor-pointer"
                 >
                   {isSearching ? <Loader2 size={13} className="animate-spin" /> : <Search size={13} />}
                 </button>
@@ -1130,7 +1130,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
                   setShowRefImagePanel((v) => !v);
                   setShowAdminOverlayPanel(false);
                 }}
-                className={`h-8 px-2.5 border rounded-lg shadow-sm text-[13px] sm:text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                className={`h-[44px] sm:h-8 px-2.5 border rounded-lg shadow-sm text-[13px] sm:text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
                   refImage
                     ? refImage.locked
                       ? "bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100"
@@ -1171,7 +1171,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
                     setShowAdminOverlayPanel((v) => !v);
                     setShowRefImagePanel(false);
                   }}
-                  className={`h-8 px-2.5 border rounded-lg shadow-sm text-[13px] sm:text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  className={`h-[44px] sm:h-8 px-2.5 border rounded-lg shadow-sm text-[13px] sm:text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
                     adminOverlay.sourceLayer
                       ? adminOverlay.visible
                         ? "bg-gray-900 border-gray-900 text-white hover:bg-gray-800"
@@ -1223,7 +1223,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
               type="button"
               aria-label={mapStyle === "street" ? "Comută la vedere satelit" : "Comută la vedere hartă"}
               onClick={() => setMapStyle((s) => (s === "street" ? "satellite" : "street"))}
-              className="h-8 px-2.5 bg-white/95 backdrop-blur-xs border border-gray-200 rounded-lg shadow-sm text-[13px] sm:text-[11px] font-semibold text-gray-700 hover:text-brand-navy flex items-center gap-1.5 cursor-pointer"
+              className="h-[44px] sm:h-8 px-2.5 bg-white/95 backdrop-blur-xs border border-gray-200 rounded-lg shadow-sm text-[13px] sm:text-[11px] font-semibold text-gray-700 hover:text-brand-navy flex items-center gap-1.5 cursor-pointer"
             >
               <Layers size={13} />
               <span>{mapStyle === "street" ? "Satelit" : "Hartă"}</span>

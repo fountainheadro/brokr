@@ -519,7 +519,7 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
                   type="button"
                   onClick={() => setReloadTick((prev) => prev + 1)}
                   disabled={isLoading}
-                  className="h-7 px-2.5 rounded-lg border border-gray-200 bg-white text-[14px] sm:text-[11.5px] font-medium text-brand-navy hover:bg-gray-50 disabled:opacity-50 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-[40px] sm:h-7 px-2.5 rounded-lg border border-gray-200 bg-white text-[14px] sm:text-[11.5px] font-medium text-brand-navy hover:bg-gray-50 disabled:opacity-50 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                   title="Recalculează potrivirile cu datele curente din CRM"
                 >
                   <RefreshCw size={12} className={isLoading ? "animate-spin text-brand-gold" : ""} />
@@ -555,7 +555,7 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
               />
 
               <div
-                className="inline-flex items-center h-7 p-0.5 rounded-md border border-gray-200 bg-gray-50 shrink-0"
+                className="inline-flex items-center h-[40px] sm:h-7 p-0.5 rounded-md border border-gray-200 bg-gray-50 shrink-0"
                 role="group"
                 aria-label="Mod de afișare Matching"
               >
@@ -657,7 +657,7 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
                 <button
                   type="button"
                   onClick={() => setReloadTick((prev) => prev + 1)}
-                  className="h-8 px-4 rounded-lg bg-brand-navy text-white text-[13px] sm:text-xs font-medium hover:bg-brand-navy-hover transition-colors cursor-pointer"
+                  className="h-[44px] sm:h-8 px-4 rounded-lg bg-brand-navy text-white text-[13px] sm:text-xs font-medium hover:bg-brand-navy-hover transition-colors cursor-pointer"
                 >
                   Reîncearcă
                 </button>

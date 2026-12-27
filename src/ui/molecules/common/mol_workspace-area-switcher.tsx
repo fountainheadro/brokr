@@ -187,7 +187,7 @@ export const MolWorkspaceAreaSwitcher: React.FC<MolWorkspaceAreaSwitcherProps> =
         aria-expanded={isOpen}
         aria-label={`Zonă activă: ${activeOption.label}. Schimbă zona de lucru`}
         title="Schimbă zona de lucru"
-        className={`h-7 px-2 rounded-full border text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold/60 ${
+        className={`h-[40px] sm:h-7 px-2 rounded-full border text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold/60 ${
           isOpen
             ? "bg-brand-navy text-white border-brand-navy"
             : "bg-gray-100/90 hover:bg-gray-200/80 text-brand-navy border-gray-200"

@@ -34,7 +34,7 @@ export const AtmSubmenuTab: React.FC<AtmSubmenuTabProps> = React.memo(
     <button
       type="button"
       onClick={onClick}
-      className={`h-7 px-3 flex items-center gap-2 text-[13px] sm:text-xs rounded-md transition-colors whitespace-nowrap cursor-pointer shrink-0 ${
+      className={`h-[40px] sm:h-7 px-3 flex items-center gap-2 text-[13px] sm:text-xs rounded-md transition-colors whitespace-nowrap cursor-pointer shrink-0 ${
         active
           ? `bg-brand-navy text-white ${weight === "semibold" ? "font-semibold" : "font-medium"} shadow-xs`
           : `text-gray-600 hover:text-brand-navy hover:bg-gray-100 ${weight === "semibold" ? "font-semibold" : ""}`

@@ -19,7 +19,7 @@ export const NotificationManager: React.FC = () => {
         toast((t) => (
           <div className="flex flex-col gap-3 font-sans min-w-[280px]">
             <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-brand-navy/5 border border-brand-navy/15 text-brand-navy flex items-center justify-center shrink-0 mt-1">
+              <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy/5 border border-brand-navy/15 text-brand-navy flex items-center justify-center shrink-0 mt-1">
                 <Bell size={15} className="text-brand-gold" />
               </div>
               <div className="min-w-0">
@@ -32,7 +32,7 @@ export const NotificationManager: React.FC = () => {
             <div className="flex items-center justify-end gap-2 mt-1 pt-2 border-t border-gray-100">
               <button
                 onClick={() => toast.dismiss(t.id)}
-                className="h-7 px-3 text-[13px] sm:text-xs font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors border border-gray-200 cursor-pointer"
+                className="h-[40px] sm:h-7 px-3 text-[13px] sm:text-xs font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors border border-gray-200 cursor-pointer"
               >
                 Nu acum
               </button>
@@ -45,7 +45,7 @@ export const NotificationManager: React.FC = () => {
                     console.error('[NotificationManager] Request permission failed:', err);
                   }
                 }}
-                className="h-7 px-3 text-[13px] sm:text-xs font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md transition-colors shadow-xs cursor-pointer"
+                className="h-[40px] sm:h-7 px-3 text-[13px] sm:text-xs font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md transition-colors shadow-xs cursor-pointer"
               >
                 Permite Alerte
               </button>

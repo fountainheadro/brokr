@@ -202,7 +202,7 @@ const LivePublishingContent: React.FC<OrgPropertyPublishingSectionLiveProps> = R
       >
         <div className="px-5 py-3.5 bg-gray-50/80 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center">
+            <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center">
               <Globe size={16} />
             </div>
             <div>
@@ -226,7 +226,7 @@ const LivePublishingContent: React.FC<OrgPropertyPublishingSectionLiveProps> = R
             <div className="flex items-center gap-2">
               <Link
                 to="/agency/admin/configurare/publicare"
-                className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-xs text-gray-700 inline-flex items-center gap-1.5"
+                className="h-[44px] sm:h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-xs text-gray-700 inline-flex items-center gap-1.5"
               >
                 <Settings2 size={13} />
                 <span>Setări platforme</span>
@@ -235,7 +235,7 @@ const LivePublishingContent: React.FC<OrgPropertyPublishingSectionLiveProps> = R
                 type="button"
                 onClick={() => void reload()}
                 disabled={loading}
-                className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-xs text-gray-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="h-[44px] sm:h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-xs text-gray-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
                 <span>Reîmprospătează</span>

@@ -319,7 +319,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
         >
           <div className="px-5 py-3.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-7 h-7 rounded-md bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
+              <div className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
                 <Building2 size={14} />
               </div>
               <div className="min-w-0">
@@ -417,7 +417,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
             <button
               type="submit"
               disabled={isSavingGeneral}
-              className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white rounded-md font-semibold text-[13px] sm:text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+              className="h-[44px] sm:h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white rounded-md font-semibold text-[13px] sm:text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
             >
               {isSavingGeneral ? (
                 <Loader2 size={13} className="animate-spin text-brand-gold" />
@@ -438,7 +438,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
         >
           <div className="px-5 py-3.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-7 h-7 rounded-md bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
+              <div className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
                 <Palette size={14} />
               </div>
               <div className="min-w-0">
@@ -507,7 +507,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
                   <button
                     type="button"
                     onClick={handleResetDefaultColors}
-                    className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="h-[40px] sm:h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <RotateCcw size={11} className="text-brand-gold" />
                     <span>Resetează la implicit</span>
@@ -526,7 +526,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
                         setPrimaryColor(next);
                         setPrimaryColorInput(next);
                       }}
-                      className="w-9 h-9 rounded-md cursor-pointer border border-gray-300 shrink-0"
+                      className="w-[44px] sm:w-9 h-[44px] sm:h-9 rounded-md cursor-pointer border border-gray-300 shrink-0"
                       aria-label="Selector Culoare Primară"
                     />
                     <div className="min-w-0">
@@ -548,7 +548,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
                       }
                     }}
                     onBlur={() => setPrimaryColorInput(primaryColor)}
-                    className="w-24 h-8 px-2 bg-white border border-gray-200 rounded-md text-[13px] sm:text-xs font-mono uppercase text-center tabular-nums"
+                    className="w-24 h-[44px] sm:h-8 px-2 bg-white border border-gray-200 rounded-md text-[13px] sm:text-xs font-mono uppercase text-center tabular-nums"
                     aria-label="Cod hex Culoare Primară"
                   />
                 </div>
@@ -563,7 +563,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
                         setAccentColor(next);
                         setAccentColorInput(next);
                       }}
-                      className="w-9 h-9 rounded-md cursor-pointer border border-gray-300 shrink-0"
+                      className="w-[44px] sm:w-9 h-[44px] sm:h-9 rounded-md cursor-pointer border border-gray-300 shrink-0"
                       aria-label="Selector Culoare Accent"
                     />
                     <div className="min-w-0">
@@ -585,7 +585,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
                       }
                     }}
                     onBlur={() => setAccentColorInput(accentColor)}
-                    className="w-24 h-8 px-2 bg-white border border-gray-200 rounded-md text-[13px] sm:text-xs font-mono uppercase text-center tabular-nums"
+                    className="w-24 h-[44px] sm:h-8 px-2 bg-white border border-gray-200 rounded-md text-[13px] sm:text-xs font-mono uppercase text-center tabular-nums"
                     aria-label="Cod hex Culoare Accent"
                   />
                 </div>
@@ -597,7 +597,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
             <button
               type="submit"
               disabled={isSavingBrand}
-              className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white rounded-md font-semibold text-[13px] sm:text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+              className="h-[44px] sm:h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white rounded-md font-semibold text-[13px] sm:text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
             >
               {isSavingBrand ? (
                 <Loader2 size={13} className="animate-spin text-brand-gold" />

@@ -137,7 +137,7 @@ export const PgPlatformAgencies: React.FC = () => {
               placeholder="Caută după nume, subdomeniu sau ID..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-8 pl-8 pr-3 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:bg-white focus:border-brand-gold font-sans font-normal text-[13px] sm:text-xs transition-colors"
+              className="w-full h-[44px] sm:h-8 pl-8 pr-3 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:bg-white focus:border-brand-gold font-sans font-normal text-[13px] sm:text-xs transition-colors"
             />
           </div>
 
@@ -191,7 +191,7 @@ export const PgPlatformAgencies: React.FC = () => {
                     <tr ref={rowRef} className="hover:bg-gray-50/70 transition-colors group">
                       <td className="py-3 px-4 font-normal text-gray-900">
                         <div className="flex items-center gap-2.5 max-w-[260px]">
-                          <div className="w-7 h-7 rounded-md bg-brand-navy text-brand-gold flex items-center justify-center font-semibold text-[13px] sm:text-xs shrink-0">
+                          <div className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-navy text-brand-gold flex items-center justify-center font-semibold text-[13px] sm:text-xs shrink-0">
                             {agency.name.charAt(0)}
                           </div>
                           <div className="min-w-0">
@@ -242,7 +242,7 @@ export const PgPlatformAgencies: React.FC = () => {
                             type="button"
                             disabled={Boolean(previewingId)}
                             onClick={() => void handleStartPreview(agency.id, "administrator")}
-                            className="h-7 px-2 bg-brand-navy hover:bg-brand-navy-hover text-white rounded text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                            className="h-[40px] sm:h-7 px-2 bg-brand-navy hover:bg-brand-navy-hover text-white rounded text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
                             title="Testează CRM-ul agenției ca Administrator"
                           >
                             {previewingId === `${agency.id}:administrator` ? (
@@ -257,7 +257,7 @@ export const PgPlatformAgencies: React.FC = () => {
                             type="button"
                             disabled={Boolean(previewingId)}
                             onClick={() => void handleStartPreview(agency.id, "agent")}
-                            className="h-7 px-2 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                            className="h-[40px] sm:h-7 px-2 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
                             title="Testează CRM-ul agenției ca Agent"
                           >
                             {previewingId === `${agency.id}:agent` ? (
@@ -332,7 +332,7 @@ export const PgPlatformAgencies: React.FC = () => {
                   setStatusAction(null);
                 }}
                 disabled={isSubmitting}
-                className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md text-[13px] sm:text-xs font-medium transition-colors cursor-pointer"
+                className="h-[44px] sm:h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md text-[13px] sm:text-xs font-medium transition-colors cursor-pointer"
               >
                 Anulează
               </button>
@@ -340,7 +340,7 @@ export const PgPlatformAgencies: React.FC = () => {
                 type="button"
                 onClick={handleUpdateStatus}
                 disabled={isSubmitting}
-                className={`h-8 px-3.5 text-[13px] sm:text-xs font-semibold text-white rounded-md transition-colors shadow-xs cursor-pointer disabled:opacity-50 ${
+                className={`h-[44px] sm:h-8 px-3.5 text-[13px] sm:text-xs font-semibold text-white rounded-md transition-colors shadow-xs cursor-pointer disabled:opacity-50 ${
                   statusAction === "suspend"
                     ? "bg-red-600 hover:bg-red-700"
                     : "bg-brand-navy hover:bg-brand-navy-hover"

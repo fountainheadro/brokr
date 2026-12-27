@@ -150,7 +150,7 @@ export const ImaginiSection: React.FC<ImaginiSectionProps> = React.memo(
                 {images.length > 0 && (
                   <button
                     onClick={() => downloadAllInCategory(images, cat.id)}
-                    className="flex items-center gap-2 h-8 text-[13px] sm:text-[11px] font-semibold text-gray-700 bg-white border border-gray-200 hover:bg-gray-100 px-3 rounded-md transition-colors shadow-2xs"
+                    className="flex items-center gap-2 h-[44px] sm:h-8 text-[13px] sm:text-[11px] font-semibold text-gray-700 bg-white border border-gray-200 hover:bg-gray-100 px-3 rounded-md transition-colors shadow-2xs"
                   >
                     <Download size={13} />
                     DESCARCĂ TOT ({images.length})

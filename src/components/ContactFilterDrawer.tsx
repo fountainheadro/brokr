@@ -81,7 +81,7 @@ const MultiSelectChips: React.FC<{
             key={opt.value}
             type="button"
             onClick={() => onToggle(opt.value)}
-            className={`h-7 px-2.5 text-[14px] sm:text-[12px] font-normal rounded-md border transition-colors cursor-pointer ${
+            className={`h-[40px] sm:h-7 px-2.5 text-[14px] sm:text-[12px] font-normal rounded-md border transition-colors cursor-pointer ${
               isSelected
                 ? "bg-brand-navy text-white border-brand-navy font-medium"
                 : "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100 hover:border-gray-300"
@@ -111,7 +111,7 @@ const SingleSelectChips: React.FC<{
             key={opt.value || "__all__"}
             type="button"
             onClick={() => onChange(opt.value)}
-            className={`h-7 px-2.5 text-[14px] sm:text-[12px] font-normal rounded-md border transition-colors cursor-pointer ${
+            className={`h-[40px] sm:h-7 px-2.5 text-[14px] sm:text-[12px] font-normal rounded-md border transition-colors cursor-pointer ${
               isActive
                 ? "bg-brand-navy text-white border-brand-navy font-medium"
                 : "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100 hover:border-gray-300"
@@ -324,7 +324,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
             {/* Header */}
             <div className="h-[56px] sm:h-12 px-5 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
+                <span className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
                   <SlidersHorizontal size={14} />
                 </span>
                 <h3 className="text-[15px] sm:text-[13px] font-semibold text-brand-navy truncate">
@@ -385,7 +385,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
                       }
                     }}
                     placeholder="Caută contacte (nume, ID #CO..., telefon, email, CUI, CNP, adresă)..."
-                    className="w-full h-8 pl-8 pr-7 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
+                    className="w-full h-[44px] sm:h-8 pl-8 pr-7 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
                   />
                   {draftFilters.searchText && (
                     <button
@@ -599,7 +599,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
                       setDraftFilters((prev) => ({ ...prev, dateFrom: e.target.value }))
                     }
                     aria-label="Data adăugării de la"
-                    className="w-full h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
+                    className="w-full h-[44px] sm:h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
                   />
                   <input
                     type="date"
@@ -608,7 +608,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
                       setDraftFilters((prev) => ({ ...prev, dateTo: e.target.value }))
                     }
                     aria-label="Data adăugării până la"
-                    className="w-full h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
+                    className="w-full h-[44px] sm:h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
                   />
                 </div>
               </div>
@@ -658,7 +658,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
                       setDraftFilters((prev) => ({ ...prev, locality: e.target.value }))
                     }
                     placeholder="Localitate"
-                    className="h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
+                    className="h-[44px] sm:h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
                   />
                   <input
                     type="text"
@@ -667,7 +667,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
                       setDraftFilters((prev) => ({ ...prev, countySector: e.target.value }))
                     }
                     placeholder="Județ / Sector"
-                    className="h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
+                    className="h-[44px] sm:h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
                   />
                   <input
                     type="text"
@@ -676,7 +676,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
                       setDraftFilters((prev) => ({ ...prev, country: e.target.value }))
                     }
                     placeholder="Țară"
-                    className="h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
+                    className="h-[44px] sm:h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
                   />
                   <input
                     type="text"
@@ -685,7 +685,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
                       setDraftFilters((prev) => ({ ...prev, citizenship: e.target.value }))
                     }
                     placeholder="Cetățenie"
-                    className="h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
+                    className="h-[44px] sm:h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
                   />
                 </div>
               </div>
@@ -751,7 +751,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
                 <button
                   type="button"
                   onClick={handleResetDraft}
-                  className="h-8 px-3 flex items-center gap-1.5 text-[14px] sm:text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                  className="h-[44px] sm:h-8 px-3 flex items-center gap-1.5 text-[14px] sm:text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
                 >
                   <RotateCcw size={12} />
                   <span>Resetează</span>
@@ -765,7 +765,7 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
               <button
                 type="button"
                 onClick={handleApplyFilters}
-                className="h-8 px-4 text-[14px] sm:text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shadow-xs"
+                className="h-[44px] sm:h-8 px-4 text-[14px] sm:text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shadow-xs"
               >
                 Aplică filtrare
               </button>

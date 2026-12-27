@@ -354,7 +354,7 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
       <button
         type="button"
         onClick={handleGoToAgencyCrm}
-        className="h-7 px-2.5 rounded-md border border-gray-200 bg-gray-50 hover:bg-gray-100 text-[13px] sm:text-xs font-medium text-gray-600 hover:text-brand-navy flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+        className="h-[40px] sm:h-7 px-2.5 rounded-md border border-gray-200 bg-gray-50 hover:bg-gray-100 text-[13px] sm:text-xs font-medium text-gray-600 hover:text-brand-navy flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
       >
         <ArrowLeft size={13} className="text-brand-gold" />
         <span>Înapoi la CRM</span>
@@ -408,7 +408,7 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
             <button
               type="button"
               onClick={() => navigate("/platform/ai?tab=errors")}
-              className="h-7 px-2.5 rounded-md bg-white hover:bg-gray-50 border border-gray-300 text-brand-navy text-[13px] sm:text-[11px] font-semibold cursor-pointer"
+              className="h-[40px] sm:h-7 px-2.5 rounded-md bg-white hover:bg-gray-50 border border-gray-300 text-brand-navy text-[13px] sm:text-[11px] font-semibold cursor-pointer"
             >
               Jurnal Erori ({aiHealthAlert.errors.totalErrorsLast24h})
             </button>
@@ -416,7 +416,7 @@ export const CmpPlatformLayout: React.FC<PlatformLayoutProps> = ({
           <button
             type="button"
             onClick={() => navigate("/platform/ai?tab=monitor")}
-            className="h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold cursor-pointer"
+            className="h-[40px] sm:h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold cursor-pointer"
           >
             Monitorizare & Plăți AI →
           </button>

@@ -146,7 +146,7 @@ export const TagMultiSelect: React.FC<TagMultiSelectProps> = ({
   // Exact symmetry:
   // md: 1px border + 4px pad + 26px tag + 4px pad + 1px border = 36px (h-9)
   // sm: 1px border + 3px pad + 24px tag + 3px pad + 1px border = 32px (h-8)
-  const containerGeometry = isSm ? "min-h-8 p-[3px] gap-1" : "min-h-[48px] sm:min-h-9 p-[4px] gap-1";
+  const containerGeometry = isSm ? "min-h-[44px] sm:min-h-8 p-[3px] gap-1" : "min-h-[48px] sm:min-h-9 p-[4px] gap-1";
   const tagGeometry = isSm ? "h-[24px] px-2 text-[13px] sm:text-[11px]" : "h-[26px] px-2 text-[13px] sm:text-[11px]";
   const inputGeometry = isSm
     ? "h-[24px] leading-[24px] text-[13px] sm:text-xs px-1.5"

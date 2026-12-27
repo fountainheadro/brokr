@@ -313,7 +313,7 @@ export const OrgWorkspaceAcademySection: React.FC<OrgWorkspaceAcademySectionProp
               <button
                 type="button"
                 onClick={() => setFilters({ ...DEFAULT_ACADEMY_FILTERS })}
-                className="mt-5 h-8 px-3.5 inline-flex items-center gap-1.5 rounded-md bg-white border border-gray-200 hover:bg-gray-100 text-[13px] sm:text-xs font-semibold text-brand-navy cursor-pointer transition-colors"
+                className="mt-5 h-[44px] sm:h-8 px-3.5 inline-flex items-center gap-1.5 rounded-md bg-white border border-gray-200 hover:bg-gray-100 text-[13px] sm:text-xs font-semibold text-brand-navy cursor-pointer transition-colors"
               >
                 <RotateCcw size={12} />
                 <span>Resetează filtrele</span>
@@ -340,7 +340,7 @@ export const OrgWorkspaceAcademySection: React.FC<OrgWorkspaceAcademySectionProp
                 >
                   <div className="p-4 flex-1 flex flex-col">
                     <div className="flex items-start justify-between gap-2 mb-3">
-                      <div className="w-9 h-9 rounded-md bg-brand-navy/5 border border-brand-navy/10 flex items-center justify-center text-brand-gold shrink-0">
+                      <div className="w-[44px] sm:w-9 h-[44px] sm:h-9 rounded-md bg-brand-navy/5 border border-brand-navy/10 flex items-center justify-center text-brand-gold shrink-0">
                         <GraduationCap size={18} />
                       </div>
                       <span className="text-[13px] sm:text-[11px] font-medium px-2 py-0.5 rounded bg-gray-100 text-gray-600 tabular-nums shrink-0">
@@ -423,7 +423,7 @@ export const OrgWorkspaceAcademySection: React.FC<OrgWorkspaceAcademySectionProp
                     >
                       <td className="px-4 py-3">
                         <div className="flex items-start gap-2.5">
-                          <div className="w-8 h-8 rounded-md bg-brand-navy/5 flex items-center justify-center text-brand-gold shrink-0 mt-0.5">
+                          <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-md bg-brand-navy/5 flex items-center justify-center text-brand-gold shrink-0 mt-0.5">
                             <GraduationCap size={16} />
                           </div>
                           <div className="min-w-0">
@@ -477,7 +477,7 @@ export const OrgWorkspaceAcademySection: React.FC<OrgWorkspaceAcademySectionProp
                             e.stopPropagation();
                             setSelectedGuide(guide);
                           }}
-                          className="h-7 px-3 inline-flex items-center gap-1.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold cursor-pointer transition-colors"
+                          className="h-[40px] sm:h-7 px-3 inline-flex items-center gap-1.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold cursor-pointer transition-colors"
                         >
                           <span>Citește</span>
                           <ArrowRight size={12} className="text-brand-gold" />

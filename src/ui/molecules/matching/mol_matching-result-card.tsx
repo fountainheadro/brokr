@@ -608,7 +608,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
               type="button"
               disabled={isUpdating}
               onClick={() => onChangeStatus(match, "Vizionare")}
-              className="h-8 px-3.5 rounded-md border border-emerald-200 bg-emerald-50/80 text-emerald-800 text-[13px] sm:text-xs font-semibold hover:bg-emerald-100/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer shadow-2xs focus:outline-none focus:ring-2 focus:ring-emerald-200"
+              className="h-[44px] sm:h-8 px-3.5 rounded-md border border-emerald-200 bg-emerald-50/80 text-emerald-800 text-[13px] sm:text-xs font-semibold hover:bg-emerald-100/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer shadow-2xs focus:outline-none focus:ring-2 focus:ring-emerald-200"
               title="Programează vizionare"
               aria-label="Vizionare"
             >
@@ -622,7 +622,7 @@ export const MolMatchingResultCard: React.FC<MolMatchingResultCardProps> = React
               type="button"
               disabled={isUpdating}
               onClick={() => onChangeStatus(match, "Respinse")}
-              className="h-8 px-3.5 rounded-md border border-gray-200 bg-white text-gray-600 text-[13px] sm:text-xs font-semibold hover:text-rose-700 hover:border-rose-200 hover:bg-rose-50/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer shadow-2xs focus:outline-none focus:ring-2 focus:ring-rose-200"
+              className="h-[44px] sm:h-8 px-3.5 rounded-md border border-gray-200 bg-white text-gray-600 text-[13px] sm:text-xs font-semibold hover:text-rose-700 hover:border-rose-200 hover:bg-rose-50/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer shadow-2xs focus:outline-none focus:ring-2 focus:ring-rose-200"
               title="Mută la Respinse"
               aria-label="Respinge"
             >

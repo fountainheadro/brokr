@@ -334,7 +334,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                       type="button"
                       disabled={isSavingGeneral || isUploadingPhoto}
                       onClick={() => setIsEditingGeneral(false)}
-                      className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                      className="h-[40px] sm:h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
                     >
                       <X size={12} />
                       <span>Anulează</span>
@@ -343,7 +343,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                       type="button"
                       disabled={isSavingGeneral || isUploadingPhoto}
                       onClick={() => void handleSaveGeneral()}
-                      className="h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
+                      className="h-[40px] sm:h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
                     >
                       {isSavingGeneral ? (
                         <Loader2 size={12} className="animate-spin text-brand-gold" />
@@ -364,7 +364,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                       setPhotoUrlDraft(member.photoURL || "");
                       setIsEditingGeneral(true);
                     }}
-                    className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy text-[13px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
+                    className="h-[40px] sm:h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy text-[13px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
                   >
                     <Pencil size={11} className="text-brand-gold" />
                     <span>Modifică</span>
@@ -418,7 +418,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                       type="button"
                       disabled={isUploadingPhoto || isSavingGeneral}
                       onClick={() => photoInputRef.current?.click()}
-                      className="h-7 px-2.5 rounded-md border border-gray-200 bg-gray-50 hover:bg-amber-50/40 hover:border-brand-gold text-[13px] sm:text-[11px] font-medium text-brand-navy inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                      className="h-[40px] sm:h-7 px-2.5 rounded-md border border-gray-200 bg-gray-50 hover:bg-amber-50/40 hover:border-brand-gold text-[13px] sm:text-[11px] font-medium text-brand-navy inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                     >
                       {isUploadingPhoto ? (
                         <Loader2 size={12} className="animate-spin text-brand-gold" />
@@ -438,7 +438,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                         type="button"
                         disabled={isUploadingPhoto || isSavingGeneral}
                         onClick={() => setPhotoUrlDraft("")}
-                        className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 text-[13px] sm:text-[11px] font-medium text-gray-600 inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                        className="h-[40px] sm:h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 text-[13px] sm:text-[11px] font-medium text-gray-600 inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
                       >
                         <Trash2 size={11} />
                         <span>Elimină</span>
@@ -542,7 +542,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                         type="button"
                         disabled={isSavingContract}
                         onClick={() => setIsEditingContract(false)}
-                        className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                        className="h-[40px] sm:h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
                       >
                         <X size={12} />
                         <span>Anulează</span>
@@ -551,7 +551,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                         type="button"
                         disabled={isSavingContract}
                         onClick={() => void handleSaveContract()}
-                        className="h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
+                        className="h-[40px] sm:h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
                       >
                         {isSavingContract ? (
                           <Loader2 size={12} className="animate-spin text-brand-gold" />
@@ -574,7 +574,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                         setContractIdsDraft(member.contractIds || []);
                         setIsEditingContract(true);
                       }}
-                      className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy text-[13px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
+                      className="h-[40px] sm:h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy text-[13px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
                     >
                       <Pencil size={11} className="text-brand-gold" />
                       <span>Modifică</span>
@@ -701,7 +701,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                         type="button"
                         disabled={isSavingCommission}
                         onClick={() => setIsEditingCommission(false)}
-                        className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                        className="h-[40px] sm:h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
                       >
                         <X size={12} />
                         <span>Anulează</span>
@@ -710,7 +710,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                         type="button"
                         disabled={isSavingCommission}
                         onClick={() => void handleSaveCommission()}
-                        className="h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
+                        className="h-[40px] sm:h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
                       >
                         {isSavingCommission ? (
                           <Loader2 size={12} className="animate-spin text-brand-gold" />
@@ -729,7 +729,7 @@ export const OrgAdministrativMemberDetail: React.FC<OrgAdministrativMemberDetail
                         setCommissionNotesDraft(member.commissionNotes || "");
                         setIsEditingCommission(true);
                       }}
-                      className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy text-[13px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
+                      className="h-[40px] sm:h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy text-[13px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-2xs"
                     >
                       <Pencil size={11} className="text-brand-gold" />
                       <span>Modifică</span>

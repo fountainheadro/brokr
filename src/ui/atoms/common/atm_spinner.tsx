@@ -17,7 +17,7 @@ export const AtmSpinner: React.FC<AtmSpinnerProps> = ({
   const sizeStyles = {
     sm: "w-4 h-4 border-2",
     md: "w-5 h-5 border-2",
-    lg: "w-8 h-8 border-3",
+    lg: "w-[44px] sm:w-8 h-[44px] sm:h-8 border-3",
   };
 
   const variantStyles = {

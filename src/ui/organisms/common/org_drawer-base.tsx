@@ -58,7 +58,7 @@ export const OrgDrawerBase: React.FC<OrgDrawerBaseProps> = ({
           <div className="h-[56px] sm:h-12 px-5 border-b border-gray-100 flex items-center justify-between gap-2 bg-white shrink-0 select-none">
             <div className="flex items-center gap-2 min-w-0 flex-1">
               {icon && (
-                <span className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
+                <span className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
                   {icon}
                 </span>
               )}

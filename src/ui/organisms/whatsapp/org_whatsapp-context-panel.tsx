@@ -97,7 +97,7 @@ export const OrgWhatsAppContextPanel: React.FC<OrgWhatsAppContextPanelProps> = R
           <button
             type="button"
             onClick={onClose}
-            className="w-7 h-7 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center cursor-pointer"
+            className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center cursor-pointer"
             title="Închide panoul CRM"
           >
             <X size={15} />
@@ -145,7 +145,7 @@ export const OrgWhatsAppContextPanel: React.FC<OrgWhatsAppContextPanelProps> = R
                   <button
                     type="button"
                     onClick={() => onSelectContact(matchedContact)}
-                    className="mt-2 w-full h-8 rounded-lg border border-brand-navy/20 bg-white text-brand-navy text-[14px] sm:text-[12px] font-medium hover:bg-brand-navy hover:text-white transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="mt-2 w-full h-[44px] sm:h-8 rounded-lg border border-brand-navy/20 bg-white text-brand-navy text-[14px] sm:text-[12px] font-medium hover:bg-brand-navy hover:text-white transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <span>Deschide fișa contactului</span>
                     <ExternalLink size={12} />
@@ -195,7 +195,7 @@ export const OrgWhatsAppContextPanel: React.FC<OrgWhatsAppContextPanelProps> = R
                       <button
                         type="button"
                         onClick={() => onQuickShareProperty(prop)}
-                        className="w-full h-7 rounded bg-gray-50 hover:bg-brand-gold/15 text-[13px] sm:text-[11px] font-medium text-brand-navy inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                        className="w-full h-[40px] sm:h-7 rounded bg-gray-50 hover:bg-brand-gold/15 text-[13px] sm:text-[11px] font-medium text-brand-navy inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
                       >
                         <Send size={11} className="text-brand-gold" />
                         <span>Trimite prezentarea în chat</span>

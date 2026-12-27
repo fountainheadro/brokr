@@ -189,7 +189,7 @@ export const PgPlatformDashboard: React.FC = () => {
               recentLogs.map((log) => (
                 <div key={log.id} className="py-3 flex items-start justify-between gap-4 text-[13px] sm:text-xs hover:bg-gray-50/60 -mx-4 px-4 transition-colors">
                   <div className="flex items-start gap-3 min-w-0">
-                    <div className="w-7 h-7 rounded-md bg-brand-gold/15 border border-brand-gold/30 text-brand-gold flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-gold/15 border border-brand-gold/30 text-brand-gold flex items-center justify-center shrink-0 mt-0.5">
                       <Clock size={13} />
                     </div>
                     <div className="min-w-0">

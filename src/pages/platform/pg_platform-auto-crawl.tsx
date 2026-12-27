@@ -473,7 +473,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
         <div className="bg-white border border-gray-200 rounded-xl shadow-xs overflow-hidden hover:border-brand-gold/50 transition-all">
           <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <div className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/10 flex items-center justify-center shrink-0">
+              <div className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-navy/5 border border-brand-navy/10 flex items-center justify-center shrink-0">
                 <Radar size={15} className={config.scanIntervalMinutes > 0 ? "text-brand-gold" : "text-brand-navy"} />
               </div>
               <h2 className="text-[13px] sm:text-xs font-semibold text-brand-navy">
@@ -499,7 +499,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                 type="button"
                 onClick={() => void persistConfig(config, true)}
                 disabled={isSavingConfig || isLoadingConfig}
-                className="h-8 px-3 inline-flex items-center gap-1.5 text-[13px] sm:text-xs font-medium text-gray-700 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-50 rounded-md transition-colors cursor-pointer disabled:opacity-60"
+                className="h-[44px] sm:h-8 px-3 inline-flex items-center gap-1.5 text-[13px] sm:text-xs font-medium text-gray-700 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-50 rounded-md transition-colors cursor-pointer disabled:opacity-60"
               >
                 {isSavingConfig ? <Loader2 size={13} className="animate-spin text-brand-gold" /> : <Save size={13} className="text-brand-gold" />}
                 <span>Salvează filtrele</span>
@@ -508,7 +508,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                 type="button"
                 onClick={() => void runScan(true)}
                 disabled={isScanning || isLoadingConfig || enabledPortalCount === 0}
-                className="h-8 px-3.5 inline-flex items-center gap-2 text-[13px] sm:text-xs font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md transition-colors cursor-pointer shadow-xs disabled:opacity-60"
+                className="h-[44px] sm:h-8 px-3.5 inline-flex items-center gap-2 text-[13px] sm:text-xs font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md transition-colors cursor-pointer shadow-xs disabled:opacity-60"
               >
                 {isScanning ? <Loader2 size={13} className="animate-spin text-brand-gold" /> : <Play size={13} className="text-brand-gold" />}
                 <span>
@@ -584,7 +584,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowManualHtmlFallback((prev) => !prev)}
-                  className={`h-7 px-2.5 inline-flex items-center gap-1 text-[13px] sm:text-[11px] font-medium rounded-md border transition-colors cursor-pointer ${
+                  className={`h-[40px] sm:h-7 px-2.5 inline-flex items-center gap-1 text-[13px] sm:text-[11px] font-medium rounded-md border transition-colors cursor-pointer ${
                     showManualHtmlFallback
                       ? "text-brand-navy bg-brand-gold/15 border-brand-gold/30"
                       : "text-gray-600 hover:text-brand-navy bg-white hover:bg-gray-50 border-gray-200"
@@ -612,12 +612,12 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                       placeholder="https://www.olx.ro/... / storia.ro/... / publi24.ro/..."
                       disabled={isImportingUrl}
                       aria-label="URL anunț de importat manual"
-                      className="flex-1 h-8 px-3 text-[13px] sm:text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-gold transition-colors disabled:opacity-60"
+                      className="flex-1 h-[44px] sm:h-8 px-3 text-[13px] sm:text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-gold transition-colors disabled:opacity-60"
                     />
                     <button
                       type="submit"
                       disabled={isImportingUrl || !manualUrl.trim()}
-                      className="h-8 px-3.5 inline-flex items-center justify-center gap-1.5 text-[13px] sm:text-xs font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md transition-colors cursor-pointer shadow-xs disabled:opacity-50 shrink-0"
+                      className="h-[44px] sm:h-8 px-3.5 inline-flex items-center justify-center gap-1.5 text-[13px] sm:text-xs font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md transition-colors cursor-pointer shadow-xs disabled:opacity-50 shrink-0"
                     >
                       {isImportingUrl ? (
                         <>
@@ -678,7 +678,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="h-7 px-2.5 inline-flex items-center gap-1 text-[13px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
+                  className="h-[40px] sm:h-7 px-2.5 inline-flex items-center gap-1 text-[13px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
                 >
                   <RotateCcw size={12} className="text-brand-gold" />
                   <span>Resetează</span>
@@ -903,7 +903,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleResetPortalFilters(portalId)}
-                                className="h-7 px-2.5 inline-flex items-center gap-1 text-[13px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
+                                className="h-[40px] sm:h-7 px-2.5 inline-flex items-center gap-1 text-[13px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
                               >
                                 <RotateCcw size={11} className="text-brand-gold" />
                                 <span>Resetează</span>
@@ -913,7 +913,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                               type="button"
                               onClick={() => void runScan(true, portalId)}
                               disabled={isScanning || isLoadingConfig}
-                              className="h-7 px-2.5 inline-flex items-center gap-1.5 text-[13px] sm:text-[11px] font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md transition-colors cursor-pointer disabled:opacity-60"
+                              className="h-[40px] sm:h-7 px-2.5 inline-flex items-center gap-1.5 text-[13px] sm:text-[11px] font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md transition-colors cursor-pointer disabled:opacity-60"
                             >
                               {isScanningThisPortal ? (
                                 <Loader2 size={11} className="animate-spin text-brand-gold" />
@@ -966,7 +966,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                         type="button"
                         onClick={() => setConfirmClearAll(false)}
                         disabled={isClearingAll}
-                        className="h-8 px-3 text-[13px] sm:text-xs font-medium text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 rounded-md cursor-pointer"
+                        className="h-[44px] sm:h-8 px-3 text-[13px] sm:text-xs font-medium text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 rounded-md cursor-pointer"
                       >
                         Anulează
                       </button>
@@ -974,7 +974,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                         type="button"
                         onClick={() => void handleClearAllShared()}
                         disabled={isClearingAll}
-                        className="h-8 px-3 inline-flex items-center gap-1.5 text-[13px] sm:text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-md cursor-pointer disabled:opacity-60"
+                        className="h-[44px] sm:h-8 px-3 inline-flex items-center gap-1.5 text-[13px] sm:text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-md cursor-pointer disabled:opacity-60"
                       >
                         {isClearingAll ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
                         <span>Confirmă ștergerea tuturor</span>
@@ -984,7 +984,7 @@ export const PgPlatformAutoCrawl: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setConfirmClearAll(true)}
-                      className="h-8 px-3 inline-flex items-center gap-1.5 text-[13px] sm:text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-md transition-colors cursor-pointer"
+                      className="h-[44px] sm:h-8 px-3 inline-flex items-center gap-1.5 text-[13px] sm:text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-md transition-colors cursor-pointer"
                     >
                       <Trash2 size={12} />
                       <span>Golește lista</span>

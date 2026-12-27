@@ -213,7 +213,7 @@ export const PgPlatformModules: React.FC<PgPlatformModulesProps> = ({ embedded =
                                 onChange={(e) =>
                                   setPriceDrafts((prev) => ({ ...prev, [m.id]: e.target.value }))
                                 }
-                                className="w-20 h-7 px-2 bg-white border border-gray-200 rounded text-[13px] sm:text-xs text-right tabular-nums focus:outline-none focus:border-brand-gold"
+                                className="w-20 h-[40px] sm:h-7 px-2 bg-white border border-gray-200 rounded text-[13px] sm:text-xs text-right tabular-nums focus:outline-none focus:border-brand-gold"
                               />
                               <span className="text-[13px] sm:text-[11px] text-gray-500">{m.currency || "RON"}</span>
                               {priceChanged && (
@@ -221,7 +221,7 @@ export const PgPlatformModules: React.FC<PgPlatformModulesProps> = ({ embedded =
                                   type="button"
                                   disabled={savingId === m.id}
                                   onClick={() => handleSaveModulePrice(m)}
-                                  className="h-7 px-2 bg-brand-navy hover:bg-brand-navy-hover text-white rounded text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                  className="h-[40px] sm:h-7 px-2 bg-brand-navy hover:bg-brand-navy-hover text-white rounded text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                                   title="Salvează prețul lunar"
                                 >
                                   <Save size={11} />

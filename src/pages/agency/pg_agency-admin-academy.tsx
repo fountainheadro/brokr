@@ -314,7 +314,7 @@ export const PgAgencyAdminAcademy: React.FC<PgAgencyAdminAcademyProps> = ({
     <button
       type="button"
       onClick={openNewGuideStudio}
-      className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold cursor-pointer transition-colors shadow-2xs"
+      className="h-[44px] sm:h-8 px-3 inline-flex items-center gap-1.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold cursor-pointer transition-colors shadow-2xs"
     >
       <Plus size={14} />
       <span>Ghid nou</span>
@@ -331,7 +331,7 @@ export const PgAgencyAdminAcademy: React.FC<PgAgencyAdminAcademyProps> = ({
               <button
                 type="button"
                 onClick={closeStudio}
-                className="h-8 px-2.5 inline-flex items-center gap-1.5 rounded-md border border-gray-200 text-[13px] sm:text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer shrink-0"
+                className="h-[44px] sm:h-8 px-2.5 inline-flex items-center gap-1.5 rounded-md border border-gray-200 text-[13px] sm:text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer shrink-0"
               >
                 <ArrowLeft size={14} />
                 <span>Toate ghidurile</span>
@@ -347,7 +347,7 @@ export const PgAgencyAdminAcademy: React.FC<PgAgencyAdminAcademyProps> = ({
                     setIsDirty(true);
                   }}
                   placeholder="Titlul materialului / ghidului (ex: Ghid Onboarding Agenți)..."
-                  className="h-8 px-3 text-[13px] sm:text-xs font-semibold text-brand-navy bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-brand-gold"
+                  className="h-[44px] sm:h-8 px-3 text-[13px] sm:text-xs font-semibold text-brand-navy bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-brand-gold"
                 />
                 <input
                   type="text"
@@ -358,7 +358,7 @@ export const PgAgencyAdminAcademy: React.FC<PgAgencyAdminAcademyProps> = ({
                     setIsDirty(true);
                   }}
                   placeholder="Descriere scurtă opțională (afișată pe cardul din Academie)..."
-                  className="h-8 px-3 text-[13px] sm:text-xs text-gray-700 bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-brand-gold"
+                  className="h-[44px] sm:h-8 px-3 text-[13px] sm:text-xs text-gray-700 bg-gray-50 border border-gray-200 rounded-md focus:bg-white focus:outline-none focus:border-brand-gold"
                 />
               </div>
             </div>
@@ -377,7 +377,7 @@ export const PgAgencyAdminAcademy: React.FC<PgAgencyAdminAcademyProps> = ({
                   setDraftStatus(e.target.value === "draft" ? "draft" : "published");
                   setIsDirty(true);
                 }}
-                className="h-8 px-2.5 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs font-medium text-gray-700 focus:outline-none focus:border-brand-gold cursor-pointer"
+                className="h-[44px] sm:h-8 px-2.5 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs font-medium text-gray-700 focus:outline-none focus:border-brand-gold cursor-pointer"
               >
                 <option value="published">Publicat (vizibil echipei)</option>
                 <option value="draft">Ciornă (doar admin)</option>
@@ -388,7 +388,7 @@ export const PgAgencyAdminAcademy: React.FC<PgAgencyAdminAcademyProps> = ({
                   type="button"
                   onClick={() => setPendingDeleteGuide(editingGuide)}
                   title="Șterge ghidul"
-                  className="h-8 w-8 inline-flex items-center justify-center rounded-md border border-gray-200 text-gray-500 hover:text-red-600 hover:bg-red-50 hover:border-red-200 cursor-pointer transition-colors"
+                  className="h-[44px] sm:h-8 w-[44px] sm:w-8 inline-flex items-center justify-center rounded-md border border-gray-200 text-gray-500 hover:text-red-600 hover:bg-red-50 hover:border-red-200 cursor-pointer transition-colors"
                 >
                   <Trash2 size={14} />
                 </button>
@@ -398,7 +398,7 @@ export const PgAgencyAdminAcademy: React.FC<PgAgencyAdminAcademyProps> = ({
                 type="button"
                 disabled={isSaving}
                 onClick={() => void handleSaveGuide()}
-                className="h-8 px-4 inline-flex items-center gap-1.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold disabled:opacity-60 cursor-pointer transition-colors shadow-2xs"
+                className="h-[44px] sm:h-8 px-4 inline-flex items-center gap-1.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold disabled:opacity-60 cursor-pointer transition-colors shadow-2xs"
               >
                 {isSaving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                 <span>Salvează ghidul</span>
@@ -485,7 +485,7 @@ export const PgAgencyAdminAcademy: React.FC<PgAgencyAdminAcademyProps> = ({
                       >
                         <td className="px-4 py-3">
                           <div className="flex items-start gap-2.5">
-                            <div className="w-8 h-8 rounded-md bg-brand-navy/5 flex items-center justify-center text-brand-gold shrink-0 mt-0.5">
+                            <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-md bg-brand-navy/5 flex items-center justify-center text-brand-gold shrink-0 mt-0.5">
                               <BookOpen size={15} />
                             </div>
                             <div className="min-w-0">
@@ -528,7 +528,7 @@ export const PgAgencyAdminAcademy: React.FC<PgAgencyAdminAcademyProps> = ({
                             <button
                               type="button"
                               onClick={() => openExistingGuideStudio(guide)}
-                              className="h-7 px-2.5 rounded border border-gray-200 bg-white hover:bg-gray-50 text-brand-navy font-medium cursor-pointer"
+                              className="h-[40px] sm:h-7 px-2.5 rounded border border-gray-200 bg-white hover:bg-gray-50 text-brand-navy font-medium cursor-pointer"
                             >
                               Editează
                             </button>
@@ -536,7 +536,7 @@ export const PgAgencyAdminAcademy: React.FC<PgAgencyAdminAcademyProps> = ({
                               type="button"
                               onClick={() => setPendingDeleteGuide(guide)}
                               title="Șterge ghid"
-                              className="h-7 w-7 inline-flex items-center justify-center rounded border border-gray-200 text-gray-400 hover:text-red-600 hover:bg-red-50 hover:border-red-200 cursor-pointer"
+                              className="h-[40px] sm:h-7 w-[40px] sm:w-7 inline-flex items-center justify-center rounded border border-gray-200 text-gray-400 hover:text-red-600 hover:bg-red-50 hover:border-red-200 cursor-pointer"
                             >
                               <Trash2 size={13} />
                             </button>
@@ -574,7 +574,7 @@ export const PgAgencyAdminAcademy: React.FC<PgAgencyAdminAcademyProps> = ({
                 type="button"
                 disabled={isDeleting}
                 onClick={() => setPendingDeleteGuide(null)}
-                className="h-8 px-3 rounded-md border border-gray-200 text-[13px] sm:text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
+                className="h-[44px] sm:h-8 px-3 rounded-md border border-gray-200 text-[13px] sm:text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
               >
                 Anulează
               </button>
@@ -582,7 +582,7 @@ export const PgAgencyAdminAcademy: React.FC<PgAgencyAdminAcademyProps> = ({
                 type="button"
                 disabled={isDeleting}
                 onClick={() => void handleConfirmDelete()}
-                className="h-8 px-3.5 inline-flex items-center gap-1.5 rounded-md bg-red-600 hover:bg-red-700 text-white text-[13px] sm:text-xs font-semibold cursor-pointer disabled:opacity-60"
+                className="h-[44px] sm:h-8 px-3.5 inline-flex items-center gap-1.5 rounded-md bg-red-600 hover:bg-red-700 text-white text-[13px] sm:text-xs font-semibold cursor-pointer disabled:opacity-60"
               >
                 {isDeleting && <Loader2 size={13} className="animate-spin" />}
                 <span>Șterge definitiv</span>

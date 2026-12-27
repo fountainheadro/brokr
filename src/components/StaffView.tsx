@@ -369,7 +369,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                 <button
                   type="button"
                   onClick={handleOpenAdd}
-                  className="h-8 px-4 flex items-center gap-2 text-[13px] sm:text-xs font-medium bg-brand-navy text-white rounded-md hover:bg-brand-navy-hover transition-colors cursor-pointer"
+                  className="h-[44px] sm:h-8 px-4 flex items-center gap-2 text-[13px] sm:text-xs font-medium bg-brand-navy text-white rounded-md hover:bg-brand-navy-hover transition-colors cursor-pointer"
                 >
                   <Plus size={14} className="text-brand-gold" />
                   <span>Adaugă primul membru</span>
@@ -608,7 +608,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
           <div className="bg-white rounded-xl shadow-2xl border border-gray-200 w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/10 flex items-center justify-center text-brand-gold">
+                <div className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-navy/5 border border-brand-navy/10 flex items-center justify-center text-brand-gold">
                   <UserCheck size={14} />
                 </div>
                 <div>
@@ -642,7 +642,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   placeholder="ex: Alexandru Popescu"
-                  className="w-full h-8 px-3 font-normal border border-gray-200 rounded-md focus:outline-none focus:border-gray-400 bg-white"
+                  className="w-full h-[44px] sm:h-8 px-3 font-normal border border-gray-200 rounded-md focus:outline-none focus:border-gray-400 bg-white"
                 />
               </div>
 
@@ -654,7 +654,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                   <select
                     value={formRole}
                     onChange={(e) => setFormRole(e.target.value)}
-                    className="w-full h-8 px-3 font-normal border border-gray-200 rounded-md focus:outline-none focus:border-gray-400 bg-white cursor-pointer"
+                    className="w-full h-[44px] sm:h-8 px-3 font-normal border border-gray-200 rounded-md focus:outline-none focus:border-gray-400 bg-white cursor-pointer"
                   >
                     {COMMON_ROLES.map(r => (
                       <option key={r} value={r}>{r}</option>
@@ -668,7 +668,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                   <select
                     value={formStatus}
                     onChange={(e) => setFormStatus(e.target.value as StaffStatus)}
-                    className="w-full h-8 px-3 font-normal border border-gray-200 rounded-md focus:outline-none focus:border-gray-400 bg-white cursor-pointer"
+                    className="w-full h-[44px] sm:h-8 px-3 font-normal border border-gray-200 rounded-md focus:outline-none focus:border-gray-400 bg-white cursor-pointer"
                   >
                     <option value="Activ">Activ</option>
                     <option value="Inactiv">Inactiv</option>
@@ -686,7 +686,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                     value={formPhone}
                     onChange={(e) => setFormPhone(e.target.value)}
                     placeholder="ex: 0722 000 000"
-                    className="w-full h-8 px-3 font-normal border border-gray-200 rounded-md focus:outline-none focus:border-gray-400 bg-white tabular-nums"
+                    className="w-full h-[44px] sm:h-8 px-3 font-normal border border-gray-200 rounded-md focus:outline-none focus:border-gray-400 bg-white tabular-nums"
                   />
                 </div>
                 <div>
@@ -698,7 +698,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                     value={formEmail}
                     onChange={(e) => setFormEmail(e.target.value)}
                     placeholder="agent@cautlocuinta.ro"
-                    className="w-full h-8 px-3 font-normal border border-gray-200 rounded-md focus:outline-none focus:border-gray-400 bg-white"
+                    className="w-full h-[44px] sm:h-8 px-3 font-normal border border-gray-200 rounded-md focus:outline-none focus:border-gray-400 bg-white"
                   />
                 </div>
               </div>
@@ -712,7 +712,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                   value={formZone}
                   onChange={(e) => setFormZone(e.target.value)}
                   placeholder="ex: Nord, Aviatiei, Floreasca, Pipera"
-                  className="w-full h-8 px-3 font-normal border border-gray-200 rounded-md focus:outline-none focus:border-gray-400 bg-white"
+                  className="w-full h-[44px] sm:h-8 px-3 font-normal border border-gray-200 rounded-md focus:outline-none focus:border-gray-400 bg-white"
                 />
               </div>
 
@@ -733,14 +733,14 @@ export const StaffView: React.FC<StaffViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="h-8 px-3 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors"
+                  className="h-[44px] sm:h-8 px-3 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors"
                 >
                   Anulează
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="h-8 px-4 bg-brand-navy hover:bg-brand-navy-hover text-white font-medium rounded-md transition-colors shadow-xs disabled:opacity-50"
+                  className="h-[44px] sm:h-8 px-4 bg-brand-navy hover:bg-brand-navy-hover text-white font-medium rounded-md transition-colors shadow-xs disabled:opacity-50"
                 >
                   {isSubmitting ? "Se salvează..." : editingMember ? "Salvează modificările" : "Creează membru (#ST...)"}
                 </button>

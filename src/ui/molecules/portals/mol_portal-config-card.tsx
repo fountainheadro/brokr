@@ -193,7 +193,7 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
                   type="button"
                   onClick={() => setExpanded((v) => !v)}
                   aria-expanded={expanded}
-                  className="h-8 px-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-xs font-medium text-brand-navy inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-[44px] sm:h-8 px-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-xs font-medium text-brand-navy inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <KeyRound size={13} />
                   <span>{hasCredentials ? "Setări cont" : "Configurează"}</span>
@@ -291,7 +291,7 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
                 <button
                   type="submit"
                   disabled={busy || !canSubmitCredentials}
-                  className="h-8 px-3.5 rounded-lg bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="h-[44px] sm:h-8 px-3.5 rounded-lg bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   {busy ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={13} />}
                   <span>{hasCredentials ? "Actualizează datele" : "Salvează datele contului"}</span>
@@ -312,7 +312,7 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
                       });
                     }
                   }}
-                  className="h-8 px-3 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-[13px] sm:text-xs font-medium text-brand-navy inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="h-[44px] sm:h-8 px-3 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-[13px] sm:text-xs font-medium text-brand-navy inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <PlugZap size={13} />
                   <span>Testează conexiunea</span>
@@ -327,7 +327,7 @@ export const MolPortalConfigCard: React.FC<MolPortalConfigCardProps> = React.mem
                     const ok = await onDisconnect(entry.providerId);
                     if (ok) setFormValues(buildInitialFormValues(entry, undefined));
                   }}
-                  className="h-8 px-3 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-[13px] sm:text-xs font-medium text-red-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="h-[44px] sm:h-8 px-3 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-[13px] sm:text-xs font-medium text-red-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <Trash2 size={13} />
                   <span>Deconectează contul</span>

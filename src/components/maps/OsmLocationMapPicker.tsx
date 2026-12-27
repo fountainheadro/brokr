@@ -1102,7 +1102,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
                   setTimeout(() => setShowSuggestions(false), 180);
                 }}
                 placeholder="Caută adresă, stradă sau zonă pe hartă..."
-                className="w-full h-8 pl-8 pr-7 text-[13px] sm:text-xs font-normal border border-gray-200 rounded-md bg-white text-brand-navy placeholder:text-gray-400 focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold"
+                className="w-full h-[44px] sm:h-8 pl-8 pr-7 text-[13px] sm:text-xs font-normal border border-gray-200 rounded-md bg-white text-brand-navy placeholder:text-gray-400 focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold"
               />
               {isSearching ? (
                 <Loader2
@@ -1150,7 +1150,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
                 type="button"
                 onClick={handleLocateFromManualFields}
                 disabled={isResolvingPin}
-                className="h-8 px-2.5 inline-flex items-center justify-center gap-1.5 rounded-md border border-gray-200 bg-gray-50 hover:bg-gray-100 text-[13px] sm:text-[11px] font-semibold text-brand-navy transition-colors shrink-0 disabled:opacity-60 cursor-pointer"
+                className="h-[44px] sm:h-8 px-2.5 inline-flex items-center justify-center gap-1.5 rounded-md border border-gray-200 bg-gray-50 hover:bg-gray-100 text-[13px] sm:text-[11px] font-semibold text-brand-navy transition-colors shrink-0 disabled:opacity-60 cursor-pointer"
                 title="Poziționează pinul pe baza câmpurilor de adresă completate mai sus"
               >
                 {isResolvingPin ? (
@@ -1215,7 +1215,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
                 <button
                   type="button"
                   onClick={handleCenterOnPin}
-                  className="h-7 w-7 rounded-md bg-white/95 border border-gray-200/90 shadow-sm text-brand-navy hover:bg-gray-50 hover:text-brand-gold inline-flex items-center justify-center transition-colors cursor-pointer"
+                  className="h-[40px] sm:h-7 w-[40px] sm:w-7 rounded-md bg-white/95 border border-gray-200/90 shadow-sm text-brand-navy hover:bg-gray-50 hover:text-brand-gold inline-flex items-center justify-center transition-colors cursor-pointer"
                   title="Centrează pe pinul proprietății"
                   aria-label="Centrează pe pinul proprietății"
                 >
@@ -1227,7 +1227,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
                 type="button"
                 onClick={handleLocateCurrentGps}
                 disabled={isLocatingGps}
-                className="h-7 w-7 rounded-md bg-white/95 border border-gray-200/90 shadow-sm text-brand-navy hover:bg-gray-50 hover:text-brand-gold inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60"
+                className="h-[40px] sm:h-7 w-[40px] sm:w-7 rounded-md bg-white/95 border border-gray-200/90 shadow-sm text-brand-navy hover:bg-gray-50 hover:text-brand-gold inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60"
                 title={
                   readOnly
                     ? "Localizare exactă GPS (poziția mea)"
@@ -1245,7 +1245,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
               <button
                 type="button"
                 onClick={() => setIsFullscreen((prev) => !prev)}
-                className="h-7 w-7 rounded-md bg-white/95 border border-gray-200/90 shadow-sm text-brand-navy hover:bg-gray-50 hover:text-brand-gold inline-flex items-center justify-center transition-colors cursor-pointer"
+                className="h-[40px] sm:h-7 w-[40px] sm:w-7 rounded-md bg-white/95 border border-gray-200/90 shadow-sm text-brand-navy hover:bg-gray-50 hover:text-brand-gold inline-flex items-center justify-center transition-colors cursor-pointer"
                 title={isFullscreen ? "Ieșire ecran complet (Esc)" : "Vizualizare ecran complet"}
                 aria-label={isFullscreen ? "Ieșire ecran complet" : "Vizualizare ecran complet"}
               >

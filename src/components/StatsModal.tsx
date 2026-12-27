@@ -137,7 +137,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose, onOpenP
           {/* Header */}
           <div className="h-[56px] sm:h-12 px-5 border-b border-gray-200 flex items-center justify-between shrink-0 bg-white">
             <div className="flex items-center gap-3">
-              <div className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-gold">
+              <div className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-gold">
                 <BarChart3 size={15} />
               </div>
               <div>
@@ -257,7 +257,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({ isOpen, onClose, onOpenP
             <button
               type="button"
               onClick={onClose}
-              className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
+              className="h-[44px] sm:h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
             >
               Închide
             </button>

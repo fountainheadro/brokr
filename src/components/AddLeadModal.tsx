@@ -698,7 +698,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
             {/* Header */}
             <div className="h-[56px] sm:h-12 px-5 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
+                <span className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
                   <Building2 size={14} />
                 </span>
                 <h3 className="text-[15px] sm:text-[13px] font-semibold text-brand-navy truncate">
@@ -788,7 +788,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                           type="button"
                           disabled={loading}
                           onClick={() => setPropertyInputMode("url")}
-                          className={`h-7 px-2 text-[13px] sm:text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 ${
+                          className={`h-[40px] sm:h-7 px-2 text-[13px] sm:text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 ${
                             propertyInputMode === "url"
                               ? "bg-white text-brand-navy shadow-xs"
                               : "text-gray-600 hover:text-brand-navy"
@@ -801,7 +801,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                           type="button"
                           disabled={loading}
                           onClick={() => setPropertyInputMode("manual")}
-                          className={`h-7 px-2 text-[13px] sm:text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 ${
+                          className={`h-[40px] sm:h-7 px-2 text-[13px] sm:text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 ${
                             propertyInputMode === "manual"
                               ? "bg-white text-brand-navy shadow-xs"
                               : "text-gray-600 hover:text-brand-navy"
@@ -839,7 +839,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                                   if (wasBlocked) setWasBlocked(false);
                                   if (policyRefusal) setPolicyRefusal(null);
                                 }}
-                                className="w-full h-8 pl-8 pr-3 text-[13px] sm:text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold"
+                                className="w-full h-[44px] sm:h-8 pl-8 pr-3 text-[13px] sm:text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold"
                               />
                             </div>
                             <p className="text-[13px] sm:text-[11px] text-gray-400 font-normal mt-2 leading-relaxed">
@@ -921,7 +921,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                                     { icon: "📌" }
                                   );
                                 }}
-                                className="inline-flex items-center gap-1.5 h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold cursor-grab active:cursor-grabbing shadow-2xs select-none"
+                                className="inline-flex items-center gap-1.5 h-[40px] sm:h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold cursor-grab active:cursor-grabbing shadow-2xs select-none"
                                 title="Trage în bara de marcaje Chrome"
                               >
                                 <Bookmark size={12} className="text-brand-gold" />
@@ -991,7 +991,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                                 value={selectedSource}
                                 onChange={(e) => setSelectedSource(e.target.value)}
                                 disabled={loading}
-                                className="w-full h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
+                                className="w-full h-[44px] sm:h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
                               >
                                 <option value="">Selectează sursa...</option>
                                 {sourcePortals.length > 0 && (
@@ -1051,7 +1051,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                           value={selectedSource}
                           onChange={(e) => setSelectedSource(e.target.value)}
                           disabled={loading}
-                          className="w-full h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
+                          className="w-full h-[44px] sm:h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
                         >
                           <option value="">Selectează sursa...</option>
                           {sourcePortals.length > 0 && (
@@ -1112,7 +1112,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                   type="button"
                   onClick={onClose}
                   disabled={loading}
-                  className="h-8 px-3 text-[14px] sm:text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
+                  className="h-[44px] sm:h-8 px-3 text-[14px] sm:text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   Anulează
                 </button>
@@ -1125,7 +1125,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                       !url.trim() &&
                       !pastedHtml.trim())
                   }
-                  className="h-8 px-4 text-[14px] sm:text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
+                  className="h-[44px] sm:h-8 px-4 text-[14px] sm:text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
                 >
                   {loading ? (
                     <>

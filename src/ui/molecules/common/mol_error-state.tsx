@@ -21,7 +21,7 @@ export const MolErrorState: React.FC<MolErrorStateProps> = ({
       className={`p-5 bg-rose-50/50 border border-rose-200 text-left flex items-start gap-4 ${className}`}
       style={{ borderRadius: designTokens.radius.card }}
     >
-      <div className="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+      <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
         <AlertTriangle size={16} />
       </div>
 

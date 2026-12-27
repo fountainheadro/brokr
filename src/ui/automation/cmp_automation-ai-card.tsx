@@ -74,7 +74,7 @@ export const CmpAutomationAiCard: React.FC<CmpAutomationAiCardProps> = ({
     <section className="bg-white rounded-xl border border-gray-200/80 shadow-xs overflow-hidden">
       <div className="px-5 py-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-[#051D35]/[0.03] via-white to-[#BE9662]/[0.06]">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-lg bg-brand-navy text-brand-gold flex items-center justify-center shrink-0 shadow-xs">
+          <div className="w-[44px] sm:w-9 h-[44px] sm:h-9 rounded-lg bg-brand-navy text-brand-gold flex items-center justify-center shrink-0 shadow-xs">
             <Sparkles size={17} />
           </div>
           <div className="min-w-0">

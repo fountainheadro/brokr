@@ -222,14 +222,14 @@ export const PgPlatformUsage: React.FC = () => {
                 placeholder="Filtrează după nume sau tenant ID..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full h-8 pl-8 pr-3 bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-xs font-normal focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
+                className="w-full h-[44px] sm:h-8 pl-8 pr-3 bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-xs font-normal focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
               />
             </div>
             <button
               type="button"
               disabled={isRefreshing}
               onClick={() => void fetchUsage(true)}
-              className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs font-medium text-gray-700 hover:text-brand-navy hover:bg-gray-50 disabled:opacity-50 transition-colors cursor-pointer shrink-0"
+              className="h-[44px] sm:h-8 px-3 inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs font-medium text-gray-700 hover:text-brand-navy hover:bg-gray-50 disabled:opacity-50 transition-colors cursor-pointer shrink-0"
             >
               <RefreshCw size={13} className={`text-brand-gold ${isRefreshing ? "animate-spin" : ""}`} />
               <span>Reîncarcă</span>

@@ -62,7 +62,7 @@ export const MolDeletedPropertiesBar: React.FC<MolDeletedPropertiesBarProps> = R
     return (
       <div className="mx-6 mt-3 mb-1 px-4 py-3 rounded-xl border border-amber-200/80 bg-amber-50/70 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0 flex-1">
-          <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+          <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
             <Trash2 size={16} />
           </div>
           <div className="min-w-0">

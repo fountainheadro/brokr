@@ -132,7 +132,7 @@ export const PgPlatformAgencyTesting: React.FC = () => {
         <div className="bg-white border border-gray-200 hover:border-brand-gold/50 rounded-xl overflow-hidden shadow-xs transition-all">
           <div className="px-4 py-2.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-md bg-brand-gold/15 border border-brand-gold/30 text-brand-gold flex items-center justify-center shrink-0">
+              <div className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-gold/15 border border-brand-gold/30 text-brand-gold flex items-center justify-center shrink-0">
                 <FlaskConical size={14} />
               </div>
               <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">
@@ -189,7 +189,7 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                       type="button"
                       onClick={() => handleStartTest(agency, "administrator", "crm")}
                       disabled={startingTenantId === agency.id}
-                      className="h-8 px-3 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-[13px] sm:text-xs flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer shadow-xs"
+                      className="h-[44px] sm:h-8 px-3 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-[13px] sm:text-xs flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer shadow-xs"
                       title="Testează ca Administrator în CRM"
                     >
                       {startingTenantId === agency.id ? (
@@ -217,7 +217,7 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Caută agenție după nume, ID, subdomeniu sau plan..."
-                className="w-full h-8 pl-8 pr-3 text-[13px] sm:text-xs font-normal bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold transition-colors"
+                className="w-full h-[44px] sm:h-8 pl-8 pr-3 text-[13px] sm:text-xs font-normal bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold transition-colors"
               />
             </div>
 
@@ -257,7 +257,7 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2.5">
                       <div
-                        className="w-8 h-8 rounded-md bg-brand-navy text-brand-gold flex items-center justify-center font-semibold text-[13px] sm:text-xs shrink-0"
+                        className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-md bg-brand-navy text-brand-gold flex items-center justify-center font-semibold text-[13px] sm:text-xs shrink-0"
                         style={{ backgroundColor: agency.branding?.primaryColor || "#051D35" }}
                       >
                         {agency.name.charAt(0)}
@@ -314,7 +314,7 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                       type="button"
                       onClick={() => handleStartTest(agency, "administrator", "crm")}
                       disabled={startingTenantId === agency.id}
-                      className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-[13px] sm:text-xs flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                      className="h-[44px] sm:h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-[13px] sm:text-xs flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
                       title="Deschide CRM-ul agenției cu rol de Administrator"
                     >
                       {startingTenantId === agency.id ? (
@@ -330,7 +330,7 @@ export const PgPlatformAgencyTesting: React.FC = () => {
                       type="button"
                       onClick={() => handleStartTest(agency, "agent", "crm")}
                       disabled={startingTenantId === agency.id}
-                      className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md font-medium text-[13px] sm:text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="h-[44px] sm:h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md font-medium text-[13px] sm:text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                       title="Deschide CRM-ul agenției cu rol de Agent"
                     >
                       <Briefcase size={13} className="text-brand-gold" />

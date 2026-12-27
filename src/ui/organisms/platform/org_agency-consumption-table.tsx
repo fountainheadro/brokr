@@ -129,7 +129,7 @@ export const OrgAgencyConsumptionTable: React.FC<OrgAgencyConsumptionTableProps>
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Caută agenție sau tenant ID..."
-            className="w-full h-8 pl-9 pr-3 bg-white border border-gray-200 rounded-md text-[13px] sm:text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none focus:border-brand-gold"
+            className="w-full h-[44px] sm:h-8 pl-9 pr-3 bg-white border border-gray-200 rounded-md text-[13px] sm:text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none focus:border-brand-gold"
           />
         </div>
       </div>

@@ -59,7 +59,7 @@ export const MolSearchResultRow: React.FC<MolSearchResultRowProps> = React.memo(
     >
       <div className="flex-1 flex items-center gap-3 min-w-0 pr-3">
         <div
-          className={`w-7 h-7 rounded-md border flex items-center justify-center shrink-0 ${iconBoxClassName}`}
+          className={`w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md border flex items-center justify-center shrink-0 ${iconBoxClassName}`}
         >
           {icon}
         </div>

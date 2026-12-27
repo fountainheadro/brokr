@@ -95,7 +95,7 @@ export const OrgAdministrativAgentReportFilterDrawer: React.FC<OrgAdministrativA
               {/* Header */}
               <div className="h-[56px] sm:h-12 px-5 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
+                  <span className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
                     <SlidersHorizontal size={14} />
                   </span>
                   <h3 className="text-[15px] sm:text-[13px] font-semibold text-brand-navy truncate">
@@ -133,7 +133,7 @@ export const OrgAdministrativAgentReportFilterDrawer: React.FC<OrgAdministrativA
                           key={preset.id}
                           type="button"
                           onClick={() => handleSelectPreset(preset.id)}
-                          className={`h-8 px-2.5 rounded-md border text-[14px] sm:text-[12px] text-left transition-colors cursor-pointer truncate ${
+                          className={`h-[44px] sm:h-8 px-2.5 rounded-md border text-[14px] sm:text-[12px] text-left transition-colors cursor-pointer truncate ${
                             isActive
                               ? "bg-brand-navy text-white border-brand-navy font-medium"
                               : "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100 hover:text-brand-navy font-normal"
@@ -160,7 +160,7 @@ export const OrgAdministrativAgentReportFilterDrawer: React.FC<OrgAdministrativA
                     type="date"
                     value={isSingleDate ? draft.dateFrom : ""}
                     onChange={(e) => handleExactDateChange(e.target.value)}
-                    className="w-full h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
+                    className="w-full h-[44px] sm:h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
                   />
                   <p className="text-[13px] sm:text-[11px] text-gray-400">
                     Selectează o singură zi pentru a vedea totalurile din acea dată.
@@ -188,7 +188,7 @@ export const OrgAdministrativAgentReportFilterDrawer: React.FC<OrgAdministrativA
                         onChange={(e) =>
                           setDraft((prev) => ({ ...prev, dateFrom: e.target.value }))
                         }
-                        className="w-full h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
+                        className="w-full h-[44px] sm:h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
                       />
                     </div>
                     <div className="space-y-1">
@@ -206,7 +206,7 @@ export const OrgAdministrativAgentReportFilterDrawer: React.FC<OrgAdministrativA
                         onChange={(e) =>
                           setDraft((prev) => ({ ...prev, dateTo: e.target.value }))
                         }
-                        className="w-full h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
+                        className="w-full h-[44px] sm:h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
                       />
                     </div>
                   </div>
@@ -219,7 +219,7 @@ export const OrgAdministrativAgentReportFilterDrawer: React.FC<OrgAdministrativA
                   type="button"
                   onClick={handleResetDraft}
                   disabled={!hasDraftFilter}
-                  className="h-8 px-3 rounded-md border border-gray-200 bg-white text-[14px] sm:text-[12px] font-medium text-gray-600 hover:text-brand-navy hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-[44px] sm:h-8 px-3 rounded-md border border-gray-200 bg-white text-[14px] sm:text-[12px] font-medium text-gray-600 hover:text-brand-navy hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <RotateCcw size={12} />
                   <span>Resetează</span>
@@ -227,7 +227,7 @@ export const OrgAdministrativAgentReportFilterDrawer: React.FC<OrgAdministrativA
                 <button
                   type="button"
                   onClick={handleSubmit}
-                  className="h-8 px-4 rounded-md bg-brand-navy text-white text-[14px] sm:text-[12px] font-semibold hover:bg-brand-navy/90 transition-colors cursor-pointer"
+                  className="h-[44px] sm:h-8 px-4 rounded-md bg-brand-navy text-white text-[14px] sm:text-[12px] font-semibold hover:bg-brand-navy/90 transition-colors cursor-pointer"
                 >
                   Aplică filtre
                 </button>

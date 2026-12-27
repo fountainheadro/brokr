@@ -797,7 +797,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               <button
                 type="button"
                 onClick={() => onAddActivityClick?.(format(day, "yyyy-MM-dd"))}
-                className="w-8 h-8 rounded-md border border-dashed border-gray-300 bg-white hover:border-brand-gold hover:bg-brand-gold/10 text-gray-500 hover:text-brand-navy flex items-center justify-center transition-colors cursor-pointer"
+                className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-md border border-dashed border-gray-300 bg-white hover:border-brand-gold hover:bg-brand-gold/10 text-gray-500 hover:text-brand-navy flex items-center justify-center transition-colors cursor-pointer"
                 aria-label={`Adaugă activitate pe ${format(day, "d MMMM yyyy", { locale: ro })}`}
                 title="Adaugă activitate"
               >
@@ -1222,7 +1222,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                           >
                             <div className="flex items-start justify-between gap-3">
                               <div className="flex items-start gap-3 min-w-0">
-                                <div className="w-7 h-7 rounded-md bg-brand-gold/15 border border-brand-gold/30 text-brand-gold flex items-center justify-center shrink-0 mt-1">
+                                <div className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-gold/15 border border-brand-gold/30 text-brand-gold flex items-center justify-center shrink-0 mt-1">
                                   <Compass size={15} />
                                 </div>
                                 <div className="min-w-0">
@@ -1308,7 +1308,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   onClick={(e) => e.stopPropagation()}
-                                  className="h-7 px-3 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 text-[13px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors shrink-0"
+                                  className="h-[40px] sm:h-7 px-3 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 text-[13px] sm:text-[11px] font-semibold flex items-center gap-2 transition-colors shrink-0"
                                   title="Trimite mesaj WhatsApp"
                                 >
                                   <MessageSquare size={12} />
@@ -1323,7 +1323,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   ) : (
                     <div
                       onClick={() => onAddActivityClick?.(format(currentDate, "yyyy-MM-dd"), hourSlot)}
-                      className={`h-7 px-3 rounded-md border border-dashed flex items-center text-[13px] sm:text-xs font-normal cursor-pointer transition-colors group ${
+                      className={`h-[40px] sm:h-7 px-3 rounded-md border border-dashed flex items-center text-[13px] sm:text-xs font-normal cursor-pointer transition-colors group ${
                         isCurrentInterval
                           ? "border-gray-300 bg-gray-100/70 text-brand-navy"
                           : "border-gray-200 hover:border-brand-navy/30 hover:bg-gray-50 text-gray-400 hover:text-gray-700"
@@ -1398,7 +1398,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             <button
               type="button"
               onClick={handleToday}
-              className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-xs font-semibold transition-colors cursor-pointer"
+              className="h-[40px] sm:h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-xs font-semibold transition-colors cursor-pointer"
             >
               Azi
             </button>

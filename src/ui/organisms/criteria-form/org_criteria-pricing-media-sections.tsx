@@ -382,7 +382,7 @@ export const CriteriaNotesMediaSections: React.FC<CriteriaNotesMediaSectionsProp
                   <Upload size={13} className="text-brand-gold shrink-0" />
                   <span>Încarcă sau trage fotografii (JPG, PNG, WEBP)</span>
                 </div>
-                <span className="h-7 px-2.5 rounded-md bg-white border border-gray-200 text-[13px] sm:text-[11px] font-semibold text-brand-navy flex items-center gap-1 shrink-0">
+                <span className="h-[40px] sm:h-7 px-2.5 rounded-md bg-white border border-gray-200 text-[13px] sm:text-[11px] font-semibold text-brand-navy flex items-center gap-1 shrink-0">
                   <Plus size={11} className="text-brand-gold" />
                   <span>Adaugă</span>
                 </span>
@@ -418,13 +418,13 @@ export const CriteriaNotesMediaSections: React.FC<CriteriaNotesMediaSectionsProp
                       }
                     }}
                     placeholder="Sau lipește URL imagine (https://...)"
-                    className="w-full h-8 pl-7 pr-2.5 text-[13px] sm:text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold"
+                    className="w-full h-[44px] sm:h-8 pl-7 pr-2.5 text-[13px] sm:text-xs font-normal border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={handleAddManualPhotoUrl}
-                  className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-[11px] font-semibold text-brand-navy cursor-pointer shrink-0"
+                  className="h-[44px] sm:h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-[11px] font-semibold text-brand-navy cursor-pointer shrink-0"
                 >
                   Adaugă URL
                 </button>

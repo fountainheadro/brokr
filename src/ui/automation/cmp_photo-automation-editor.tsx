@@ -228,14 +228,14 @@ export const CmpPhotoAutomationEditor: React.FC<CmpPhotoAutomationEditorProps> =
             <button
               type="button"
               onClick={() => setAllExpanded(true)}
-              className="h-8 px-2.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] font-medium transition-colors cursor-pointer"
+              className="h-[44px] sm:h-8 px-2.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] font-medium transition-colors cursor-pointer"
             >
               Extinde tot
             </button>
             <button
               type="button"
               onClick={() => setAllExpanded(false)}
-              className="h-8 px-2.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] font-medium transition-colors cursor-pointer"
+              className="h-[44px] sm:h-8 px-2.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] font-medium transition-colors cursor-pointer"
             >
               Restrânge tot
             </button>
@@ -310,7 +310,7 @@ export const CmpPhotoAutomationEditor: React.FC<CmpPhotoAutomationEditorProps> =
                     {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                   </div>
                   <div
-                    className={`w-7 h-7 rounded-md text-[13px] sm:text-xs font-bold flex items-center justify-center shrink-0 ${
+                    className={`w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md text-[13px] sm:text-xs font-bold flex items-center justify-center shrink-0 ${
                       allOn || partialOn
                         ? "bg-brand-navy text-brand-gold"
                         : "bg-gray-200 text-gray-600"

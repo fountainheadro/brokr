@@ -13,7 +13,7 @@ export const AtmPortalBrandBadge: React.FC<AtmPortalBrandBadgeProps> = React.mem
   ({ entry, size = "md" }) => {
     const sizeClasses =
       size === "sm"
-        ? "h-8 w-8 rounded-lg text-[12px] sm:text-[10px]"
+        ? "h-[44px] sm:h-8 w-[44px] sm:w-8 rounded-lg text-[12px] sm:text-[10px]"
         : "h-10 w-10 rounded-xl text-[13px] sm:text-[11px]";
 
     return (

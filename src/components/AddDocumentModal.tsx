@@ -94,7 +94,7 @@ export const AddDocumentModal: React.FC<AddDocumentModalProps> = ({
           {/* Header */}
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gray-50/50">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-brand-gold/10 border border-brand-gold/20 flex items-center justify-center text-brand-gold">
+              <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-gold/10 border border-brand-gold/20 flex items-center justify-center text-brand-gold">
                 <FileText size={18} />
               </div>
               <div>
@@ -124,7 +124,7 @@ export const AddDocumentModal: React.FC<AddDocumentModalProps> = ({
                 placeholder="ex. Contract Închiriere Teclu #P12"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full h-8 px-3 font-normal border border-gray-200 rounded-md focus:outline-none focus:border-gray-400 bg-white"
+                className="w-full h-[44px] sm:h-8 px-3 font-normal border border-gray-200 rounded-md focus:outline-none focus:border-gray-400 bg-white"
               />
             </div>
 
@@ -136,7 +136,7 @@ export const AddDocumentModal: React.FC<AddDocumentModalProps> = ({
                 <select
                   value={type}
                   onChange={(e) => setType(e.target.value as DocumentType)}
-                  className="w-full h-8 px-2 font-normal border border-gray-200 rounded-md focus:outline-none focus:border-gray-400 bg-white cursor-pointer"
+                  className="w-full h-[44px] sm:h-8 px-2 font-normal border border-gray-200 rounded-md focus:outline-none focus:border-gray-400 bg-white cursor-pointer"
                 >
                   {DOCUMENT_TYPES.map(t => (
                     <option key={t} value={t}>{t}</option>
@@ -155,7 +155,7 @@ export const AddDocumentModal: React.FC<AddDocumentModalProps> = ({
                     placeholder="ex. P12 sau L5"
                     value={propertyId}
                     onChange={(e) => setPropertyId(e.target.value)}
-                    className="w-full h-8 pl-8 pr-2 font-normal border border-gray-200 rounded-md focus:outline-none focus:border-gray-400 bg-white font-sans tabular-nums"
+                    className="w-full h-[44px] sm:h-8 pl-8 pr-2 font-normal border border-gray-200 rounded-md focus:outline-none focus:border-gray-400 bg-white font-sans tabular-nums"
                   />
                 </div>
               </div>
@@ -173,7 +173,7 @@ export const AddDocumentModal: React.FC<AddDocumentModalProps> = ({
                     placeholder="ex. C4 sau Popescu"
                     value={clientId}
                     onChange={(e) => setClientId(e.target.value)}
-                    className="w-full h-8 pl-8 pr-2 font-normal border border-gray-200 rounded-md focus:outline-none focus:border-gray-400 bg-white"
+                    className="w-full h-[44px] sm:h-8 pl-8 pr-2 font-normal border border-gray-200 rounded-md focus:outline-none focus:border-gray-400 bg-white"
                   />
                 </div>
               </div>
@@ -189,7 +189,7 @@ export const AddDocumentModal: React.FC<AddDocumentModalProps> = ({
                     placeholder="https://..."
                     value={fileUrl}
                     onChange={(e) => setFileUrl(e.target.value)}
-                    className="w-full h-8 pl-8 pr-2 font-normal border border-gray-200 rounded-md focus:outline-none focus:border-gray-400 bg-white"
+                    className="w-full h-[44px] sm:h-8 pl-8 pr-2 font-normal border border-gray-200 rounded-md focus:outline-none focus:border-gray-400 bg-white"
                   />
                 </div>
               </div>
@@ -212,14 +212,14 @@ export const AddDocumentModal: React.FC<AddDocumentModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="h-8 px-3 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
+                className="h-[44px] sm:h-8 px-3 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors cursor-pointer"
               >
                 Anulează
               </button>
               <button
                 type="submit"
                 disabled={loading}
-                className="h-8 px-4 bg-brand-navy hover:bg-brand-navy-hover text-white font-medium rounded-md transition-colors shadow-xs disabled:opacity-50 flex items-center gap-2 cursor-pointer"
+                className="h-[44px] sm:h-8 px-4 bg-brand-navy hover:bg-brand-navy-hover text-white font-medium rounded-md transition-colors shadow-xs disabled:opacity-50 flex items-center gap-2 cursor-pointer"
               >
                 {loading ? (
                   <>

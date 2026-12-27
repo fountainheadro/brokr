@@ -706,7 +706,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
 
             {currentFilterSection === "Proprietati" ? (
               <div
-                className="inline-flex items-center h-7 p-0.5 rounded-md border border-gray-200 bg-gray-50 shrink-0"
+                className="inline-flex items-center h-[40px] sm:h-7 p-0.5 rounded-md border border-gray-200 bg-gray-50 shrink-0"
                 role="group"
                 aria-label="Mod vizualizare proprietăți"
               >

@@ -69,7 +69,7 @@ export const OrgAdministrativAgentReportSection: React.FC<OrgAdministrativAgentR
           {/* Main section header matching Dashboard cards */}
           <div className="px-4 py-3 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2 bg-white">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="w-7 h-7 rounded-md bg-brand-navy/5 text-brand-navy flex items-center justify-center shrink-0">
+              <span className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-navy/5 text-brand-navy flex items-center justify-center shrink-0">
                 {icon}
               </span>
               <div className="min-w-0">

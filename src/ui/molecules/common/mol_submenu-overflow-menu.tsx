@@ -106,7 +106,7 @@ export const MolSubmenuOverflowMenu: React.FC<MolSubmenuOverflowMenuProps> = Rea
               setIsOpen(true);
             }
           }}
-          className={`h-7 w-7 flex items-center justify-center rounded-md border transition-colors shrink-0 cursor-pointer shadow-2xs ${
+          className={`h-[40px] sm:h-7 w-[40px] sm:w-7 flex items-center justify-center rounded-md border transition-colors shrink-0 cursor-pointer shadow-2xs ${
             isOpen
               ? "border-brand-navy bg-brand-navy/5 text-brand-navy"
               : "border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-brand-navy"
@@ -148,14 +148,14 @@ export const MolSubmenuOverflowMenu: React.FC<MolSubmenuOverflowMenuProps> = Rea
                             closeMenu();
                             item.onClick?.();
                           }}
-                          className="flex-1 h-7 px-2 rounded-md bg-red-600 hover:bg-red-700 text-white text-[13px] sm:text-[11px] font-semibold transition-colors cursor-pointer"
+                          className="flex-1 h-[40px] sm:h-7 px-2 rounded-md bg-red-600 hover:bg-red-700 text-white text-[13px] sm:text-[11px] font-semibold transition-colors cursor-pointer"
                         >
                           Confirmă
                         </button>
                         <button
                           type="button"
                           onClick={() => setPendingConfirmId(null)}
-                          className="h-7 px-2 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] font-medium transition-colors cursor-pointer"
+                          className="h-[40px] sm:h-7 px-2 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] font-medium transition-colors cursor-pointer"
                         >
                           Anulează
                         </button>

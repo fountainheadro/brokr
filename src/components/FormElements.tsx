@@ -120,7 +120,7 @@ export const FormSelect = ({ value: initialValue, placeholder, options = [], onC
 
 export const FormCheckbox = ({ label, checked, onChange }: { label: string, checked: boolean, onChange?: (val: boolean) => void }) => {
   return (
-    <label className="flex items-center gap-2 group cursor-pointer select-none py-1 h-7 relative">
+    <label className="flex items-center gap-2 group cursor-pointer select-none py-1 h-[40px] sm:h-7 relative">
       <div className="relative w-4 h-4 shrink-0 flex items-center justify-center">
         <input
           type="checkbox"
@@ -159,7 +159,7 @@ export const FormCheckbox = ({ label, checked, onChange }: { label: string, chec
 
 export const FormRadio = ({ label, checked, onChange }: { label: string, checked: boolean, onChange?: (val: boolean) => void }) => {
   return (
-    <label className="flex items-center gap-2 group cursor-pointer select-none py-1 h-7 relative">
+    <label className="flex items-center gap-2 group cursor-pointer select-none py-1 h-[40px] sm:h-7 relative">
       <div className="relative w-4 h-4 shrink-0 flex items-center justify-center">
         <input
           type="radio"
@@ -214,7 +214,7 @@ export const FormRadioBar = ({ options, activeValue: initialActive, onChange }: 
             key={opt}
             type="button"
             onClick={() => handleSelect(opt)}
-            className={`px-3 h-8 text-[14px] sm:text-[12px] font-medium rounded-md border transition-all flex-1 min-w-[90px] ${
+            className={`px-3 h-[44px] sm:h-8 text-[14px] sm:text-[12px] font-medium rounded-md border transition-all flex-1 min-w-[90px] ${
               isActive 
                 ? 'bg-brand-navy border-brand-navy text-white shadow-xs' 
                 : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300 hover:text-gray-900'

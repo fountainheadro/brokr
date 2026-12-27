@@ -256,7 +256,7 @@ export const PgPlatformApprovals: React.FC = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Caută agenție, subdomeniu, email..."
-              className="w-full h-8 pl-8 pr-3 text-[13px] sm:text-xs bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-navy"
+              className="w-full h-[44px] sm:h-8 pl-8 pr-3 text-[13px] sm:text-xs bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-navy"
             />
           </div>
         </div>
@@ -612,7 +612,7 @@ export const PgPlatformApprovals: React.FC = () => {
                         type="button"
                         disabled={isProcessing || rejectReason.trim().length < 3}
                         onClick={() => void handleReject()}
-                        className="h-8 px-3 rounded-md bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-[13px] sm:text-xs font-semibold cursor-pointer"
+                        className="h-[44px] sm:h-8 px-3 rounded-md bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-[13px] sm:text-xs font-semibold cursor-pointer"
                       >
                         Confirmă respingerea
                       </button>

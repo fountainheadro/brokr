@@ -211,7 +211,7 @@ export const OrgAcademyWysiwygEditor: React.FC<OrgAcademyWysiwygEditorProps> = (
           aria-label="Stil paragraf"
           value={blockFormat}
           onChange={(e) => handleBlockFormatChange(e.target.value)}
-          className="h-7 px-2 pr-6 rounded border border-gray-200 bg-gray-50 text-[13px] sm:text-xs font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus:border-brand-gold cursor-pointer"
+          className="h-[40px] sm:h-7 px-2 pr-6 rounded border border-gray-200 bg-gray-50 text-[13px] sm:text-xs font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus:border-brand-gold cursor-pointer"
         >
           <option value="p">Paragraf</option>
           <option value="h1">Titlu 1</option>
@@ -370,20 +370,20 @@ export const OrgAcademyWysiwygEditor: React.FC<OrgAcademyWysiwygEditorProps> = (
                   setLinkError(null);
                 }}
                 placeholder="https://exemplu.ro"
-                className="w-full h-8 px-2.5 text-[13px] sm:text-xs border border-gray-300 rounded focus:outline-none focus:border-brand-gold"
+                className="w-full h-[44px] sm:h-8 px-2.5 text-[13px] sm:text-xs border border-gray-300 rounded focus:outline-none focus:border-brand-gold"
               />
               {linkError && <p className="text-[13px] sm:text-[11px] text-red-600">{linkError}</p>}
               <div className="flex justify-end gap-1.5">
                 <button
                   type="button"
                   onClick={() => setShowLinkPopover(false)}
-                  className="h-7 px-2.5 text-[13px] sm:text-xs text-gray-600 hover:bg-gray-100 rounded cursor-pointer"
+                  className="h-[40px] sm:h-7 px-2.5 text-[13px] sm:text-xs text-gray-600 hover:bg-gray-100 rounded cursor-pointer"
                 >
                   Anulează
                 </button>
                 <button
                   type="submit"
-                  className="h-7 px-3 text-[13px] sm:text-xs font-medium bg-brand-navy text-white hover:bg-brand-navy-hover rounded cursor-pointer"
+                  className="h-[40px] sm:h-7 px-3 text-[13px] sm:text-xs font-medium bg-brand-navy text-white hover:bg-brand-navy-hover rounded cursor-pointer"
                 >
                   Aplică
                 </button>
@@ -495,7 +495,7 @@ const ToolbarBtn: React.FC<ToolbarBtnProps> = ({ title, active, onClick, childre
     aria-label={title}
     onMouseDown={(e) => e.preventDefault()}
     onClick={onClick}
-    className={`w-7 h-7 inline-flex items-center justify-center rounded transition-colors cursor-pointer ${
+    className={`w-[40px] sm:w-7 h-[40px] sm:h-7 inline-flex items-center justify-center rounded transition-colors cursor-pointer ${
       active
         ? "bg-brand-navy text-white"
         : "text-gray-600 hover:bg-gray-100 hover:text-brand-navy"

@@ -112,7 +112,7 @@ export const PgPlatformSettings: React.FC = () => {
           <button
             type="button"
             onClick={() => handleSelectSection("general")}
-            className={`h-7 px-3 rounded-md text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`h-[40px] sm:h-7 px-3 rounded-md text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
               activeSection === "general"
                 ? "bg-brand-navy text-white shadow-2xs"
                 : "text-gray-600 hover:text-brand-navy hover:bg-gray-50"
@@ -124,7 +124,7 @@ export const PgPlatformSettings: React.FC = () => {
           <button
             type="button"
             onClick={() => handleSelectSection("domains")}
-            className={`h-7 px-3 rounded-md text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`h-[40px] sm:h-7 px-3 rounded-md text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
               activeSection === "domains"
                 ? "bg-brand-navy text-white shadow-2xs"
                 : "text-gray-600 hover:text-brand-navy hover:bg-gray-50"
@@ -230,7 +230,7 @@ export const PgPlatformSettings: React.FC = () => {
             <button
               type="submit"
               disabled={isSaving}
-              className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-[13px] sm:text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-xs transition-colors disabled:opacity-50"
+              className="h-[44px] sm:h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-[13px] sm:text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-xs transition-colors disabled:opacity-50"
             >
               <Save size={13} className="text-brand-gold" />
               <span>{isSaving ? "Se salvează..." : "Salvează Modificările"}</span>
@@ -248,7 +248,7 @@ export const PgPlatformSettings: React.FC = () => {
             </div>
             <Link
               to="/platform/automatizare"
-              className="shrink-0 h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-xs"
+              className="shrink-0 h-[44px] sm:h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-xs"
             >
               <span>Configurează</span>
               <ArrowRight size={13} className="text-brand-gold" />

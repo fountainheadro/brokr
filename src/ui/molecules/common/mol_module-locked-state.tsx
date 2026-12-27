@@ -85,7 +85,7 @@ export const MolModuleLockedState: React.FC<MolModuleLockedStateProps> = ({
               <button
                 type="button"
                 onClick={onBack}
-                className="w-full h-8 bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 rounded-md font-medium text-[13px] sm:text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="w-full h-[44px] sm:h-8 bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 rounded-md font-medium text-[13px] sm:text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <ArrowLeft size={13} />
                 <span>{backLabel}</span>

@@ -1336,7 +1336,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
         {/* Drawer Header */}
         <div className="h-[56px] sm:h-12 px-5 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-7 h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
+            <span className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
               <FileSignature size={14} />
             </span>
             <h3 className="text-[15px] sm:text-[13px] font-semibold text-brand-navy truncate">
@@ -1551,7 +1551,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                           onChange={(e) =>
                             updateSignerFieldValue(idx, field.tokenKey, field.fieldKey, e.target.value)
                           }
-                          className="w-full h-8 px-2 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
+                          className="w-full h-[44px] sm:h-8 px-2 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
                         >
                           <option value="">Selectează...</option>
                           <option value="CI">Carte de identitate (CI)</option>
@@ -1575,7 +1575,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                             updateSignerFieldValue(idx, field.tokenKey, field.fieldKey, e.target.value)
                           }
                           placeholder={field.placeholder || ""}
-                          className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
+                          className="w-full h-[44px] sm:h-8 px-2.5 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
                         />
                       )}
                     </div>
@@ -1637,7 +1637,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                           <button
                             type="button"
                             onClick={() => updateSigner(idx, { mode: "contact" })}
-                            className={`h-7 px-2 text-[13px] sm:text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                            className={`h-[40px] sm:h-7 px-2 text-[13px] sm:text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                               signer.mode === "contact"
                                 ? "bg-white text-brand-navy shadow-xs"
                                 : "text-gray-600 hover:text-brand-navy"
@@ -1656,7 +1656,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                                 selectedContact: null,
                               })
                             }
-                            className={`h-7 px-2 text-[13px] sm:text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                            className={`h-[40px] sm:h-7 px-2 text-[13px] sm:text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                               signer.mode === "manual"
                                 ? "bg-white text-brand-navy shadow-xs"
                                 : "text-gray-600 hover:text-brand-navy"
@@ -1675,7 +1675,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                                 selectedContact: null,
                               })
                             }
-                            className={`h-7 px-2 text-[13px] sm:text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                            className={`h-[40px] sm:h-7 px-2 text-[13px] sm:text-[11px] font-semibold rounded-md transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                               signer.mode === "client_fills"
                                 ? "bg-white text-brand-navy shadow-xs"
                                 : "text-gray-600 hover:text-brand-navy"
@@ -1759,7 +1759,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                                   updateSignerFieldValue(idx, `${key}${signer.signerIndex}`, key, v);
                                 }}
                                 placeholder={isPj ? "ex: SC Exemplu SRL" : "ex: Popescu"}
-                                className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
+                                className="w-full h-[44px] sm:h-8 px-2.5 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
                               />
                             </div>
 
@@ -1789,7 +1789,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                                     )
                                   }
                                   placeholder="ex: Andrei"
-                                  className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
+                                  className="w-full h-[44px] sm:h-8 px-2.5 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
                                 />
                               </div>
                             )}
@@ -1821,7 +1821,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                                   )
                                 }
                                 placeholder="ex: 0722 123 456"
-                                className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
+                                className="w-full h-[44px] sm:h-8 px-2.5 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
                               />
                             </div>
 
@@ -1888,7 +1888,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                                 value={signer.phone}
                                 onChange={(e) => updateSigner(idx, { phone: e.target.value })}
                                 placeholder="ex: 0722 123 456"
-                                className="w-full h-8 px-2.5 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
+                                className="w-full h-[44px] sm:h-8 px-2.5 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs text-gray-900 focus:outline-none focus:border-brand-gold"
                               />
                             </div>
                           </div>
@@ -1912,7 +1912,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                 type="button"
                 onClick={handleDownloadGeneratedPdf}
                 disabled={downloadingPdf}
-                className="h-8 px-3 text-[14px] sm:text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                className="h-[44px] sm:h-8 px-3 text-[14px] sm:text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
               >
                 {downloadingPdf ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
                 <span>Descarcă PDF</span>
@@ -1920,7 +1920,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="h-8 px-4 text-[14px] sm:text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shadow-xs"
+                className="h-[44px] sm:h-8 px-4 text-[14px] sm:text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shadow-xs"
               >
                 Închide
               </button>
@@ -1931,7 +1931,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                 type="button"
                 onClick={handleSaveDraft}
                 disabled={submitting !== null}
-                className="h-8 px-3 text-[14px] sm:text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                className="h-[44px] sm:h-8 px-3 text-[14px] sm:text-[12px] font-normal text-gray-600 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
               >
                 {submitting === "draft" ? (
                   <Loader2 size={13} className="animate-spin" />
@@ -1945,7 +1945,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                 type="button"
                 onClick={handleGenerate}
                 disabled={submitting !== null}
-                className="h-8 px-4 text-[14px] sm:text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
+                className="h-[44px] sm:h-8 px-4 text-[14px] sm:text-[12px] font-semibold bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer shadow-xs"
               >
                 {submitting === "generate" ? (
                   <Loader2 size={13} className="animate-spin text-brand-gold" />

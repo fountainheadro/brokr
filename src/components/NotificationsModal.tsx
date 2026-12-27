@@ -245,7 +245,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
             {/* Header */}
             <div className="px-5 py-4 border-b border-gray-200 bg-white flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-lg bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
+                <div className="w-[44px] sm:w-9 h-[44px] sm:h-9 rounded-lg bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
                   <Bell size={18} />
                 </div>
                 <div className="min-w-0">
@@ -333,7 +333,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                   <select
                     value={systemSubtype}
                     onChange={(e) => setSystemSubtype(e.target.value as SystemSubtypeId)}
-                    className="w-full h-8 px-2.5 text-[14px] sm:text-[12px] bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold"
+                    className="w-full h-[44px] sm:h-8 px-2.5 text-[14px] sm:text-[12px] bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold"
                     aria-label="Tip notificare sistem"
                   >
                     {SYSTEM_NOTIFICATION_SUBTYPES.map((s) => (
@@ -350,7 +350,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                   onChange={(e) => setBroadcastTitle(e.target.value)}
                   placeholder="Titlu notificare sistem..."
                   maxLength={140}
-                  className="w-full h-8 px-2.5 text-[14px] sm:text-[12px] bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold"
+                  className="w-full h-[44px] sm:h-8 px-2.5 text-[14px] sm:text-[12px] bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold"
                 />
 
                 <textarea
@@ -366,7 +366,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                   <button
                     type="submit"
                     disabled={isSendingBroadcast}
-                    className="h-8 px-3.5 rounded-md bg-brand-navy text-white text-[14px] sm:text-[12px] font-semibold hover:bg-brand-navy-hover transition-colors flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                    className="h-[44px] sm:h-8 px-3.5 rounded-md bg-brand-navy text-white text-[14px] sm:text-[12px] font-semibold hover:bg-brand-navy-hover transition-colors flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                   >
                     {isSendingBroadcast ? (
                       <Loader2 size={13} className="animate-spin" />
@@ -391,7 +391,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Caută după ID, categorie sau mesaj..."
-                  className="w-full h-8 pl-8 pr-3 text-[14px] sm:text-[12px] bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold"
+                  className="w-full h-[44px] sm:h-8 pl-8 pr-3 text-[14px] sm:text-[12px] bg-white border border-gray-200 rounded-md focus:outline-none focus:border-brand-gold"
                 />
               </div>
 
@@ -509,7 +509,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                       {/* Exact main-menu category icon */}
                       <div className="relative shrink-0 mt-0.5">
                         <div
-                          className={`w-9 h-9 rounded-lg flex items-center justify-center border ${
+                          className={`w-[44px] sm:w-9 h-[44px] sm:h-9 rounded-lg flex items-center justify-center border ${
                             systemBadgeClass || catMeta.badgeClass
                           }`}
                         >

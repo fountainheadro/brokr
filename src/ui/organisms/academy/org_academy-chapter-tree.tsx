@@ -249,7 +249,7 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
               disabled={!canAddMore || !activeChapterId}
               onClick={() => onAddChapter(true)}
               title="Adaugă un sub-capitol copil sub pagina selectată"
-              className="h-7 px-2 inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-[11px] font-medium text-gray-700 disabled:opacity-40 cursor-pointer transition-colors"
+              className="h-[40px] sm:h-7 px-2 inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-[11px] font-medium text-gray-700 disabled:opacity-40 cursor-pointer transition-colors"
             >
               <CornerDownRight size={12} className="text-brand-gold" />
               <span>Sub-capitol</span>
@@ -259,7 +259,7 @@ export const OrgAcademyChapterTree: React.FC<OrgAcademyChapterTreeProps> = ({
               disabled={!canAddMore}
               onClick={() => onAddChapter(false)}
               title="Adaugă un capitol principal nou"
-              className="h-7 px-2.5 inline-flex items-center gap-1 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-[13px] sm:text-[11px] font-medium text-white disabled:opacity-40 cursor-pointer transition-colors"
+              className="h-[40px] sm:h-7 px-2.5 inline-flex items-center gap-1 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-[13px] sm:text-[11px] font-medium text-white disabled:opacity-40 cursor-pointer transition-colors"
             >
               <Plus size={13} />
               <span>Capitol</span>

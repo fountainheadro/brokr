@@ -223,7 +223,7 @@ export const PgPlatformMatching: React.FC = () => {
             <button
               type="button"
               onClick={handleReload}
-              className="h-8 px-3 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-[13px] sm:text-xs font-semibold text-rose-700 inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+              className="h-[44px] sm:h-8 px-3 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-[13px] sm:text-xs font-semibold text-rose-700 inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
             >
               <RefreshCw size={12} />
               <span>Reîncearcă</span>

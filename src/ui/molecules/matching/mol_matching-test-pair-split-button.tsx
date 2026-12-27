@@ -53,7 +53,7 @@ export const MolMatchingTestPairSplitButton: React.FC<MolMatchingTestPairSplitBu
 
     return (
       <div ref={containerRef} className="relative inline-flex items-stretch shrink-0">
-        <div className="inline-flex items-stretch h-7 rounded-lg border border-gray-200 bg-white overflow-hidden">
+        <div className="inline-flex items-stretch h-[40px] sm:h-7 rounded-lg border border-gray-200 bg-white overflow-hidden">
           <button
             type="button"
             onClick={() => handleSelectBand("90-100")}

@@ -598,7 +598,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
               type="button"
               disabled={isSaving}
               onClick={() => navigate("/agency/admin/members")}
-              className="h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+              className="h-[40px] sm:h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
             >
               <X size={12} />
               <span>Anulează</span>
@@ -607,7 +607,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
               type="button"
               onClick={() => void handleSave()}
               disabled={isSaving}
-              className="h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
+              className="h-[40px] sm:h-7 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
             >
               {isSaving ? (
                 <Loader2 size={12} className="animate-spin text-brand-gold" />
@@ -641,7 +641,7 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate("/agency/admin/members")}
-              className="h-8 px-3 rounded-md bg-brand-navy text-white text-[13px] sm:text-xs font-semibold cursor-pointer"
+              className="h-[44px] sm:h-8 px-3 rounded-md bg-brand-navy text-white text-[13px] sm:text-xs font-semibold cursor-pointer"
             >
               Înapoi la Echipă & Roluri
             </button>
@@ -908,14 +908,14 @@ export const PgAgencyAdminMemberEdit: React.FC = () => {
                   type="button"
                   disabled={isSaving}
                   onClick={() => navigate("/agency/admin/members")}
-                  className="h-8 px-3.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+                  className="h-[44px] sm:h-8 px-3.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Anulează
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold flex items-center gap-2 transition-colors shadow-xs cursor-pointer disabled:opacity-60"
+                  className="h-[44px] sm:h-8 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold flex items-center gap-2 transition-colors shadow-xs cursor-pointer disabled:opacity-60"
                 >
                   {isSaving ? (
                     <Loader2 size={13} className="animate-spin text-brand-gold" />

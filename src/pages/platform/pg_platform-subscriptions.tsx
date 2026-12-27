@@ -359,7 +359,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
               placeholder="Caută după nume agenție, tenant ID sau plan..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full h-8 pl-8 pr-3 bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-xs font-normal placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
+              className="w-full h-[44px] sm:h-8 pl-8 pr-3 bg-gray-50 border border-gray-200 rounded-md text-[13px] sm:text-xs font-normal placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-gold transition-colors"
             />
           </div>
 
@@ -374,7 +374,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
               type="button"
               disabled={isSweeping}
               onClick={handleRunLifecycleSweep}
-              className="h-8 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+              className="h-[44px] sm:h-8 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
               title="Verifică trial-urile și perioadele de grație expirate și actualizează statusurile"
             >
               <RefreshCw size={12} className={`text-brand-gold ${isSweeping ? "animate-spin" : ""}`} />
@@ -506,7 +506,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => openCustomModulesDrawer(sub)}
-                              className="h-7 px-2.5 text-[13px] sm:text-[11px] font-semibold text-brand-navy bg-brand-navy/5 hover:bg-brand-navy/10 border border-brand-navy/20 rounded-md transition-colors cursor-pointer inline-flex items-center gap-1"
+                              className="h-[40px] sm:h-7 px-2.5 text-[13px] sm:text-[11px] font-semibold text-brand-navy bg-brand-navy/5 hover:bg-brand-navy/10 border border-brand-navy/20 rounded-md transition-colors cursor-pointer inline-flex items-center gap-1"
                             >
                               <Sliders size={11} className="text-brand-gold" />
                               <span>Module</span>
@@ -519,7 +519,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
                                 setSeatReason("");
                                 setActionType("change_seats");
                               }}
-                              className="h-7 px-2.5 text-[13px] sm:text-[11px] font-medium text-gray-700 hover:text-brand-navy bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer inline-flex items-center gap-1"
+                              className="h-[40px] sm:h-7 px-2.5 text-[13px] sm:text-[11px] font-medium text-gray-700 hover:text-brand-navy bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer inline-flex items-center gap-1"
                             >
                               <Users size={11} className="text-brand-gold" />
                               <span>Locuri</span>
@@ -532,7 +532,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
                                 setSelectedSeatCount(Math.max(1, sub.seatCount ?? 1, sub.usage?.agents ?? 1));
                                 setActionType("change_plan");
                               }}
-                              className="h-7 px-2.5 text-[13px] sm:text-[11px] font-medium text-gray-700 hover:text-brand-navy bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
+                              className="h-[40px] sm:h-7 px-2.5 text-[13px] sm:text-[11px] font-medium text-gray-700 hover:text-brand-navy bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
                             >
                               Plan
                             </button>
@@ -544,7 +544,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
                                 setStatusReason("");
                                 setActionType("change_status");
                               }}
-                              className="h-7 px-2.5 text-[13px] sm:text-[11px] font-medium text-gray-700 hover:text-brand-navy bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
+                              className="h-[40px] sm:h-7 px-2.5 text-[13px] sm:text-[11px] font-medium text-gray-700 hover:text-brand-navy bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
                             >
                               Stare
                             </button>
@@ -556,7 +556,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
                                 setAddonQuantity(1);
                                 setActionType("add_addon");
                               }}
-                              className="h-7 px-2.5 text-[13px] sm:text-[11px] font-semibold text-brand-navy bg-brand-gold/15 hover:bg-brand-gold/25 border border-brand-gold/30 rounded-md transition-colors cursor-pointer"
+                              className="h-[40px] sm:h-7 px-2.5 text-[13px] sm:text-[11px] font-semibold text-brand-navy bg-brand-gold/15 hover:bg-brand-gold/25 border border-brand-gold/30 rounded-md transition-colors cursor-pointer"
                             >
                               + Add-on
                             </button>
@@ -602,7 +602,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActionType(null)}
-                  className="h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md text-[13px] sm:text-xs font-medium transition-colors cursor-pointer"
+                  className="h-[44px] sm:h-8 px-3 bg-white hover:bg-gray-50 text-gray-700 hover:text-brand-navy border border-gray-200 rounded-md text-[13px] sm:text-xs font-medium transition-colors cursor-pointer"
                 >
                   Anulează
                 </button>
@@ -610,7 +610,7 @@ export const PgPlatformSubscriptions: React.FC = () => {
                   type="submit"
                   form="platform-subscription-action-form"
                   disabled={isSubmitting}
-                  className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold rounded-md shadow-xs disabled:opacity-50 transition-colors cursor-pointer"
+                  className="h-[44px] sm:h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold rounded-md shadow-xs disabled:opacity-50 transition-colors cursor-pointer"
                 >
                   {isSubmitting ? "Se aplică..." : "Aplică Modificarea"}
                 </button>

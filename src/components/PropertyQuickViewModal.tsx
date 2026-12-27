@@ -201,7 +201,7 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
           {/* Header */}
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gray-50/50 shrink-0">
             <div className="flex items-center gap-3 min-w-0 flex-1">
-              <div className="w-8 h-8 rounded-lg bg-brand-gold/10 border border-brand-gold/20 flex items-center justify-center text-brand-gold shrink-0">
+              <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-gold/10 border border-brand-gold/20 flex items-center justify-center text-brand-gold shrink-0">
                 <Building2 size={18} />
               </div>
               <div className="min-w-0 flex-1">
@@ -235,7 +235,7 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
               <button
                 type="button"
                 onClick={handleShare}
-                className="h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-amber-50/50 hover:border-brand-gold/40 text-gray-700 hover:text-brand-navy text-[13px] sm:text-xs font-semibold flex items-center gap-2 transition-all shadow-2xs cursor-pointer"
+                className="h-[44px] sm:h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-amber-50/50 hover:border-brand-gold/40 text-gray-700 hover:text-brand-navy text-[13px] sm:text-xs font-semibold flex items-center gap-2 transition-all shadow-2xs cursor-pointer"
                 title={
                   isLeadOrCerere
                     ? "Copiază link intern (doar pentru echipa agenției)"
@@ -259,7 +259,7 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
                   href={publicShareUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-8 h-8 flex items-center justify-center rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors shadow-2xs"
+                  className="w-[44px] sm:w-8 h-[44px] sm:h-8 flex items-center justify-center rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors shadow-2xs"
                   title="Deschide pagina publică a leadului"
                 >
                   <Globe size={13} />
@@ -271,7 +271,7 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
                   href={sanitizeExternalHttpUrl(lead.url)!}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-8 h-8 flex items-center justify-center rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors shadow-2xs"
+                  className="w-[44px] sm:w-8 h-[44px] sm:h-8 flex items-center justify-center rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors shadow-2xs"
                   title="Deschide anunțul sursă"
                 >
                   <ExternalLink size={13} />
@@ -550,7 +550,7 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="h-8 px-3 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors cursor-pointer text-[13px] sm:text-xs font-medium"
+                className="h-[44px] sm:h-8 px-3 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors cursor-pointer text-[13px] sm:text-xs font-medium"
               >
                 Închide
               </button>
@@ -561,7 +561,7 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
                     onOpenDetails(lead);
                     onClose();
                   }}
-                  className="h-8 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                  className="h-[44px] sm:h-8 px-3 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                 >
                   <span>Deschide detalii</span>
                   <ArrowUpRight size={13} className="text-brand-gold" />

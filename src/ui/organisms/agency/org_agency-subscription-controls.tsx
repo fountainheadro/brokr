@@ -148,7 +148,7 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
                 disabled={isSavingSeats || targetSeats <= activeAgents}
                 onClick={() => setTargetSeats((prev) => Math.max(activeAgents, prev - 1))}
                 aria-label="Scade un loc agent"
-                className="w-7 h-7 rounded-md border border-gray-300 bg-white hover:bg-gray-100 text-brand-navy inline-flex items-center justify-center cursor-pointer disabled:opacity-40"
+                className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md border border-gray-300 bg-white hover:bg-gray-100 text-brand-navy inline-flex items-center justify-center cursor-pointer disabled:opacity-40"
               >
                 <Minus size={13} />
               </button>
@@ -161,14 +161,14 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
                   const val = Math.round(Number(e.target.value) || activeAgents);
                   setTargetSeats(Math.min(500, Math.max(activeAgents, val)));
                 }}
-                className="w-16 h-7 text-center text-[13px] sm:text-xs font-semibold text-brand-navy bg-white border border-gray-300 rounded-md tabular-nums"
+                className="w-16 h-[40px] sm:h-7 text-center text-[13px] sm:text-xs font-semibold text-brand-navy bg-white border border-gray-300 rounded-md tabular-nums"
               />
               <button
                 type="button"
                 disabled={isSavingSeats || targetSeats >= 500}
                 onClick={() => setTargetSeats((prev) => Math.min(500, prev + 1))}
                 aria-label="Adaugă un loc agent"
-                className="w-7 h-7 rounded-md border border-gray-300 bg-white hover:bg-gray-100 text-brand-navy inline-flex items-center justify-center cursor-pointer disabled:opacity-40"
+                className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md border border-gray-300 bg-white hover:bg-gray-100 text-brand-navy inline-flex items-center justify-center cursor-pointer disabled:opacity-40"
               >
                 <Plus size={13} />
               </button>
@@ -193,7 +193,7 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
               type="button"
               disabled={!seatsChanged || isSavingSeats}
               onClick={handleSaveSeats}
-              className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 transition-colors"
+              className="h-[44px] sm:h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 transition-colors"
             >
               {isSavingSeats ? (
                 <Loader2 size={13} className="animate-spin text-brand-gold" />
@@ -259,7 +259,7 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
                     type="button"
                     disabled={isMutatingRenewal}
                     onClick={handleReactivate}
-                    className="h-8 px-3.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="h-[44px] sm:h-8 px-3.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md text-[13px] sm:text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     {isMutatingRenewal ? (
                       <Loader2 size={13} className="animate-spin" />
@@ -277,7 +277,7 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
                     value={cancelReason}
                     onChange={(e) => setCancelReason(e.target.value)}
                     placeholder="Motiv opțional (ne ajută să îmbunătățim brokr.)..."
-                    className="w-full h-8 px-2.5 text-[13px] sm:text-xs bg-white border border-rose-200 rounded-md"
+                    className="w-full h-[44px] sm:h-8 px-2.5 text-[13px] sm:text-xs bg-white border border-rose-200 rounded-md"
                   />
                   <div className="flex items-center justify-end gap-2">
                     <button
@@ -287,7 +287,7 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
                         setShowCancelForm(false);
                         setCancelReason("");
                       }}
-                      className="h-7 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-600 rounded-md text-[13px] sm:text-[11px] font-medium cursor-pointer"
+                      className="h-[40px] sm:h-7 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-600 rounded-md text-[13px] sm:text-[11px] font-medium cursor-pointer"
                     >
                       Renunță
                     </button>
@@ -295,7 +295,7 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
                       type="button"
                       disabled={isMutatingRenewal}
                       onClick={handleScheduleCancel}
-                      className="h-7 px-3 bg-rose-700 hover:bg-rose-800 text-white rounded-md text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      className="h-[40px] sm:h-7 px-3 bg-rose-700 hover:bg-rose-800 text-white rounded-md text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                     >
                       {isMutatingRenewal ? (
                         <Loader2 size={12} className="animate-spin" />
@@ -311,7 +311,7 @@ export const OrgAgencySubscriptionControls: React.FC<OrgAgencySubscriptionContro
                   <button
                     type="button"
                     onClick={() => setShowCancelForm(true)}
-                    className="h-8 px-3 bg-white hover:bg-rose-50 border border-gray-200 hover:border-rose-200 text-gray-600 hover:text-rose-700 rounded-md text-[13px] sm:text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    className="h-[44px] sm:h-8 px-3 bg-white hover:bg-rose-50 border border-gray-200 hover:border-rose-200 text-gray-600 hover:text-rose-700 rounded-md text-[13px] sm:text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                   >
                     <XCircle size={13} />
                     <span>Programează Anulare</span>

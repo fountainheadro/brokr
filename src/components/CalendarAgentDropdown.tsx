@@ -55,7 +55,7 @@ export const CalendarAgentDropdown: React.FC<CalendarAgentDropdownProps> = ({
       ? "Toți agenții"
       : agents.find((a) => a.key === value)?.name || value || "Toți agenții";
 
-  const heightClass = size === "md" ? "h-8" : "h-7";
+  const heightClass = size === "md" ? "h-[44px] sm:h-8" : "h-[40px] sm:h-7";
 
   return (
     <div ref={containerRef} className={`relative ${fullWidth ? "block w-full" : "inline-block shrink-0"}`}>

@@ -459,7 +459,7 @@ export const OrgAdministrativAgentReports: React.FC<OrgAdministrativAgentReports
 
                         {/* 2. Poză */}
                         <td className="py-2.5 px-4 whitespace-nowrap w-[1%]">
-                          <div className="w-8 h-8 rounded-full overflow-hidden border border-gray-200 bg-brand-navy/5 flex items-center justify-center shrink-0">
+                          <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-full overflow-hidden border border-gray-200 bg-brand-navy/5 flex items-center justify-center shrink-0">
                             {member.photoURL ? (
                               <img
                                 src={member.photoURL}

@@ -282,7 +282,7 @@ export const PgPlatformPerformance: React.FC = () => {
           <button
             type="button"
             onClick={() => loadSnapshot(false)}
-            className="h-8 px-3 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs font-medium text-gray-700 hover:text-brand-navy hover:bg-gray-50 cursor-pointer"
+            className="h-[44px] sm:h-8 px-3 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs font-medium text-gray-700 hover:text-brand-navy hover:bg-gray-50 cursor-pointer"
           >
             Reîncearcă
           </button>
@@ -337,7 +337,7 @@ export const PgPlatformPerformance: React.FC = () => {
                   type="button"
                   disabled={isFlushing}
                   onClick={handleManualFlush}
-                  className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs font-medium text-gray-700 hover:text-brand-navy hover:bg-gray-50 disabled:opacity-50 transition-colors cursor-pointer"
+                  className="h-[44px] sm:h-8 px-3 inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs font-medium text-gray-700 hover:text-brand-navy hover:bg-gray-50 disabled:opacity-50 transition-colors cursor-pointer"
                 >
                   <DatabaseZap size={13} className="text-brand-gold" />
                   <span>{isFlushing ? "Se salvează..." : "Salvează Rollup"}</span>
@@ -346,7 +346,7 @@ export const PgPlatformPerformance: React.FC = () => {
                   type="button"
                   disabled={isRefreshing}
                   onClick={() => loadSnapshot(true)}
-                  className="h-8 px-3.5 inline-flex items-center gap-1.5 rounded-md bg-brand-navy text-white text-[13px] sm:text-xs font-semibold hover:bg-brand-navy-hover disabled:opacity-50 transition-colors shadow-xs cursor-pointer"
+                  className="h-[44px] sm:h-8 px-3.5 inline-flex items-center gap-1.5 rounded-md bg-brand-navy text-white text-[13px] sm:text-xs font-semibold hover:bg-brand-navy-hover disabled:opacity-50 transition-colors shadow-xs cursor-pointer"
                 >
                   <RefreshCw size={13} className={`text-brand-gold ${isRefreshing ? "animate-spin" : ""}`} />
                   <span>Reîncarcă</span>

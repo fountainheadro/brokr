@@ -185,7 +185,7 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="h-8 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-brand-navy text-[13px] sm:text-xs font-medium rounded-md transition-colors cursor-pointer"
+              className="h-[44px] sm:h-8 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-brand-navy text-[13px] sm:text-xs font-medium rounded-md transition-colors cursor-pointer"
             >
               Anulează
             </button>
@@ -193,7 +193,7 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
               type="button"
               disabled={!canSubmit}
               onClick={handleConfirm}
-              className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold rounded-md shadow-xs transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-2"
+              className="h-[44px] sm:h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold rounded-md shadow-xs transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-2"
             >
               <CreditCard size={13} className="text-brand-gold" />
               <span>{isSubmitting ? "Se inițiază..." : "Continuă către Checkout"}</span>
@@ -262,7 +262,7 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
         {/* Per-Seat Selector Strip */}
         <div className="p-3.5 rounded-xl bg-gray-50/80 border border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-brand-navy text-brand-gold flex items-center justify-center shrink-0 mt-0.5">
+            <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy text-brand-gold flex items-center justify-center shrink-0 mt-0.5">
               <Users size={15} />
             </div>
             <div>
@@ -283,7 +283,7 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
               type="button"
               disabled={seatCount <= activeAgentFloor}
               onClick={() => handleSeatDelta(-1)}
-              className="w-8 h-8 rounded-md bg-white border border-gray-200 hover:border-brand-navy text-brand-navy flex items-center justify-center disabled:opacity-40 cursor-pointer transition-colors"
+              className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-md bg-white border border-gray-200 hover:border-brand-navy text-brand-navy flex items-center justify-center disabled:opacity-40 cursor-pointer transition-colors"
               aria-label="Scade un loc agent"
             >
               <Minus size={13} />
@@ -299,13 +299,13 @@ export const OrgSubscriptionConfiguratorDrawer: React.FC<OrgSubscriptionConfigur
                   setSeatCount(Math.max(activeAgentFloor, Math.min(500, parsed)));
                 }
               }}
-              className="w-16 h-8 text-center text-[13px] sm:text-xs font-semibold text-brand-navy bg-white border border-gray-200 rounded-md tabular-nums focus:outline-none focus:border-brand-navy"
+              className="w-16 h-[44px] sm:h-8 text-center text-[13px] sm:text-xs font-semibold text-brand-navy bg-white border border-gray-200 rounded-md tabular-nums focus:outline-none focus:border-brand-navy"
             />
             <button
               type="button"
               disabled={seatCount >= 500}
               onClick={() => handleSeatDelta(1)}
-              className="w-8 h-8 rounded-md bg-white border border-gray-200 hover:border-brand-navy text-brand-navy flex items-center justify-center disabled:opacity-40 cursor-pointer transition-colors"
+              className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-md bg-white border border-gray-200 hover:border-brand-navy text-brand-navy flex items-center justify-center disabled:opacity-40 cursor-pointer transition-colors"
               aria-label="Adaugă un loc agent"
             >
               <Plus size={13} />

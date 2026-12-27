@@ -375,7 +375,7 @@ export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
               <button
                 type="button"
                 onClick={() => setShowAddTemplate((prev) => !prev)}
-                className="h-8 px-3 rounded-lg border border-gray-200 bg-white text-brand-navy hover:bg-gray-50 text-[14px] sm:text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-[44px] sm:h-8 px-3 rounded-lg border border-gray-200 bg-white text-brand-navy hover:bg-gray-50 text-[14px] sm:text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus size={13} />
                 <span>Adaugă șablon</span>
@@ -384,7 +384,7 @@ export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
                 type="button"
                 onClick={() => void handleSyncTemplates()}
                 disabled={isSyncing}
-                className="h-8 px-3 rounded-lg bg-brand-navy text-white hover:bg-brand-navy/90 disabled:opacity-50 text-[14px] sm:text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-[44px] sm:h-8 px-3 rounded-lg bg-brand-navy text-white hover:bg-brand-navy/90 disabled:opacity-50 text-[14px] sm:text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <RefreshCw size={13} className={isSyncing ? "animate-spin" : ""} />
                 <span>Sincronizează din Meta</span>
@@ -466,7 +466,7 @@ export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
                 <button
                   type="button"
                   onClick={() => handleDeleteTemplate(tpl.id)}
-                  className="w-7 h-7 rounded-md text-gray-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center shrink-0 cursor-pointer"
+                  className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md text-gray-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center shrink-0 cursor-pointer"
                   title="Elimină șablon"
                 >
                   <Trash2 size={14} />

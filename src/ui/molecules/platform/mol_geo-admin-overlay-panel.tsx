@@ -199,7 +199,7 @@ export const MolGeoAdminOverlayPanel: React.FC<MolGeoAdminOverlayPanelProps> = R
                       sourceZoneId: e.target.value === "__ALL__" ? null : e.target.value,
                     })
                   }
-                  className="w-full h-8 px-2 rounded-lg border border-gray-300 bg-white text-[13px] sm:text-[11px] font-medium text-gray-800 focus:outline-none focus:border-brand-navy cursor-pointer"
+                  className="w-full h-[44px] sm:h-8 px-2 rounded-lg border border-gray-300 bg-white text-[13px] sm:text-[11px] font-medium text-gray-800 focus:outline-none focus:border-brand-navy cursor-pointer"
                 >
                   <option value="__ALL__">
                     Toate din {selectedLayerMeta?.label} ({allSourceCells.length.toLocaleString("ro-RO")} celule)
@@ -217,7 +217,7 @@ export const MolGeoAdminOverlayPanel: React.FC<MolGeoAdminOverlayPanelProps> = R
             )}
 
             {/* Opacity dropdown (10% steps — identical to Imagine overlay) */}
-            <div className="flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-2.5 h-8">
+            <div className="flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-2.5 h-[44px] sm:h-8">
               <span className="text-[13px] sm:text-[11px] font-semibold text-gray-600 shrink-0">Opacitate</span>
               <select
                 aria-label="Opacitate suprapunere regiuni"
@@ -238,7 +238,7 @@ export const MolGeoAdminOverlayPanel: React.FC<MolGeoAdminOverlayPanelProps> = R
               type="button"
               disabled={filteredCells.length === 0}
               onClick={handleCopyClick}
-              className="w-full h-8 px-3 rounded-lg bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-45 text-white text-[13px] sm:text-[11px] font-semibold flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+              className="w-full h-[44px] sm:h-8 px-3 rounded-lg bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-45 text-white text-[13px] sm:text-[11px] font-semibold flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
             >
               <CopyPlus size={13} className="text-brand-gold shrink-0" />
               <span className="truncate">

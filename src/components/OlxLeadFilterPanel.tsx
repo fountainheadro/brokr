@@ -157,7 +157,7 @@ const MultiSelectChips: React.FC<{
             key={opt.value}
             type="button"
             onClick={() => onToggle(opt.value)}
-            className={`h-7 px-2.5 text-[14px] sm:text-[12px] font-normal rounded-md border transition-colors cursor-pointer ${
+            className={`h-[40px] sm:h-7 px-2.5 text-[14px] sm:text-[12px] font-normal rounded-md border transition-colors cursor-pointer ${
               isSelected
                 ? "bg-brand-navy text-white border-brand-navy font-medium"
                 : "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100 hover:border-gray-300"
@@ -446,7 +446,7 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
                   }
                 }}
                 placeholder={getPagePlaceholder(pageContext)}
-                className="w-full h-8 pl-8 pr-7 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
+                className="w-full h-[44px] sm:h-8 pl-8 pr-7 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
               />
               {filters.searchText && (
                 <button
@@ -474,7 +474,7 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
                   aria-label="Sortare"
                   value={sortOption}
                   onChange={(e) => onSortChange(e.target.value as LeadListSortOption)}
-                  className="w-full h-8 pl-2.5 pr-6 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 appearance-none focus:outline-none focus:bg-white focus:border-brand-navy transition-colors cursor-pointer truncate"
+                  className="w-full h-[44px] sm:h-8 pl-2.5 pr-6 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 appearance-none focus:outline-none focus:bg-white focus:border-brand-navy transition-colors cursor-pointer truncate"
                 >
                   <option value="newest">Cele mai noi</option>
                   <option value="oldest">Cele mai vechi</option>
@@ -657,7 +657,7 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
               aria-label="Sortare"
               value={sortOption}
               onChange={(e) => onSortChange(e.target.value as LeadListSortOption)}
-              className="w-full h-8 pl-2.5 pr-6 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 appearance-none focus:outline-none focus:bg-white focus:border-brand-navy transition-colors cursor-pointer truncate"
+              className="w-full h-[44px] sm:h-8 pl-2.5 pr-6 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 appearance-none focus:outline-none focus:bg-white focus:border-brand-navy transition-colors cursor-pointer truncate"
             >
               <option value="newest">Cele mai noi</option>
               <option value="oldest">Cele mai vechi</option>
@@ -690,7 +690,7 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
           <span className="block text-[14px] sm:text-[12px] font-semibold text-brand-navy">
             Tip lead
           </span>
-          <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-md h-8">
+          <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-md h-[44px] sm:h-8">
             {getLeadRoleFilterOptions(transactionSection).map((opt) => (
               <button
                 key={opt.label}
@@ -714,7 +714,7 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
         <span className="block text-[14px] sm:text-[12px] font-semibold text-brand-navy">
           Tip tranzacție
         </span>
-        <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-md h-8">
+        <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-md h-[44px] sm:h-8">
           {transactionOptions.map((opt) => (
             <button
               key={opt.label}
@@ -745,7 +745,7 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
               value={filters.priceMin}
               onChange={(e) => onChange({ ...filters, priceMin: e.target.value })}
               placeholder="Preț minim"
-              className={`${singleColumn ? "w-full" : "w-1/2"} h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors`}
+              className={`${singleColumn ? "w-full" : "w-1/2"} h-[44px] sm:h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors`}
             />
             <input
               type="number"
@@ -753,7 +753,7 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
               value={filters.priceMax}
               onChange={(e) => onChange({ ...filters, priceMax: e.target.value })}
               placeholder="Preț maxim"
-              className={`${singleColumn ? "w-full" : "w-1/2"} h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors`}
+              className={`${singleColumn ? "w-full" : "w-1/2"} h-[44px] sm:h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors`}
             />
           </div>
         </div>
@@ -769,7 +769,7 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
               value={filters.surfaceMin}
               onChange={(e) => onChange({ ...filters, surfaceMin: e.target.value })}
               placeholder="Supr. minimă"
-              className={`${singleColumn ? "w-full" : "w-1/2"} h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors`}
+              className={`${singleColumn ? "w-full" : "w-1/2"} h-[44px] sm:h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors`}
             />
             <input
               type="number"
@@ -777,7 +777,7 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
               value={filters.surfaceMax}
               onChange={(e) => onChange({ ...filters, surfaceMax: e.target.value })}
               placeholder="Supr. maximă"
-              className={`${singleColumn ? "w-full" : "w-1/2"} h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors`}
+              className={`${singleColumn ? "w-full" : "w-1/2"} h-[44px] sm:h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors`}
             />
           </div>
         </div>

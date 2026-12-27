@@ -116,7 +116,7 @@ export const OrgMatchingBuilderBoard: React.FC<OrgMatchingBuilderBoardProps> = R
                 <button
                   type="button"
                   onClick={onResetFilters}
-                  className="mt-4 h-8 px-3.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-xs font-medium text-brand-navy transition-colors cursor-pointer"
+                  className="mt-4 h-[44px] sm:h-8 px-3.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-xs font-medium text-brand-navy transition-colors cursor-pointer"
                 >
                   Resetează filtrele
                 </button>

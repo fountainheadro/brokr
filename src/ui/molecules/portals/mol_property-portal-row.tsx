@@ -244,7 +244,7 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
                       href={publication.externalUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-[11px] text-brand-navy inline-flex items-center gap-1"
+                      className="h-[40px] sm:h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-[11px] text-brand-navy inline-flex items-center gap-1"
                       title={`Deschide anunțul publicat pe ${entry.displayName}`}
                     >
                       <ExternalLink size={12} />
@@ -260,7 +260,7 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
                         ? "Nu există modificări ale proprietății de la ultima publicare"
                         : undefined
                     }
-                    className="h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                    className="h-[40px] sm:h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                   >
                     {busy ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}
                     <span>{isUpdateAction ? "Actualizează" : "Publică"}</span>
@@ -270,7 +270,7 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
                       type="button"
                       disabled={busy}
                       onClick={() => onRunAction?.(entry.providerId, "pause")}
-                      className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-[11px] text-gray-700 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      className="h-[40px] sm:h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-[11px] text-gray-700 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                     >
                       <PauseCircle size={12} />
                       <span>Pauză</span>
@@ -283,7 +283,7 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
                         disabled={busy}
                         onClick={() => onRunAction?.(entry.providerId, "sync-status")}
                         title="Sincronizează statusul din portal"
-                        className="h-7 px-2 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-[11px] text-gray-700 inline-flex items-center cursor-pointer disabled:opacity-50"
+                        className="h-[40px] sm:h-7 px-2 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-[11px] text-gray-700 inline-flex items-center cursor-pointer disabled:opacity-50"
                       >
                         <RefreshCw size={12} />
                       </button>
@@ -291,7 +291,7 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
                         type="button"
                         disabled={busy}
                         onClick={() => onRunAction?.(entry.providerId, "withdraw")}
-                        className="h-7 px-2.5 rounded-md border border-red-200 bg-white hover:bg-red-50 text-[13px] sm:text-[11px] text-red-700 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        className="h-[40px] sm:h-7 px-2.5 rounded-md border border-red-200 bg-white hover:bg-red-50 text-[13px] sm:text-[11px] text-red-700 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                       >
                         <Trash2 size={12} />
                         <span>Retrage</span>
@@ -321,14 +321,14 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
                     }
                   }}
                   placeholder={`https://... (linkul anunțului pe ${entry.displayName})`}
-                  className="flex-1 min-w-[200px] h-7 px-2 rounded-md border border-gray-300 bg-white text-[13px] sm:text-[11px] text-gray-800 focus:outline-none focus:border-brand-navy"
+                  className="flex-1 min-w-[200px] h-[40px] sm:h-7 px-2 rounded-md border border-gray-300 bg-white text-[13px] sm:text-[11px] text-gray-800 focus:outline-none focus:border-brand-navy"
                   autoFocus
                 />
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => void handleSaveUrl()}
-                  className="h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                  className="h-[40px] sm:h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                 >
                   <Check size={11} />
                   <span>Salvează</span>
@@ -337,7 +337,7 @@ export const MolPropertyPortalRow: React.FC<MolPropertyPortalRowProps> = React.m
                   type="button"
                   disabled={busy}
                   onClick={() => setIsEditingUrl(false)}
-                  className="h-7 px-2 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                  className="h-[40px] sm:h-7 px-2 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-[13px] sm:text-[11px] inline-flex items-center gap-1 cursor-pointer"
                 >
                   <X size={11} />
                   <span>Anulează</span>

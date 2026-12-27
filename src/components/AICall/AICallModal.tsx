@@ -327,7 +327,7 @@ export const AICallModal: React.FC = () => {
                 {/* 2. Sentiment Detector badge info card */}
                 {notes.sentiment && (
                   <div className="bg-white border border-gray-100 p-3 rounded-xl flex items-center gap-3 shadow-none">
-                    <div className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center">
+                    <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-gray-50 flex items-center justify-center">
                       {getSentimentIcon(notes.sentiment)}
                     </div>
                     <div>

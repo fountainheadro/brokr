@@ -95,7 +95,7 @@ export const LocationPublishModeBox: React.FC<LocationPublishModeBoxProps> = Rea
             ))}
           </select>
         ) : (
-          <div className="min-h-8 py-1.5 px-2.5 rounded-md bg-white border border-gray-200/90 text-[14px] sm:text-[12px] leading-[18px] font-medium text-brand-navy flex items-center">
+          <div className="min-h-[44px] sm:min-h-8 py-1.5 px-2.5 rounded-md bg-white border border-gray-200/90 text-[14px] sm:text-[12px] leading-[18px] font-medium text-brand-navy flex items-center">
             {labelText}
           </div>
         )}

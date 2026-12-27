@@ -27,7 +27,7 @@ export const AtmIconWrapper: React.FC<AtmIconWrapperProps> = ({
 
   const sizeStyles = {
     sm: "w-6 h-6 text-[13px] sm:text-xs",
-    md: "w-8 h-8 text-[14px] sm:text-sm",
+    md: "w-[44px] sm:w-8 h-[44px] sm:h-8 text-[14px] sm:text-sm",
     lg: "w-10 h-10 text-[16px] sm:text-base",
   };
 

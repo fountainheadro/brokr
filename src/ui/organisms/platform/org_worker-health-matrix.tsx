@@ -270,7 +270,7 @@ export const OrgWorkerHealthMatrix: React.FC<OrgWorkerHealthMatrixProps> = ({
                           type="button"
                           disabled={isReplaying}
                           onClick={() => onReplayDeadLetter(evt.id)}
-                          className="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white text-gray-700 hover:text-brand-navy hover:bg-gray-50 text-[13px] sm:text-[11px] font-medium disabled:opacity-50 cursor-pointer transition-colors"
+                          className="h-[40px] sm:h-7 px-2.5 inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white text-gray-700 hover:text-brand-navy hover:bg-gray-50 text-[13px] sm:text-[11px] font-medium disabled:opacity-50 cursor-pointer transition-colors"
                         >
                           {isReplaying ? (
                             <Loader2 size={12} className="animate-spin text-brand-gold" />

@@ -671,7 +671,7 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
           <select
             value={config.matchIntervalMinutes}
             onChange={(e) => handleIntervalChange(Number(e.target.value))}
-            className="w-full h-8 px-2.5 text-[13px] sm:text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors cursor-pointer"
+            className="w-full h-[44px] sm:h-8 px-2.5 text-[13px] sm:text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors cursor-pointer"
           >
             {OLX_SCAN_INTERVAL_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -691,7 +691,7 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
               hasUnsavedConfigRef.current = true;
               setConfig((prev) => ({ ...prev, matchLimit: Number(e.target.value) }));
             }}
-            className="w-full h-8 px-2.5 text-[13px] sm:text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors cursor-pointer tabular-nums"
+            className="w-full h-[44px] sm:h-8 px-2.5 text-[13px] sm:text-xs bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors cursor-pointer tabular-nums"
           >
             {OLX_SCAN_COUNT_OPTIONS.map((count) => (
               <option key={count} value={count}>
@@ -725,7 +725,7 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
           <button
             type="button"
             onClick={handleResetMatchingConfig}
-            className="h-7 px-2.5 inline-flex items-center gap-1 text-[13px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
+            className="h-[40px] sm:h-7 px-2.5 inline-flex items-center gap-1 text-[13px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
           >
             <RotateCcw size={12} />
             <span>Resetează</span>
@@ -884,7 +884,7 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
               type="button"
               onClick={() => void persistConfig(config, true)}
               disabled={isSavingConfig || isLoadingConfig}
-              className="h-8 px-3 inline-flex items-center gap-1.5 text-[13px] sm:text-xs font-medium text-gray-700 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-50 rounded-md transition-colors cursor-pointer disabled:opacity-60"
+              className="h-[44px] sm:h-8 px-3 inline-flex items-center gap-1.5 text-[13px] sm:text-xs font-medium text-gray-700 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-50 rounded-md transition-colors cursor-pointer disabled:opacity-60"
             >
               {isSavingConfig ? (
                 <Loader2 size={13} className="animate-spin text-brand-gold" />
@@ -897,7 +897,7 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
               type="button"
               onClick={() => void runAutoMatch(true)}
               disabled={isRunningAutoMatch || isLoadingConfig}
-              className="h-8 px-3 inline-flex items-center gap-1.5 text-[13px] sm:text-xs font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md transition-colors cursor-pointer shadow-xs disabled:opacity-60"
+              className="h-[44px] sm:h-8 px-3 inline-flex items-center gap-1.5 text-[13px] sm:text-xs font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md transition-colors cursor-pointer shadow-xs disabled:opacity-60"
             >
               {isRunningAutoMatch ? (
                 <Loader2 size={13} className="animate-spin text-brand-gold" />

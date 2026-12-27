@@ -28,7 +28,7 @@ export const AtmInputText = React.forwardRef<HTMLInputElement, AtmInputTextProps
     ref
   ) => {
     const sizeStyles: Record<InputSize, string> = {
-      sm: "h-7 text-[13px] sm:text-[11px]",
+      sm: "h-[40px] sm:h-7 text-[13px] sm:text-[11px]",
       md: "h-[48px] sm:h-9 text-[13px] sm:text-xs",
       lg: "h-[52px] sm:h-11 text-[14px] sm:text-sm",
     };

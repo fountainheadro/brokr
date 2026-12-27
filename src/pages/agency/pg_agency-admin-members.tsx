@@ -621,7 +621,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
               }}
               title="Invită Membru Nou"
               aria-label="Invită Membru Nou"
-              className="h-8 w-8 sm:w-auto px-0 sm:px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-[13px] sm:text-xs inline-flex items-center justify-center sm:gap-2 shadow-xs transition-colors cursor-pointer shrink-0"
+              className="h-[44px] sm:h-8 w-[44px] sm:w-auto px-0 sm:px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-[13px] sm:text-xs inline-flex items-center justify-center sm:gap-2 shadow-xs transition-colors cursor-pointer shrink-0"
             >
               <UserPlus size={13} className="text-brand-gold" />
               <span className="hidden sm:inline">Invită Membru Nou</span>
@@ -914,7 +914,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => setIsInviteModalOpen(false)}
-                className="h-8 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-brand-navy rounded-md font-medium text-[13px] sm:text-xs transition-colors cursor-pointer disabled:opacity-50"
+                className="h-[44px] sm:h-8 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-brand-navy rounded-md font-medium text-[13px] sm:text-xs transition-colors cursor-pointer disabled:opacity-50"
               >
                 Anulează
               </button>
@@ -922,7 +922,7 @@ export const PgAgencyAdminMembers: React.FC = () => {
                 type="submit"
                 form="agency-invite-member-form"
                 disabled={isSubmitting}
-                className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-[13px] sm:text-xs transition-colors shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                className="h-[44px] sm:h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md font-semibold text-[13px] sm:text-xs transition-colors shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 {isSubmitting ? (
                   <Loader2 size={13} className="animate-spin text-brand-gold" />

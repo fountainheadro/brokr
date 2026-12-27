@@ -108,7 +108,7 @@ export const OrgPortalPublishingPanel: React.FC<OrgPortalPublishingPanelProps> =
     >
       <div className="px-5 py-3.5 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center">
+          <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center">
             <Globe size={16} />
           </div>
           <div>
@@ -125,7 +125,7 @@ export const OrgPortalPublishingPanel: React.FC<OrgPortalPublishingPanelProps> =
           type="button"
           onClick={() => void loadState()}
           disabled={loading}
-          className="h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-xs text-gray-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          className="h-[44px] sm:h-8 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-xs text-gray-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
           <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
           <span>Reîmprospătează</span>
@@ -186,7 +186,7 @@ export const OrgPortalPublishingPanel: React.FC<OrgPortalPublishingPanelProps> =
                         href={pub.externalUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-[11px] text-brand-navy inline-flex items-center gap-1"
+                        className="h-[40px] sm:h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-[11px] text-brand-navy inline-flex items-center gap-1"
                       >
                         <ExternalLink size={12} />
                         <span>Anunț</span>
@@ -197,7 +197,7 @@ export const OrgPortalPublishingPanel: React.FC<OrgPortalPublishingPanelProps> =
                       type="button"
                       disabled={isBusy}
                       onClick={() => void runAction(provider.providerId, "publish")}
-                      className="h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="h-[40px] sm:h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
                       <Send size={12} />
                       <span>{pub?.externalListingId ? "Actualizează" : "Publică"}</span>
@@ -208,7 +208,7 @@ export const OrgPortalPublishingPanel: React.FC<OrgPortalPublishingPanelProps> =
                         type="button"
                         disabled={isBusy}
                         onClick={() => void runAction(provider.providerId, "pause")}
-                        className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-[11px] text-gray-700 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        className="h-[40px] sm:h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-[11px] text-gray-700 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                       >
                         <PauseCircle size={12} />
                         <span>Pauză</span>
@@ -220,7 +220,7 @@ export const OrgPortalPublishingPanel: React.FC<OrgPortalPublishingPanelProps> =
                         type="button"
                         disabled={isBusy}
                         onClick={() => void runAction(provider.providerId, "withdraw")}
-                        className="h-7 px-2.5 rounded-md border border-red-200 bg-white hover:bg-red-50 text-[13px] sm:text-[11px] text-red-700 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        className="h-[40px] sm:h-7 px-2.5 rounded-md border border-red-200 bg-white hover:bg-red-50 text-[13px] sm:text-[11px] text-red-700 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                       >
                         <Trash2 size={12} />
                         <span>Retrage</span>

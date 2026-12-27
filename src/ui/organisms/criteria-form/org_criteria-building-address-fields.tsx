@@ -55,7 +55,7 @@ export const CriteriaImobilAddressFields: React.FC<CriteriaImobilAddressFieldsPr
                   value="România"
                   disabled
                   readOnly
-                  className="w-full h-8 pl-2.5 pr-7 text-[13px] sm:text-xs font-normal border border-gray-200 rounded-md bg-gray-100 text-gray-500 cursor-not-allowed"
+                  className="w-full h-[44px] sm:h-8 pl-2.5 pr-7 text-[13px] sm:text-xs font-normal border border-gray-200 rounded-md bg-gray-100 text-gray-500 cursor-not-allowed"
                 />
                 <Lock
                   size={12}

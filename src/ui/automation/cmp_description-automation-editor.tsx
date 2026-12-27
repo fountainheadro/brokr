@@ -708,7 +708,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
         <div className="px-4 py-3 flex items-center justify-between gap-3 border-b border-gray-100">
           <div className="flex items-center gap-2.5 min-w-0">
             <div
-              className={`w-7 h-7 rounded-md border flex items-center justify-center shrink-0 ${
+              className={`w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md border flex items-center justify-center shrink-0 ${
                 secLayout.enabled
                   ? accent.iconBg
                   : "bg-gray-100 text-gray-400 border-gray-200"
@@ -1122,7 +1122,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
             <button
               type="button"
               onClick={() => setPattern(target, createPresetDescriptionPattern(target))}
-              className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-100 text-[13px] sm:text-[11px] font-semibold text-gray-700 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="h-[40px] sm:h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-100 text-[13px] sm:text-[11px] font-semibold text-gray-700 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Sparkles size={12} className="text-brand-gold" />
               <span>Model implicit</span>
@@ -1130,7 +1130,7 @@ export const CmpDescriptionAutomationEditor: React.FC<CmpDescriptionAutomationEd
             <button
               type="button"
               onClick={() => setPattern(target, createEmptyDescriptionPattern())}
-              className="h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-[13px] sm:text-[11px] font-semibold text-gray-600 hover:text-rose-700 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="h-[40px] sm:h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-[13px] sm:text-[11px] font-semibold text-gray-600 hover:text-rose-700 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Eraser size={12} />
               <span>Golește</span>

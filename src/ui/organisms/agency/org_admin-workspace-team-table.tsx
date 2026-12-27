@@ -212,7 +212,7 @@ export const OrgAdministrativTeamTable: React.FC<OrgAdministrativTeamTableProps>
                 <button
                   type="button"
                   onClick={() => setSearch("")}
-                  className="h-8 px-3.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-xs font-medium text-gray-700 transition-colors cursor-pointer"
+                  className="h-[44px] sm:h-8 px-3.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-xs font-medium text-gray-700 transition-colors cursor-pointer"
                 >
                   Resetează căutarea
                 </button>
@@ -296,7 +296,7 @@ export const OrgAdministrativTeamTable: React.FC<OrgAdministrativTeamTableProps>
 
                       {/* 2. Poză */}
                       <td className="py-2.5 px-4 whitespace-nowrap w-[1%]">
-                        <div className="w-8 h-8 rounded-full overflow-hidden border border-gray-200 bg-brand-navy/5 flex items-center justify-center shrink-0">
+                        <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-full overflow-hidden border border-gray-200 bg-brand-navy/5 flex items-center justify-center shrink-0">
                           {member.photoURL ? (
                             <img
                               src={member.photoURL}
@@ -383,7 +383,7 @@ export const OrgAdministrativTeamTable: React.FC<OrgAdministrativTeamTableProps>
                       >
                         <div className="flex items-center justify-end gap-1">
                           {isBusy ? (
-                            <span className="inline-flex items-center justify-center w-7 h-7 text-brand-gold">
+                            <span className="inline-flex items-center justify-center w-[40px] sm:w-7 h-[40px] sm:h-7 text-brand-gold">
                               <Loader2 size={13} className="animate-spin" />
                             </span>
                           ) : isConfirmingDelete ? (

@@ -89,7 +89,7 @@ export const MolCoverAiControls: React.FC<MolCoverAiControlsProps> = React.memo(
                 onEnhanceCoverAi();
               }}
               disabled={anyActionRunning}
-              className="pointer-events-auto h-7 px-2.5 rounded-md bg-brand-navy/90 hover:bg-brand-navy border border-brand-gold/70 text-white text-[13px] sm:text-[11px] font-sans font-medium backdrop-blur-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
+              className="pointer-events-auto h-[40px] sm:h-7 px-2.5 rounded-md bg-brand-navy/90 hover:bg-brand-navy border border-brand-gold/70 text-white text-[13px] sm:text-[11px] font-sans font-medium backdrop-blur-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
               title="Aplică retușarea profesională AI (1024px) exclusiv pe fotografia de copertă"
             >
               {isEnhancingCoverAi ? (
@@ -114,7 +114,7 @@ export const MolCoverAiControls: React.FC<MolCoverAiControlsProps> = React.memo(
                   onCheckCoverBatchAi();
                 }}
                 disabled={anyActionRunning}
-                className="pointer-events-auto h-7 px-2.5 rounded-md bg-amber-950/85 hover:bg-amber-950 border border-brand-gold/80 text-amber-100 text-[13px] sm:text-[11px] font-sans font-medium backdrop-blur-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
+                className="pointer-events-auto h-[40px] sm:h-7 px-2.5 rounded-md bg-amber-950/85 hover:bg-amber-950 border border-brand-gold/80 text-amber-100 text-[13px] sm:text-[11px] font-sans font-medium backdrop-blur-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
                 title="Job Batch (-50%) în curs pentru copertă. Click pentru a verifica acum dacă rezultatul este gata."
               >
                 {isCheckingCoverBatch ? (
@@ -133,7 +133,7 @@ export const MolCoverAiControls: React.FC<MolCoverAiControlsProps> = React.memo(
                   onSubmitCoverBatchAi();
                 }}
                 disabled={anyActionRunning}
-                className="pointer-events-auto h-7 px-2.5 rounded-md bg-black/65 hover:bg-black/85 border border-white/20 text-white text-[13px] sm:text-[11px] font-sans font-medium backdrop-blur-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
+                className="pointer-events-auto h-[40px] sm:h-7 px-2.5 rounded-md bg-black/65 hover:bg-black/85 border border-white/20 text-white text-[13px] sm:text-[11px] font-sans font-medium backdrop-blur-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
                 title="Trimite doar fotografia de copertă în modul Batch Gemini (-50% cost, procesare asincronă)"
               >
                 {isSubmittingCoverBatch ? (
@@ -161,7 +161,7 @@ export const MolCoverAiControls: React.FC<MolCoverAiControlsProps> = React.memo(
               onToggleCoverBeforeAfter();
             }}
             disabled={isRevertingCoverAi || isAcceptingCoverAi || isRotatingPhoto}
-            className={`pointer-events-auto h-7 px-2.5 rounded-md text-[13px] sm:text-[11px] font-sans font-medium backdrop-blur-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs border ${
+            className={`pointer-events-auto h-[40px] sm:h-7 px-2.5 rounded-md text-[13px] sm:text-[11px] font-sans font-medium backdrop-blur-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs border ${
               showCoverBeforeAfter
                 ? "bg-brand-gold hover:bg-brand-gold-hover text-brand-navy border-brand-gold font-semibold"
                 : "bg-black/65 hover:bg-black/85 text-white border-white/20"
@@ -187,7 +187,7 @@ export const MolCoverAiControls: React.FC<MolCoverAiControlsProps> = React.memo(
                 onRotateLeft();
               }}
               disabled={anyActionRunning}
-              className="pointer-events-auto h-7 w-7 rounded-md bg-black/65 hover:bg-black/85 border border-white/20 text-white backdrop-blur-xs flex items-center justify-center transition-colors cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
+              className="pointer-events-auto h-[40px] sm:h-7 w-[40px] sm:w-7 rounded-md bg-black/65 hover:bg-black/85 border border-white/20 text-white backdrop-blur-xs flex items-center justify-center transition-colors cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
               title="Rotește stânga 90°"
               aria-label="Rotește stânga 90°"
             >
@@ -200,7 +200,7 @@ export const MolCoverAiControls: React.FC<MolCoverAiControlsProps> = React.memo(
                 onRotateRight();
               }}
               disabled={anyActionRunning}
-              className="pointer-events-auto h-7 w-7 rounded-md bg-black/65 hover:bg-black/85 border border-white/20 text-white backdrop-blur-xs flex items-center justify-center transition-colors cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
+              className="pointer-events-auto h-[40px] sm:h-7 w-[40px] sm:w-7 rounded-md bg-black/65 hover:bg-black/85 border border-white/20 text-white backdrop-blur-xs flex items-center justify-center transition-colors cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
               title="Rotește dreapta 90°"
               aria-label="Rotește dreapta 90°"
             >

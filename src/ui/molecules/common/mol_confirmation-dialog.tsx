@@ -29,7 +29,7 @@ export const MolConfirmationDialog: React.FC<MolConfirmationDialogProps> = ({
     <div className={`space-y-4 ${className}`}>
       <div className="flex items-start gap-4">
         <div
-          className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+          className={`w-[44px] sm:w-9 h-[44px] sm:h-9 rounded-lg flex items-center justify-center shrink-0 ${
             isDestructive ? "bg-rose-100 text-rose-600" : "bg-amber-100 text-amber-700"
           }`}
         >

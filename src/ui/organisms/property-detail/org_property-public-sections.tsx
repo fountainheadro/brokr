@@ -41,7 +41,7 @@ const PublicField: React.FC<{ label: string; value?: string | null }> = React.me
       <div className="text-[14px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none">
         {label}
       </div>
-      <div className="min-h-8 py-1 text-[14px] sm:text-[12px] leading-5 font-normal text-gray-900 break-words">
+      <div className="min-h-[44px] sm:min-h-8 py-1 text-[14px] sm:text-[12px] leading-5 font-normal text-gray-900 break-words">
         {value && value.trim() ? value.trim() : "-"}
       </div>
     </div>
@@ -55,7 +55,7 @@ const PublicTags: React.FC<{ label: string; items: string[] }> = React.memo(
       <div className="text-[14px] sm:text-[12px] leading-4 mb-1 font-semibold text-brand-navy select-none">
         {label}
       </div>
-      <div className="min-h-8 py-1 flex flex-wrap items-center gap-1.5">
+      <div className="min-h-[44px] sm:min-h-8 py-1 flex flex-wrap items-center gap-1.5">
         {items.length === 0 ? (
           <span className="text-[14px] sm:text-[12px] text-gray-400 font-normal">-</span>
         ) : (
@@ -102,7 +102,7 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
           className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
         >
           <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
-            <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
+            <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <UserCheck size={16} />
             </div>
             <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">Agent</h2>
@@ -140,7 +140,7 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
             className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
           >
             <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
-              <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
+              <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
                 <Briefcase size={16} />
               </div>
               <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">Intermediere</h2>
@@ -169,7 +169,7 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
           className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
         >
           <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
-            <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
+            <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <BadgePercent size={16} />
             </div>
             <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">
@@ -225,7 +225,7 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
           className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
         >
           <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
-            <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
+            <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <FileText size={16} />
             </div>
             <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">Introducere</h2>
@@ -243,7 +243,7 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
           className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
         >
           <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
-            <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
+            <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <Home size={16} />
             </div>
             <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">{imobilTitle}</h2>
@@ -302,7 +302,7 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
           className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
         >
           <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
-            <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
+            <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <Building2 size={16} />
             </div>
             <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">Bloc</h2>
@@ -326,7 +326,7 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
           className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
         >
           <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
-            <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
+            <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <Compass size={16} />
             </div>
             <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">Cartier</h2>
@@ -348,7 +348,7 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
           className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
         >
           <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
-            <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
+            <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
               <Bus size={16} />
             </div>
             <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">Transport</h2>
@@ -407,7 +407,7 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
               className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
             >
               <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
-                <div className="w-8 h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
+                <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
                   <MapPin size={16} />
                 </div>
                 <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">Localizare</h2>

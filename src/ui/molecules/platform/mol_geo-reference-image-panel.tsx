@@ -103,7 +103,7 @@ export const MolGeoReferenceImagePanel: React.FC<MolGeoReferenceImagePanelProps>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="w-full h-8 px-3 rounded-lg bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full h-[44px] sm:h-8 px-3 rounded-lg bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <ImagePlus size={13} />
               <span>Încarcă imagine</span>
@@ -154,7 +154,7 @@ export const MolGeoReferenceImagePanel: React.FC<MolGeoReferenceImagePanelProps>
                 disabled={isAiAligning}
                 onClick={onAutoAlignAi}
                 title="Folosește AI pentru a potrivi automat poziția, dimensiunea și rotația cu drumurile, lacurile și formele OpenStreetMap"
-                className="w-full h-8 px-3 rounded-lg bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white text-[13px] sm:text-[11px] font-semibold flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+                className="w-full h-[44px] sm:h-8 px-3 rounded-lg bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white text-[13px] sm:text-[11px] font-semibold flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
               >
                 {isAiAligning ? (
                   <>
@@ -201,7 +201,7 @@ export const MolGeoReferenceImagePanel: React.FC<MolGeoReferenceImagePanelProps>
               <button
                 type="button"
                 onClick={() => onPatch({ locked: !imageState.locked })}
-                className={`h-8 px-2.5 rounded-lg text-[13px] sm:text-[11px] font-semibold flex items-center justify-center gap-1.5 border transition-colors cursor-pointer ${
+                className={`h-[44px] sm:h-8 px-2.5 rounded-lg text-[13px] sm:text-[11px] font-semibold flex items-center justify-center gap-1.5 border transition-colors cursor-pointer ${
                   imageState.locked
                     ? "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600"
                     : "bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300"
@@ -211,7 +211,7 @@ export const MolGeoReferenceImagePanel: React.FC<MolGeoReferenceImagePanelProps>
                 <span>{imageState.locked ? "Blocată" : "Blochează"}</span>
               </button>
 
-              <div className="flex items-center gap-1.5 bg-white border border-gray-300 rounded-lg px-2 h-8">
+              <div className="flex items-center gap-1.5 bg-white border border-gray-300 rounded-lg px-2 h-[44px] sm:h-8">
                 <span className="text-[12px] sm:text-[10px] font-semibold text-gray-500 shrink-0">Opacitate</span>
                 <select
                   value={imageState.opacityPct}

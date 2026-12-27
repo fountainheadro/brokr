@@ -161,13 +161,13 @@ export const OrgMapEditorAiBanner: React.FC<OrgMapEditorAiBannerProps> = React.m
           disabled={isFilling}
           aria-label="Închide bannerul"
           title="Închide"
-          className="absolute top-3 right-3 w-7 h-7 rounded-lg text-gray-400 hover:text-brand-navy hover:bg-gray-100/90 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40"
+          className="absolute top-3 right-3 w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-lg text-gray-400 hover:text-brand-navy hover:bg-gray-100/90 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40"
         >
           <X size={15} />
         </button>
 
         <div className="flex items-start gap-3.5 pr-8">
-          <div className="w-9 h-9 rounded-lg bg-brand-navy text-brand-gold flex items-center justify-center shrink-0 shadow-xs mt-0.5">
+          <div className="w-[44px] sm:w-9 h-[44px] sm:h-9 rounded-lg bg-brand-navy text-brand-gold flex items-center justify-center shrink-0 shadow-xs mt-0.5">
             <Sparkles size={17} />
           </div>
 

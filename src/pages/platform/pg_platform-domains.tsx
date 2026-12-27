@@ -157,7 +157,7 @@ export const PgPlatformDomains: React.FC<PgPlatformDomainsProps> = ({ embedded =
       <div className="space-y-4">
         {/* Domain Independence Notice */}
         <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-xs text-[13px] sm:text-xs text-gray-700 flex items-start gap-3">
-          <div className="w-7 h-7 rounded-md bg-brand-gold/15 border border-brand-gold/30 text-brand-gold flex items-center justify-center shrink-0 mt-0.5">
+          <div className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-gold/15 border border-brand-gold/30 text-brand-gold flex items-center justify-center shrink-0 mt-0.5">
             <Info size={14} />
           </div>
           <div className="leading-relaxed">
@@ -279,7 +279,7 @@ export const PgPlatformDomains: React.FC<PgPlatformDomainsProps> = ({ embedded =
                                 type="button"
                                 disabled={isBusy}
                                 onClick={() => handleVerifyDomain(d.tenantId!, false)}
-                                className="h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-brand-navy rounded text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                className="h-[40px] sm:h-7 px-2.5 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 hover:text-brand-navy rounded text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                                 title="Rulează verificare DNS live (CNAME/TXT)"
                               >
                                 <RefreshCw
@@ -292,7 +292,7 @@ export const PgPlatformDomains: React.FC<PgPlatformDomainsProps> = ({ embedded =
                             <button
                               type="button"
                               onClick={() => openEditDrawer(d)}
-                              className="h-7 px-2.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                              className="h-[40px] sm:h-7 px-2.5 bg-brand-navy hover:bg-brand-navy-hover text-white rounded text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
                             >
                               <Settings2 size={11} className="text-brand-gold" />
                               <span>Configurează</span>
@@ -326,7 +326,7 @@ export const PgPlatformDomains: React.FC<PgPlatformDomainsProps> = ({ embedded =
                 type="button"
                 disabled={verifyingTenantId === editingRow.tenantId}
                 onClick={() => handleVerifyDomain(editingRow.tenantId!, true)}
-                className="h-8 px-3 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[13px] sm:text-xs font-semibold rounded-md inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="h-[44px] sm:h-8 px-3 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[13px] sm:text-xs font-semibold rounded-md inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <ShieldCheck size={13} />
                 <span>Verifică Manual</span>
@@ -339,7 +339,7 @@ export const PgPlatformDomains: React.FC<PgPlatformDomainsProps> = ({ embedded =
                 type="button"
                 onClick={() => setEditingRow(null)}
                 disabled={isSavingEdit}
-                className="h-8 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 text-[13px] sm:text-xs font-medium rounded-md cursor-pointer"
+                className="h-[44px] sm:h-8 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 text-[13px] sm:text-xs font-medium rounded-md cursor-pointer"
               >
                 Anulează
               </button>
@@ -347,7 +347,7 @@ export const PgPlatformDomains: React.FC<PgPlatformDomainsProps> = ({ embedded =
                 type="submit"
                 form="platform-domain-edit-form"
                 disabled={isSavingEdit}
-                className="h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold rounded-md inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="h-[44px] sm:h-8 px-3.5 bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold rounded-md inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 {isSavingEdit ? (
                   <Loader2 size={13} className="animate-spin text-brand-gold" />

@@ -166,7 +166,7 @@ export const OrgPlatformAiHealthPanel: React.FC<OrgPlatformAiHealthPanelProps> =
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
           <div className="flex items-start gap-3">
             <div
-              className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 ${statusTone.iconBg}`}
+              className={`w-[44px] sm:w-9 h-[44px] sm:h-9 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 ${statusTone.iconBg}`}
             >
               {health.status === "healthy" ? (
                 <CheckCircle2 size={18} />

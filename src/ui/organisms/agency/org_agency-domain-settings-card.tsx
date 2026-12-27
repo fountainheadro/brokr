@@ -310,7 +310,7 @@ export const OrgAgencyDomainSettingsCard: React.FC = () => {
       {/* Header */}
       <div className="px-5 py-3.5 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-7 h-7 rounded-md bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
+          <div className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
             <Globe size={14} />
           </div>
           <div className="min-w-0">
@@ -590,7 +590,7 @@ export const OrgAgencyDomainSettingsCard: React.FC = () => {
                     type="button"
                     disabled={isVerifying}
                     onClick={handleVerifyDns}
-                    className="h-8 px-3 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white text-[13px] sm:text-xs font-semibold rounded-md inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    className="h-[44px] sm:h-8 px-3 bg-brand-navy hover:bg-brand-navy-hover disabled:opacity-60 text-white text-[13px] sm:text-xs font-semibold rounded-md inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                   >
                     <RefreshCw
                       size={12}
@@ -634,7 +634,7 @@ export const OrgAgencyDomainSettingsCard: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleCopy(`${rec.type}-val`, rec.value)}
-                              className="h-7 px-2 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded text-[13px] sm:text-[11px] text-gray-700 inline-flex items-center gap-1 cursor-pointer"
+                              className="h-[40px] sm:h-7 px-2 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded text-[13px] sm:text-[11px] text-gray-700 inline-flex items-center gap-1 cursor-pointer"
                             >
                               {copiedKey === `${rec.type}-val` ? (
                                 <Check size={11} className="text-emerald-600" />
