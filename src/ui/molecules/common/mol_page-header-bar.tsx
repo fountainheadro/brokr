@@ -28,7 +28,7 @@ export const MolPageHeaderBar: React.FC<MolPageHeaderBarProps> = React.memo(
     countSuffix = "total",
     rightSlot,
   }) => (
-    <div className="bg-white border-b border-gray-200 shrink-0 h-[42px] min-h-[42px] max-h-[42px] box-border px-6 flex items-center justify-between gap-4">
+    <div className="bg-white border-b border-gray-200 shrink-0 h-[56px] min-h-[56px] max-h-[56px] sm:h-[42px] sm:min-h-[42px] sm:max-h-[42px] box-border px-4 sm:px-6 flex items-center justify-between gap-4">
       <div className="flex items-center gap-2.5 min-w-0">
         {icon}
         <div className="flex items-center gap-2 min-w-0">

@@ -201,7 +201,7 @@ export const DocumentsOverviewView: React.FC<DocumentsOverviewViewProps> = ({
             type="button"
             onClick={handleSyncStatuses}
             disabled={syncing}
-            className="h-[44px] sm:h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="h-[40px] sm:h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <RefreshCw
               size={13}

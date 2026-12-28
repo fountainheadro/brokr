@@ -105,7 +105,7 @@ export const OrgAcademyReader: React.FC<OrgAcademyReaderProps> = ({
   return (
     <div className="h-full flex flex-col bg-gray-50 overflow-hidden">
       {/* Top Reader Bar */}
-      <div className="bg-white border-b border-gray-200 pl-0 pr-4 md:px-5 h-[64px] sm:h-12 shrink-0 flex items-center justify-between gap-3 md:gap-4">
+      <div className="bg-white border-b border-gray-200 pl-0 pr-4 md:px-5 h-[56px] sm:h-12 shrink-0 flex items-center justify-between gap-3 md:gap-4">
         <div className="flex items-center gap-3 h-full min-w-0">
           <button
             type="button"

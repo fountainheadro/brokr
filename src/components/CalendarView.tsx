@@ -1398,7 +1398,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             <button
               type="button"
               onClick={handleToday}
-              className="h-[40px] sm:h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-xs font-semibold transition-colors cursor-pointer"
+              className="h-[32px] sm:h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-xs font-semibold transition-colors cursor-pointer"
             >
               Azi
             </button>

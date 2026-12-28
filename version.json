@@ -2,10 +2,49 @@
   "scheme": "option-b-weighted-semantic-3level",
   "major": 0,
   "minor": 71,
-  "patch": 932,
-  "aiInputsCount": 623,
-  "builtAt": "2026-12-27T01:42:26.274Z",
+  "patch": 996,
+  "aiInputsCount": 626,
+  "builtAt": "2026-12-28T01:21:11.993Z",
   "history": [
+    {
+      "version": "0.71.996",
+      "aiInputsCount": 626,
+      "builtAt": "2026-12-28T01:21:11.993Z",
+      "bumpType": "patch",
+      "updateType": "modification",
+      "pointsAdded": 23,
+      "filesAdded": 0,
+      "filesModified": 18,
+      "filesDeleted": 0,
+      "linesChanged": 256,
+      "summary": "Extindere ierarhie înălțimi pe mobil (56px bară titlu / max 40px butoane, 48px bară tab-uri / max 32px butoane) la toate paginile de listă, CRM, admin și platformă"
+    },
+    {
+      "version": "0.71.973",
+      "aiInputsCount": 625,
+      "builtAt": "2026-12-28T01:14:20.035Z",
+      "bumpType": "patch",
+      "updateType": "modification",
+      "pointsAdded": 41,
+      "filesAdded": 0,
+      "filesModified": 14,
+      "filesDeleted": 0,
+      "linesChanged": 664,
+      "summary": "Ajustare înălțimi pe mobil în paginile de detalii: bară titlu 56px (butoane max 40px), bară tab-uri/statusuri 48px (butoane max 32px)"
+    },
+    {
+      "version": "0.71.932",
+      "aiInputsCount": 624,
+      "builtAt": "2026-12-27T21:46:52.531Z",
+      "bumpType": "input",
+      "updateType": "query",
+      "pointsAdded": 0,
+      "filesAdded": 0,
+      "filesModified": 0,
+      "filesDeleted": 0,
+      "linesChanged": 0,
+      "summary": "Analiză potențial comercial CRM imobiliar vs Immoflux și CRM REBS"
+    },
     {
       "version": "0.71.932",
       "aiInputsCount": 623,
@@ -356,45 +395,6 @@
       "filesDeleted": 0,
       "linesChanged": 0,
       "summary": "Plan multi-fază pentru integrarea WhatsApp Business în CRM (meniu Comunicare > Chat & Academie)"
-    },
-    {
-      "version": "0.68.879",
-      "aiInputsCount": 596,
-      "builtAt": "2026-12-25T15:39:48.653Z",
-      "bumpType": "input",
-      "updateType": "query",
-      "pointsAdded": 0,
-      "filesAdded": 0,
-      "filesModified": 0,
-      "filesDeleted": 0,
-      "linesChanged": 0,
-      "summary": "Întrebare despre integrarea WhatsApp Business Cloud API în CRM (cerințe și costuri)"
-    },
-    {
-      "version": "0.68.879",
-      "aiInputsCount": 595,
-      "builtAt": "2026-12-25T15:23:09.351Z",
-      "bumpType": "patch",
-      "updateType": "modification",
-      "pointsAdded": 15,
-      "filesAdded": 0,
-      "filesModified": 1,
-      "filesDeleted": 0,
-      "linesChanged": 288,
-      "summary": "Includere Suprafață teren în descrierea extinsă doar pentru Casă/Vilă sau Teren"
-    },
-    {
-      "version": "0.68.864",
-      "aiInputsCount": 594,
-      "builtAt": "2026-12-25T15:13:39.704Z",
-      "bumpType": "input",
-      "updateType": "query",
-      "pointsAdded": 0,
-      "filesAdded": 0,
-      "filesModified": 0,
-      "filesDeleted": 0,
-      "linesChanged": 0,
-      "summary": "Clarificare secțiune de ascuns pe pagina publică a proprietății (inote)"
     }
   ]
 }

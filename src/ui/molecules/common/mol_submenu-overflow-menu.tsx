@@ -106,7 +106,7 @@ export const MolSubmenuOverflowMenu: React.FC<MolSubmenuOverflowMenuProps> = Rea
               setIsOpen(true);
             }
           }}
-          className={`h-[40px] sm:h-7 w-[40px] sm:w-7 flex items-center justify-center rounded-md border transition-colors shrink-0 cursor-pointer shadow-2xs ${
+          className={`h-[32px] sm:h-7 w-[32px] sm:w-7 flex items-center justify-center rounded-md border transition-colors shrink-0 cursor-pointer shadow-2xs ${
             isOpen
               ? "border-brand-navy bg-brand-navy/5 text-brand-navy"
               : "border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-brand-navy"

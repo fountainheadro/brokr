@@ -23,6 +23,8 @@ export interface MolSubmenuTabsProps<T extends string = string> {
   onSelect: (id: T) => void;
   /** Typography weight preset passed to child tab atoms */
   weight?: "semibold" | "medium";
+  /** Height preset passed to child tab atoms */
+  size?: "default" | "detail";
   /** Optional wrapper classes */
   className?: string;
 }
@@ -35,6 +37,7 @@ export function MolSubmenuTabs<T extends string = string>({
   activeId,
   onSelect,
   weight = "semibold",
+  size = "default",
   className = "flex items-center gap-2 flex-1 min-w-0 overflow-x-auto no-scrollbar",
 }: MolSubmenuTabsProps<T>) {
   return (
@@ -48,6 +51,7 @@ export function MolSubmenuTabs<T extends string = string>({
           count={tab.count}
           hasIndicator={tab.hasIndicator}
           weight={weight}
+          size={size}
           onClick={() => onSelect(tab.id)}
         />
       ))}

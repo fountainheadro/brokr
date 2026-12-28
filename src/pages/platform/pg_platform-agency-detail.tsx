@@ -155,9 +155,11 @@ export const PgPlatformAgencyDetail: React.FC = () => {
 
   const subHeader = (
     <MolPageSubmenuBar
+      variant="detail"
       surface="white"
       leftSlot={
         <MolSubmenuTabs<AgencyDetailTab>
+          size="detail"
           tabs={detailTabs}
           activeId={activeTab}
           onSelect={setActiveTab}
@@ -169,7 +171,7 @@ export const PgPlatformAgencyDetail: React.FC = () => {
           to="/platform/agencies"
           title="Înapoi la Agenții"
           aria-label="Înapoi la Agenții"
-          className="h-[40px] sm:h-7 aspect-square md:aspect-auto md:w-auto px-0 md:px-2.5 bg-white hover:bg-gray-50 text-gray-600 hover:text-brand-navy border border-gray-200 rounded-md text-[13px] sm:text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors shrink-0"
+          className="h-[32px] sm:h-7 aspect-square md:aspect-auto md:w-auto px-0 md:px-2.5 bg-white hover:bg-gray-50 text-gray-600 hover:text-brand-navy border border-gray-200 rounded-md text-[13px] sm:text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors shrink-0"
         >
           <ArrowLeft size={12} className="text-brand-gold" />
           <span className="hidden md:inline">Înapoi la Agenții</span>

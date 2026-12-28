@@ -12,7 +12,7 @@ export interface MolFilterTriggerButtonProps {
 export const MolFilterTriggerButton: React.FC<MolFilterTriggerButtonProps> = React.memo(
   ({ isOpen, activeCount, title, onClick, size = "sm" }) => {
     const isHighlighted = isOpen || activeCount > 0;
-    const sizeClass = size === "md" ? "w-[44px] sm:w-8 h-[44px] sm:h-8" : "w-[40px] sm:w-7 h-[40px] sm:h-7";
+    const sizeClass = size === "md" ? "w-[40px] sm:w-8 h-[40px] sm:h-8" : "w-[32px] sm:w-7 h-[32px] sm:h-7";
     const inactiveSurface = size === "md" ? "bg-white" : "bg-gray-50";
     const tooltip = activeCount > 0 ? `${title} (${activeCount} active)` : title;
 

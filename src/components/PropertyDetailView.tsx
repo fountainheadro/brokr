@@ -577,8 +577,8 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
           ref={nav.mainScrollRef}
           className={
             showTopNavbar
-              ? "w-full bg-transparent overflow-visible pt-[134px] sm:pt-[7rem]"
-              : "w-full bg-transparent overflow-visible pt-[70px] sm:pt-[4rem]"
+              ? "w-full bg-transparent overflow-visible pt-[118px] sm:pt-[7rem]"
+              : "w-full bg-transparent overflow-visible pt-[62px] sm:pt-[4rem]"
           }
         >
           <div className="w-full max-w-[1024px] mx-auto px-4 sm:px-6 lg:px-0 pb-10 space-y-4">

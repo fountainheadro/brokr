@@ -542,7 +542,7 @@ export const OrgWorkspaceWhatsAppChat: React.FC<OrgWorkspaceWhatsAppChatProps> =
               <button
                 type="button"
                 onClick={handleOpenSimulateModal}
-                className="h-[40px] sm:h-7 px-2.5 rounded-md border border-brand-navy/20 bg-white text-brand-navy hover:bg-brand-navy/5 text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="h-[32px] sm:h-7 px-2.5 rounded-md border border-brand-navy/20 bg-white text-brand-navy hover:bg-brand-navy/5 text-[13px] sm:text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 title="Simulează un mesaj primit de la un client pentru testare completă"
               >
                 <TestTube2 size={12} className="text-brand-gold" />
@@ -555,7 +555,7 @@ export const OrgWorkspaceWhatsAppChat: React.FC<OrgWorkspaceWhatsAppChatProps> =
                 void loadConversations(false);
                 if (selectedConvId) void loadMessages(selectedConvId, false);
               }}
-              className="h-[40px] sm:h-7 px-2 rounded-md border border-gray-200 bg-white text-gray-600 hover:text-brand-navy hover:bg-gray-50 inline-flex items-center justify-center cursor-pointer transition-colors"
+              className="h-[32px] sm:h-7 px-2 rounded-md border border-gray-200 bg-white text-gray-600 hover:text-brand-navy hover:bg-gray-50 inline-flex items-center justify-center cursor-pointer transition-colors"
               title="Reîmprospătează conversațiile"
             >
               <RefreshCw size={13} />

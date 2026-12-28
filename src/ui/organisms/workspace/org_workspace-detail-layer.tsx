@@ -338,7 +338,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                                   : null,
                               })
                             }
-                            className="h-[44px] w-[44px] sm:h-8 sm:w-auto px-0 sm:px-2.5 rounded-md border border-gray-200 bg-white hover:bg-brand-navy hover:text-white hover:border-brand-navy text-brand-navy text-[14px] sm:text-[12px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+                            className="h-[40px] w-[40px] sm:h-8 sm:w-auto px-0 sm:px-2.5 rounded-md border border-gray-200 bg-white hover:bg-brand-navy hover:text-white hover:border-brand-navy text-brand-navy text-[14px] sm:text-[12px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
                             title={`Scrie pe WhatsApp către ${resolvedPhone}`}
                           >
                             <MessageSquare size={13} className="text-brand-gold shrink-0" />
@@ -350,7 +350,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                         <button
                           type="button"
                           onClick={() => void onCopyShareLink(selectedLead)}
-                          className="h-[44px] sm:h-8 w-[44px] sm:w-8 rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-brand-navy flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                          className="h-[40px] sm:h-8 w-[40px] sm:w-8 rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-brand-navy flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
                           title={
                             getRecordTransactionSection(selectedLead) === "Inchiriere"
                               ? "Copiază link public de prezentare (fără date locator)"
@@ -375,11 +375,11 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                 }
                 trailingSlot={
                   isEditingDetails ? (
-                    <div className="flex items-stretch h-full shrink-0 border-l border-gray-200">
+                    <div className="flex items-center sm:items-stretch gap-1.5 sm:gap-0 px-2 sm:px-0 h-full shrink-0 border-l border-gray-200">
                       <button
                         type="button"
                         onClick={handleCancelEdit}
-                        className="h-full px-4 flex items-center gap-2 bg-white hover:bg-gray-50 text-gray-600 hover:text-gray-900 text-[13px] sm:text-xs font-semibold border-r border-gray-200 transition-colors cursor-pointer"
+                        className="h-[40px] sm:h-full px-3 sm:px-4 rounded-md sm:rounded-none border border-gray-200 sm:border-0 sm:border-r sm:border-gray-200 flex items-center gap-2 bg-white hover:bg-gray-50 text-gray-600 hover:text-gray-900 text-[13px] sm:text-xs font-semibold transition-colors cursor-pointer"
                       >
                         <X size={14} className="text-gray-400" />
                         <span>Cancel</span>
@@ -387,7 +387,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                       <button
                         type="button"
                         onClick={() => void editFormSaveRef.current?.()}
-                        className="h-full px-4 bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                        className="h-[40px] sm:h-full px-3 sm:px-4 rounded-md sm:rounded-none bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
                         title="Salvează modificările și revino la prezentare"
                       >
                         <Check size={14} className="text-brand-gold" />
@@ -411,7 +411,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                 </Suspense>
               ) : isLeadOrCerere ? (
                 <>
-                  <MolPageSubmenuBar surface="transparent" className="select-none">
+                  <MolPageSubmenuBar variant="detail" surface="transparent" className="select-none">
                     <MolStatusRadioGroup
                       ariaLabel={isCerere ? "Status cerere" : "Status lead"}
                       value={
@@ -456,7 +456,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                             ? "Adaugă activitate pentru această cerere"
                             : "Adaugă activitate pentru acest lead"
                         }
-                        className="h-[40px] sm:h-7 w-[40px] sm:w-auto px-0 sm:px-3 inline-flex items-center justify-center sm:gap-2 text-[13px] sm:text-xs font-medium bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs group"
+                        className="h-[32px] sm:h-7 w-[32px] sm:w-auto px-0 sm:px-3 inline-flex items-center justify-center sm:gap-2 text-[13px] sm:text-xs font-medium bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs group"
                         title={
                           isCerere
                             ? "Adaugă activitate pentru această cerere"

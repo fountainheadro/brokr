@@ -555,7 +555,7 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
               />
 
               <div
-                className="inline-flex items-center h-[40px] sm:h-7 p-0.5 rounded-md border border-gray-200 bg-gray-50 shrink-0"
+                className="inline-flex items-center h-[32px] sm:h-7 p-0.5 rounded-md border border-gray-200 bg-gray-50 shrink-0"
                 role="group"
                 aria-label="Mod de afișare Matching"
               >

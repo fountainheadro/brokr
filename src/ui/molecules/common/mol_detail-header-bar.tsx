@@ -45,7 +45,7 @@ export const MolDetailHeaderBar: React.FC<MolDetailHeaderBarProps> = ({
 
   return (
     <div
-      className={`${sticky ? "sticky top-0 " : ""}bg-white border-b border-gray-200 h-[64px] min-h-[64px] max-h-[64px] sm:h-[42px] sm:min-h-[42px] sm:max-h-[42px] box-border flex items-center justify-between p-0 ${zClass} shrink-0 select-none ${className}`.trim()}
+      className={`${sticky ? "sticky top-0 " : ""}bg-white border-b border-gray-200 h-[56px] min-h-[56px] max-h-[56px] sm:h-[42px] sm:min-h-[42px] sm:max-h-[42px] box-border flex items-center justify-between p-0 ${zClass} shrink-0 select-none ${className}`.trim()}
     >
       <AtmBackIconButton onClick={onBack} title={backTitle} />
 

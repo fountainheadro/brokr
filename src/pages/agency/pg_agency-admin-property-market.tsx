@@ -884,7 +884,7 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
               type="button"
               onClick={() => void persistConfig(config, true)}
               disabled={isSavingConfig || isLoadingConfig}
-              className="h-[44px] sm:h-8 px-3 inline-flex items-center gap-1.5 text-[13px] sm:text-xs font-medium text-gray-700 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-50 rounded-md transition-colors cursor-pointer disabled:opacity-60"
+              className="h-[40px] sm:h-8 px-3 inline-flex items-center gap-1.5 text-[13px] sm:text-xs font-medium text-gray-700 hover:text-brand-navy bg-white border border-gray-200 hover:bg-gray-50 rounded-md transition-colors cursor-pointer disabled:opacity-60"
             >
               {isSavingConfig ? (
                 <Loader2 size={13} className="animate-spin text-brand-gold" />
@@ -897,7 +897,7 @@ export const PgAgencyAdminPropertyMarket: React.FC = () => {
               type="button"
               onClick={() => void runAutoMatch(true)}
               disabled={isRunningAutoMatch || isLoadingConfig}
-              className="h-[44px] sm:h-8 px-3 inline-flex items-center gap-1.5 text-[13px] sm:text-xs font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md transition-colors cursor-pointer shadow-xs disabled:opacity-60"
+              className="h-[40px] sm:h-8 px-3 inline-flex items-center gap-1.5 text-[13px] sm:text-xs font-semibold text-white bg-brand-navy hover:bg-brand-navy-hover rounded-md transition-colors cursor-pointer shadow-xs disabled:opacity-60"
             >
               {isRunningAutoMatch ? (
                 <Loader2 size={13} className="animate-spin text-brand-gold" />

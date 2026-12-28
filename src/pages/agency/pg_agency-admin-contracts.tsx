@@ -802,7 +802,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleGoToStep(item.step)}
-                  className={`h-[40px] sm:h-7 px-3 flex items-center gap-2 text-[13px] sm:text-xs rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`h-[32px] sm:h-7 px-3 flex items-center gap-2 text-[13px] sm:text-xs rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isActive
                       ? "bg-brand-navy text-white font-semibold shadow-xs"
                       : "text-gray-600 hover:text-brand-navy hover:bg-gray-100 font-medium"
@@ -840,7 +840,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
             <button
               type="button"
               onClick={resetForm}
-              className="h-[40px] sm:h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-[11px] font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="h-[32px] sm:h-7 px-2.5 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-[11px] font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus size={12} />
               <span>Șablon nou</span>
@@ -852,7 +852,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
               onClick={() =>
                 savedTableRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
               }
-              className="h-[40px] sm:h-7 px-2.5 rounded-md text-[13px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy hover:bg-gray-100 transition-colors whitespace-nowrap shrink-0 tabular-nums cursor-pointer"
+              className="h-[32px] sm:h-7 px-2.5 rounded-md text-[13px] sm:text-[11px] font-medium text-gray-600 hover:text-brand-navy hover:bg-gray-100 transition-colors whitespace-nowrap shrink-0 tabular-nums cursor-pointer"
             >
               Șabloane salvate ({templates.length})
             </button>

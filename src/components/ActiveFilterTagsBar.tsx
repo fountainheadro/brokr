@@ -102,7 +102,7 @@ export function ActiveFilterTagsBar<T extends BaseFilterTag = ActiveFilterTag>({
   return (
     <div
       ref={containerRef}
-      className="relative flex-1 min-w-0 flex items-center justify-end gap-1.5 overflow-hidden h-[40px] sm:h-7"
+      className="relative flex-1 min-w-0 flex items-center justify-end gap-1.5 overflow-hidden h-[32px] sm:h-7"
     >
       {/* Off-flow measurement strip to obtain exact pill widths without flicker */}
       <div
@@ -113,7 +113,7 @@ export function ActiveFilterTagsBar<T extends BaseFilterTag = ActiveFilterTag>({
           {tags.map((tag) => (
             <span
               key={`measure-${tag.id}`}
-              className="inline-flex items-center gap-1.5 h-[40px] sm:h-7 px-2.5 rounded-md border text-[13px] sm:text-xs font-medium whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 h-[32px] sm:h-7 px-2.5 rounded-md border text-[13px] sm:text-xs font-medium whitespace-nowrap"
             >
               <span className="max-w-[160px] truncate">{tag.label}</span>
               <span className="w-4 h-4 inline-flex items-center justify-center shrink-0">
@@ -124,7 +124,7 @@ export function ActiveFilterTagsBar<T extends BaseFilterTag = ActiveFilterTag>({
         </div>
         <span
           ref={overflowMeasureRef}
-          className="inline-flex items-center justify-center h-[40px] sm:h-7 px-2.5 rounded-md border text-[13px] sm:text-xs font-semibold tabular-nums whitespace-nowrap"
+          className="inline-flex items-center justify-center h-[32px] sm:h-7 px-2.5 rounded-md border text-[13px] sm:text-xs font-semibold tabular-nums whitespace-nowrap"
         >
           +{tags.length}
         </span>
@@ -134,7 +134,7 @@ export function ActiveFilterTagsBar<T extends BaseFilterTag = ActiveFilterTag>({
       {visibleTags.map((tag) => (
         <span
           key={tag.id}
-          className="inline-flex items-center gap-1.5 h-[40px] sm:h-7 px-2.5 rounded-md bg-brand-navy/8 border border-brand-navy/20 text-brand-navy text-[13px] sm:text-xs font-medium whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 h-[32px] sm:h-7 px-2.5 rounded-md bg-brand-navy/8 border border-brand-navy/20 text-brand-navy text-[13px] sm:text-xs font-medium whitespace-nowrap shrink-0"
           title={tag.label}
         >
           <span className="max-w-[160px] truncate">{tag.label}</span>
@@ -157,7 +157,7 @@ export function ActiveFilterTagsBar<T extends BaseFilterTag = ActiveFilterTag>({
           onClick={onOpenDrawer}
           title={`Încă ${hiddenTags.length} ${hiddenTags.length === 1 ? "filtru activ" : "filtre active"}: ${hiddenTags.map((t) => t.label).join(", ")}`}
           aria-label={`Afișează încă ${hiddenTags.length} filtre active`}
-          className="inline-flex items-center justify-center h-[40px] sm:h-7 px-2.5 rounded-md bg-gray-100 hover:bg-gray-200 border border-gray-200 text-brand-navy text-[13px] sm:text-xs font-semibold tabular-nums leading-none transition-colors cursor-pointer shrink-0"
+          className="inline-flex items-center justify-center h-[32px] sm:h-7 px-2.5 rounded-md bg-gray-100 hover:bg-gray-200 border border-gray-200 text-brand-navy text-[13px] sm:text-xs font-semibold tabular-nums leading-none transition-colors cursor-pointer shrink-0"
         >
           +{hiddenTags.length}
         </button>

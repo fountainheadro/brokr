@@ -212,7 +212,7 @@ export const OrgPropertyEditForm: React.FC<OrgPropertyEditFormProps> = React.mem
         onScroll={handleDetailsScroll}
       >
         {/* Sticky Jump-links bar in Edit Mode */}
-        <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-md border-b border-gray-200 px-4 sm:px-6 h-[56px] min-h-[56px] max-h-[56px] sm:h-12 sm:min-h-12 sm:max-h-12 box-border shrink-0 flex items-center justify-between gap-3 shadow-xs">
+        <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-md border-b border-gray-200 px-4 sm:px-6 h-[48px] min-h-[48px] max-h-[48px] sm:h-12 sm:min-h-12 sm:max-h-12 box-border shrink-0 flex items-center justify-between gap-3 shadow-xs">
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
             {EDIT_JUMP_SECTIONS.map((sect) => (
               <button
@@ -222,7 +222,7 @@ export const OrgPropertyEditForm: React.FC<OrgPropertyEditFormProps> = React.mem
                   const el = document.getElementById(sect.id);
                   el?.scrollIntoView({ behavior: "smooth", block: "start" });
                 }}
-                className={`h-[40px] sm:h-7 px-3 flex items-center rounded-md text-[13px] sm:text-[11px] font-semibold transition-colors shrink-0 uppercase tracking-wider cursor-pointer ${
+                className={`h-[32px] sm:h-7 px-3 flex items-center rounded-md text-[13px] sm:text-[11px] font-semibold transition-colors shrink-0 uppercase tracking-wider cursor-pointer ${
                   activeSection === sect.id
                     ? "bg-brand-navy/10 text-brand-navy"
                     : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
@@ -237,14 +237,14 @@ export const OrgPropertyEditForm: React.FC<OrgPropertyEditFormProps> = React.mem
             <button
               type="button"
               onClick={onCancel}
-              className="h-[40px] sm:h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-xs font-semibold transition-colors cursor-pointer"
+              className="h-[32px] sm:h-7 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-xs font-semibold transition-colors cursor-pointer"
             >
               Anulează
             </button>
             <button
               type="button"
               onClick={() => void handleSaveAndClose()}
-              className="h-[40px] sm:h-7 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+              className="h-[32px] sm:h-7 px-4 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
             >
               <Check size={13} className="text-brand-gold" />
               <span>Salvează</span>

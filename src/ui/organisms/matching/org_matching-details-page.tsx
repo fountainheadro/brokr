@@ -155,8 +155,9 @@ export const OrgMatchingDetailsPage: React.FC<OrgMatchingDetailsPageProps> = Rea
         />
 
         {/* Cerere-scoped Status Tabs */}
-        <MolPageSubmenuBar surface="transparent">
+        <MolPageSubmenuBar variant="detail" surface="transparent">
           <MolSubmenuTabs<MatchingStatusTab>
+            size="detail"
             activeId={activeTab}
             onSelect={onSelectTab}
             tabs={tabs}

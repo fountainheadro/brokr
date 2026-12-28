@@ -409,7 +409,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Caută șablon..."
-                className="h-[44px] sm:h-8 w-52 pl-8 pr-3 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs text-gray-800 focus:outline-none focus:border-brand-gold"
+                className="h-[40px] sm:h-8 w-52 pl-8 pr-3 rounded-md border border-gray-200 bg-white text-[13px] sm:text-xs text-gray-800 focus:outline-none focus:border-brand-gold"
               />
             </div>
             <AtmViewModeSelect value={viewMode} onChange={setViewMode} size="md" />
