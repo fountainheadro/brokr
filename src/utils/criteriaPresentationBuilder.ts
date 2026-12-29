@@ -1,4 +1,5 @@
 import type { PropertyCriteriaFormState } from "../core/crm/cfg_property-criteria";
+import { formatHeightRegimeDisplay } from "../core/geo/utl_height-regime";
 
 export interface CriteriaPresentationInput {
   state: PropertyCriteriaFormState;
@@ -97,8 +98,8 @@ export function buildPresentationSectionsFromCriteria(input: CriteriaPresentatio
       "Număr băi": bathsStr || "",
       "Etaj": floorStr || "",
       "Etaj apartament": floorStr || "",
-      "Etaje bloc": state.totalFloors.trim() || "",
-      "Etaje total bloc": state.totalFloors.trim() || "",
+      "Etaje bloc": formatHeightRegimeDisplay(state.totalFloors) || "",
+      "Etaje total bloc": formatHeightRegimeDisplay(state.totalFloors) || "",
       "Mobilare": state.mobilare || "",
       "Utilare": state.utilare || "",
       "Tip parcare": state.tipParcare || "",

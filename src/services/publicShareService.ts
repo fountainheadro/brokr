@@ -28,6 +28,7 @@ import {
   sanitizePublicMapEditorOverlayData,
 } from "../core/geo/typ_h3-grid";
 import type { Lead } from "./leadsService";
+import { importWithRetry } from "../utils/lazyWithRetry";
 
 export const PUBLIC_SHARES_COLLECTION = "public_shares";
 
@@ -677,7 +678,10 @@ export async function publishPublicShareSnapshot(
     typeof publishableLoc.lng === "number"
   ) {
     try {
-      const { buildPublicH3PrivacyCluster } = await import("../core/geo/utl_h3-engine");
+      const { buildPublicH3PrivacyCluster } = await importWithRetry(
+        () => import("../core/geo/utl_h3-engine"),
+        { reloadOnStale: false }
+      );
       const cluster = buildPublicH3PrivacyCluster(
         publishableLoc.lat,
         publishableLoc.lng,

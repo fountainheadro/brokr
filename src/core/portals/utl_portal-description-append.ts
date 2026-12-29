@@ -1,3 +1,5 @@
+import { formatHeightRegimeDisplay } from "../geo/utl_height-regime";
+
 export interface PortalDescriptionAppendConfig {
   apartament: boolean;
   bloc: boolean;
@@ -267,7 +269,7 @@ export function buildPortalDescriptionAppendedBlocks(
       ["Camere", camere],
       ["Băi", bai],
       ["Etaj", etaj],
-      ["Etaje bloc", etajeBloc],
+      ["Etaje bloc", formatHeightRegimeDisplay(etajeBloc) || etajeBloc],
       ["Mobilare", mobilare],
       ["Utilare", utilare],
       ["Tip parcare", tipParcare],

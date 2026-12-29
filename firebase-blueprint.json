@@ -1180,6 +1180,40 @@
       },
       "required": ["citySlug", "shardIndex", "resolution", "pois", "updatedBy", "updatedAt"]
     },
+    "GeoH3SeismicRisk": {
+      "title": "Unified H3 Resolution-10 City Seismic Risk Catalog",
+      "description": "Super Admin managed catalog of buildings with seismic risk classifications imported from URL, PDF/file, or pasted text with incremental diffing and optional overflow shards",
+      "type": "object",
+      "properties": {
+        "citySlug": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "cityName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "resolution": { "type": "number" },
+        "items": { "type": "array" },
+        "shardCount": { "type": "number" },
+        "totalCount": { "type": "number" },
+        "totalBytes": { "type": "number" },
+        "lastSourceUrl": { "type": "string", "maxLength": 1024 },
+        "lastImportMethod": { "type": "string", "enum": ["url", "file", "text"] },
+        "lastImportSummary": { "type": "string", "maxLength": 500 },
+        "updatedBy": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["citySlug", "cityName", "resolution", "items", "updatedBy", "updatedAt"]
+    },
+    "GeoH3SeismicRiskShard": {
+      "title": "Unified H3 Resolution-10 City Seismic Risk Overflow Shard",
+      "description": "Overflow shard chunk for large city seismic risk catalogs staying safely under Firestore's 1 MiB document limit",
+      "type": "object",
+      "properties": {
+        "citySlug": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "shardIndex": { "type": "number" },
+        "resolution": { "type": "number" },
+        "items": { "type": "array" },
+        "updatedBy": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["citySlug", "shardIndex", "resolution", "items", "updatedBy", "updatedAt"]
+    },
     "WhatsAppConfig": {
       "title": "Agency WhatsApp Business Cloud API Configuration",
       "description": "Tenant-scoped WhatsApp Business metadata, templates, and routing preferences (zero private API secrets stored in Firestore)",
@@ -1488,6 +1522,14 @@
     "geo_h3_city_pois/{citySlug}/shards/{shardId}": {
       "schema": { "$ref": "GeoH3CityPoiShard" },
       "description": "Overflow shard chunks for large city POI & Transport catalogs (keyed by numeric shard index 0..34)"
+    },
+    "geo_h3_seismic_risk/{citySlug}": {
+      "schema": { "$ref": "GeoH3SeismicRisk" },
+      "description": "Super Admin managed seismic risk building catalog per city (readable by verified users, writable strictly by Platform Super Admins)"
+    },
+    "geo_h3_seismic_risk/{citySlug}/shards/{shardId}": {
+      "schema": { "$ref": "GeoH3SeismicRiskShard" },
+      "description": "Overflow shard chunks for large city seismic risk building catalogs (keyed by numeric shard index 0..29)"
     },
     "tenants/{tenantId}/whatsapp_config/{configId}": {
       "schema": { "$ref": "WhatsAppConfig" },

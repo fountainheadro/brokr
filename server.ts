@@ -443,7 +443,11 @@ async function startServer() {
     ) {
       return contractUploadJsonParser(req, res, next);
     }
-    if (req.path === "/api/crawl" || req.path === "/api/parse-listing-html") {
+    if (
+      req.path === "/api/crawl" ||
+      req.path === "/api/parse-listing-html" ||
+      req.path === "/api/platform/geo-grid/seismic-risk/parse"
+    ) {
       return crawlHtmlJsonParser(req, res, next);
     }
     return standardJsonParser(req, res, next);
@@ -741,6 +745,7 @@ async function startServer() {
   }
 
   // Always serve static compiled hashed assets with 1-year immutable Cache-Control
+  // and return an uncached 404 (never index.html) if an old post-deploy hash is requested
   if (distPath) {
     app.use(
       "/assets",
@@ -750,6 +755,12 @@ async function startServer() {
         etag: true,
       })
     );
+    if (isProduction) {
+      app.use("/assets", (_req, res) => {
+        res.setHeader("Cache-Control", "no-store");
+        res.status(404).type("text/plain").send("Asset not found");
+      });
+    }
   }
 
   // In development, Vite handles on-the-fly compilation, module transformation, and SPA routing
@@ -769,13 +780,13 @@ async function startServer() {
         maxAge: "1h",
         setHeaders: (res, filePath) => {
           if (filePath.endsWith(".html")) {
-            res.setHeader("Cache-Control", "no-cache, must-revalidate");
+            res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
           }
         },
       })
     );
     app.get("*", (_req, res) => {
-      res.setHeader("Cache-Control", "no-cache, must-revalidate");
+      res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
       res.sendFile(path.join(distPath, "index.html"));
     });
   }

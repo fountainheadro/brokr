@@ -31,6 +31,7 @@ import type {
   H3PinResolutionResult,
 } from "../core/geo/typ_h3-grid";
 import { clampApproximateRadius } from "../utils/locationPrivacyUtils";
+import { importWithRetry } from "../utils/lazyWithRetry";
 import {
   isTodayOrFutureIsoDate,
   parseAvailabilityIsoDate,
@@ -589,7 +590,10 @@ export function useCriteriaDetailState({
 
         let overlayOptions: BuildPublicMapOverlayOptions | undefined;
         try {
-          const { loadCityH3Bundle } = await import("../core/geo/svc_geo-grid-store");
+          const { loadCityH3Bundle } = await importWithRetry(
+            () => import("../core/geo/svc_geo-grid-store"),
+            { reloadOnStale: false }
+          );
           const { bundle } = await loadCityH3Bundle(
             h3.cityName || nextState.propertyCity || "București"
           );
@@ -1135,8 +1139,12 @@ export function useCriteriaDetailState({
             if (isExactSave || hadImportedMapEditor) {
               try {
                 const [{ loadCityH3Bundle }, { resolveH3PinContext }] = await Promise.all([
-                  import("../core/geo/svc_geo-grid-store"),
-                  import("../core/geo/utl_h3-engine"),
+                  importWithRetry(() => import("../core/geo/svc_geo-grid-store"), {
+                    reloadOnStale: false,
+                  }),
+                  importWithRetry(() => import("../core/geo/utl_h3-engine"), {
+                    reloadOnStale: false,
+                  }),
                 ]);
                 const { bundle, existsInDb } = await loadCityH3Bundle(
                   effectiveDraft.propertyCity || "București"

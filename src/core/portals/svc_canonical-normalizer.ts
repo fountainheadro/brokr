@@ -9,6 +9,7 @@ import type {
   CanonicalTransactionType,
 } from "./typ_portal-provider";
 import { composePortalDescription } from "./utl_portal-description-append";
+import { getHeightRegimeStories } from "../geo/utl_height-regime";
 
 function normalizeDiacritics(input: string): string {
   return String(input || "")
@@ -104,6 +105,12 @@ function parseFloorNumber(rawFloor: unknown): number | null {
 function parseTotalFloors(rawTotal: unknown, rawFloor?: unknown): number | null {
   const direct = parseIntegerInRange(rawTotal, 1, 100);
   if (direct !== null) return direct;
+  if (rawTotal !== null && rawTotal !== undefined && String(rawTotal).trim()) {
+    const regimeStories = getHeightRegimeStories(String(rawTotal));
+    if (regimeStories !== null && regimeStories >= 1 && regimeStories <= 100) {
+      return regimeStories;
+    }
+  }
   const floorStr = String(rawFloor || "");
   const slashMatch = floorStr.match(/\/\s*(\d+)/);
   if (slashMatch) {

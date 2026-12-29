@@ -11,7 +11,10 @@ import {
   autofillPropertyFromMapEditor,
   extractPropertyAddressParts,
   hasStreetAndNumberAddress,
+  lookupPropertySeismicMatch,
 } from "../../../utils/mapEditorPropertyAutofill";
+import type { GeoSeismicBuildingItem } from "../../../core/geo/typ_h3-grid";
+import { formatHeightRegimeDisplay } from "../../../core/geo/utl_height-regime";
 
 export interface OrgMapEditorAiBannerProps {
   lead: Lead;
@@ -65,6 +68,7 @@ export const OrgMapEditorAiBanner: React.FC<OrgMapEditorAiBannerProps> = React.m
     );
     const [isDismissed, setIsDismissed] = useState<boolean>(() => readDismissed(lead?.id));
     const [isFilling, setIsFilling] = useState<boolean>(false);
+    const [matchedBuilding, setMatchedBuilding] = useState<GeoSeismicBuildingItem | null>(null);
 
     useEffect(() => {
       setIsDismissed(readDismissed(lead?.id));
@@ -98,12 +102,74 @@ export const OrgMapEditorAiBanner: React.FC<OrgMapEditorAiBannerProps> = React.m
       [lead, syncedCriteria]
     );
 
+    const addressParts = useMemo(
+      () => extractPropertyAddressParts(lead, syncedCriteria),
+      [lead, syncedCriteria]
+    );
+
     const addressLabel = useMemo(() => {
-      const parts = extractPropertyAddressParts(lead, syncedCriteria);
-      return [parts.strada, parts.numar ? `nr. ${parts.numar}` : "", parts.city]
+      return [
+        addressParts.strada,
+        addressParts.numar ? `nr. ${addressParts.numar}` : "",
+        addressParts.bloc ? `bl. ${addressParts.bloc}` : "",
+        addressParts.city,
+      ]
         .filter(Boolean)
         .join(", ");
-    }, [lead, syncedCriteria]);
+    }, [addressParts]);
+
+    useEffect(() => {
+      if (!hasAiAssistantModule || !isCaracteristiciAiEnabled || !hasValidAddress || isDismissed) {
+        setMatchedBuilding(null);
+        return;
+      }
+      let active = true;
+      lookupPropertySeismicMatch(lead, syncedCriteria)
+        .then((hit) => {
+          if (active) setMatchedBuilding(hit);
+        })
+        .catch(() => {
+          if (active) setMatchedBuilding(null);
+        });
+      return () => {
+        active = false;
+      };
+    }, [
+      hasAiAssistantModule,
+      isCaracteristiciAiEnabled,
+      hasValidAddress,
+      isDismissed,
+      lead,
+      syncedCriteria,
+      addressParts.strada,
+      addressParts.numar,
+      addressParts.bloc,
+      addressParts.sector,
+      addressParts.city,
+    ]);
+
+    const buildingPreviewSummary = useMemo(() => {
+      if (!matchedBuilding) return "";
+      const items: string[] = [];
+      if (matchedBuilding.heightRegime) {
+        items.push(
+          `Regim înălțime: ${formatHeightRegimeDisplay(matchedBuilding.heightRegime) || matchedBuilding.heightRegime}`
+        );
+      }
+      if (matchedBuilding.yearBuilt) {
+        items.push(`An construcție: ${matchedBuilding.yearBuilt}`);
+      }
+      if (matchedBuilding.category && matchedBuilding.category !== "Necategorizat") {
+        items.push(`Clasă risc seismic: ${matchedBuilding.category}`);
+      }
+      if (matchedBuilding.bloc) {
+        items.push(`Bloc: ${matchedBuilding.bloc}`);
+      }
+      if (matchedBuilding.apartments) {
+        items.push(`${matchedBuilding.apartments} ap.`);
+      }
+      return items.join(" · ");
+    }, [matchedBuilding]);
 
     if (!hasAiAssistantModule || !isCaracteristiciAiEnabled || !hasValidAddress || isDismissed) {
       return null;
@@ -206,6 +272,14 @@ export const OrgMapEditorAiBanner: React.FC<OrgMapEditorAiBannerProps> = React.m
                 <strong className="text-brand-navy">Profil urban &amp; Priveliște:</strong> Apă /
                 Lac, Parc și caracteristici ale zonei
               </li>
+              {buildingPreviewSummary && (
+                <li className="sm:col-span-2 rounded-lg bg-[#BE9662]/10 border border-[#BE9662]/30 px-2.5 py-1.5 text-gray-800">
+                  <strong className="text-brand-navy">
+                    Date clădire detectate (Regim înălțime &amp; Risc seismic):
+                  </strong>{" "}
+                  <span>{buildingPreviewSummary}</span>
+                </li>
+              )}
             </ul>
 
             <div className="pt-1 flex flex-wrap items-center gap-2.5">

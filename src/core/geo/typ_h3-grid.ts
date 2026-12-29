@@ -13,11 +13,21 @@ export const MAX_POIS_PER_CITY = 30000;
 export const POI_SHARD_MAX_ITEMS = 1000;
 export const POI_SHARD_MAX_BYTES = 520_000;
 export const MAX_POI_SHARDS_PER_CITY = 35;
+export const MAX_SEISMIC_ITEMS_PER_CITY = 20000;
+export const SEISMIC_SHARD_MAX_ITEMS = 800;
+export const SEISMIC_SHARD_MAX_BYTES = 520_000;
+export const MAX_SEISMIC_SHARDS_PER_CITY = 30;
 export const MAX_CELL_ZONE_ENTRIES = 25000;
 export const MAX_CELL_FEATURE_ENTRIES = 25000;
 
 /** Top-level horizontal tab groups inside a city Map Studio view */
-export type GeoParentGroup = "all" | "administrativ" | "transport" | "poi";
+export type GeoParentGroup =
+  | "all"
+  | "administrativ"
+  | "transport"
+  | "poi"
+  | "risc_seismic"
+  | "regim_inaltime";
 
 /** The 4 sub-layers inside the "Administrativ" parent group */
 export type GeoAdminLayerType = "oras" | "sector" | "cartier" | "zona";
@@ -205,6 +215,121 @@ export const TRANSPORT_CATEGORY_META: ReadonlyArray<{
   { id: "aeroport", label: "Aeroport", color: "#0369a1", defaultRings: 12, maxResults: 2 },
 ];
 
+/** Risc seismic — official Romanian seismic risk classes & urgency categories */
+export type GeoSeismicRiskCategory =
+  | "RsI"
+  | "RsII"
+  | "RsIII"
+  | "RsIV"
+  | "U1"
+  | "U2"
+  | "U3"
+  | "Consolidat"
+  | "Necategorizat";
+
+export type GeoSeismicImportSourceType = "url" | "file" | "text" | "manual";
+
+export const SEISMIC_RISK_CATEGORY_META: ReadonlyArray<{
+  id: GeoSeismicRiskCategory;
+  label: string;
+  shortLabel: string;
+  color: string;
+  badgeBgClass: string;
+  badgeTextClass: string;
+  badgeBorderClass: string;
+}> = [
+  {
+    id: "RsI",
+    label: "Clasa I (RsI)",
+    shortLabel: "RsI",
+    color: "#dc2626",
+    badgeBgClass: "bg-red-50",
+    badgeTextClass: "text-red-800",
+    badgeBorderClass: "border-red-200",
+  },
+  {
+    id: "RsII",
+    label: "Clasa II (RsII)",
+    shortLabel: "RsII",
+    color: "#ea580c",
+    badgeBgClass: "bg-orange-50",
+    badgeTextClass: "text-orange-800",
+    badgeBorderClass: "border-orange-200",
+  },
+  {
+    id: "RsIII",
+    label: "Clasa III (RsIII)",
+    shortLabel: "RsIII",
+    color: "#d97706",
+    badgeBgClass: "bg-amber-50",
+    badgeTextClass: "text-amber-800",
+    badgeBorderClass: "border-amber-200",
+  },
+  {
+    id: "RsIV",
+    label: "Clasa IV (RsIV)",
+    shortLabel: "RsIV",
+    color: "#2563eb",
+    badgeBgClass: "bg-blue-50",
+    badgeTextClass: "text-blue-800",
+    badgeBorderClass: "border-blue-200",
+  },
+  {
+    id: "U1",
+    label: "Urgență U1",
+    shortLabel: "U1",
+    color: "#991b1b",
+    badgeBgClass: "bg-rose-50",
+    badgeTextClass: "text-rose-900",
+    badgeBorderClass: "border-rose-300",
+  },
+  {
+    id: "U2",
+    label: "Urgență U2",
+    shortLabel: "U2",
+    color: "#b91c1c",
+    badgeBgClass: "bg-rose-50",
+    badgeTextClass: "text-rose-800",
+    badgeBorderClass: "border-rose-200",
+  },
+  {
+    id: "U3",
+    label: "Urgență U3",
+    shortLabel: "U3",
+    color: "#c2410c",
+    badgeBgClass: "bg-orange-50",
+    badgeTextClass: "text-orange-900",
+    badgeBorderClass: "border-orange-300",
+  },
+  {
+    id: "Consolidat",
+    label: "Consolidat",
+    shortLabel: "Consolidat",
+    color: "#16a34a",
+    badgeBgClass: "bg-emerald-50",
+    badgeTextClass: "text-emerald-800",
+    badgeBorderClass: "border-emerald-200",
+  },
+  {
+    id: "Necategorizat",
+    label: "Necategorizat",
+    shortLabel: "Altele",
+    color: "#64748b",
+    badgeBgClass: "bg-slate-100",
+    badgeTextClass: "text-slate-700",
+    badgeBorderClass: "border-slate-200",
+  },
+];
+
+export const SEISMIC_RISK_COLOR_MAP: Record<GeoSeismicRiskCategory, string> =
+  SEISMIC_RISK_CATEGORY_META.reduce(
+    (acc, item) => {
+      acc[item.id] = item.color;
+      return acc;
+    },
+    {} as Record<GeoSeismicRiskCategory, string>
+  );
+
 export const DEFAULT_ZONE_COLORS: ReadonlyArray<string> = [
   "#2563eb",
   "#059669",
@@ -302,10 +427,65 @@ export interface CityH3PoiShardDoc {
   updatedAt: string;
 }
 
+export interface GeoSeismicBuildingItem {
+  id: string;
+  /** Normalized canonical address key for deterministic diffing across imports */
+  addressKey: string;
+  /** Full display address (e.g. "Str. Blănari Nr. 14") */
+  address: string;
+  street?: string;
+  number?: string;
+  bloc?: string;
+  corp?: string;
+  sector?: string;
+  category: GeoSeismicRiskCategory;
+  previousCategories?: string;
+  yearBuilt?: string;
+  heightRegime?: string;
+  apartments?: string;
+  expertiseYear?: string;
+  technicalExpertName?: string;
+  notes?: string;
+  lat?: number;
+  lng?: number;
+  h3Index?: string;
+  sourceType: GeoSeismicImportSourceType;
+  sourceLabel?: string;
+  /** Protected from automatic updates on future re-imports */
+  manualLocked?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CityH3SeismicRiskDoc {
+  citySlug: string;
+  cityName: string;
+  resolution: typeof H3_BASE_RESOLUTION;
+  items: GeoSeismicBuildingItem[];
+  shardCount?: number;
+  totalCount?: number;
+  totalBytes?: number;
+  lastSourceUrl?: string;
+  lastImportMethod?: "url" | "file" | "text";
+  lastImportSummary?: string;
+  updatedBy: string;
+  updatedAt: string;
+}
+
+export interface CityH3SeismicRiskShardDoc {
+  citySlug: string;
+  shardIndex: number;
+  resolution: typeof H3_BASE_RESOLUTION;
+  items: GeoSeismicBuildingItem[];
+  updatedBy: string;
+  updatedAt: string;
+}
+
 export interface CityH3Bundle {
   grid: CityH3GridDoc;
   adminLayers: Record<GeoExtraAdminLayerType, CityH3AdminLayerDoc>;
   pois: CityH3PoisDoc;
+  seismicRisk: CityH3SeismicRiskDoc;
 }
 
 /** Summary card DTO rendered on the first screen of Super Admin > Hartă Zone & H3 */
@@ -319,6 +499,10 @@ export interface ConfiguredH3CitySummary {
   transportCount: number;
   /** Total items in Puncte de interes (9 categories including Lăcașuri de cult) */
   poiCount: number;
+  /** Total buildings in Risc seismic layer */
+  seismicRiskCount?: number;
+  /** Total buildings with parsed height regime (Regim înălțime layer) */
+  heightRegimeCount?: number;
   /** Legacy compatibility counts */
   zoneCount: number;
   cellCount: number;
@@ -614,6 +798,14 @@ export function createEmptyCityH3Bundle(cityName: string, updatedBy = ""): CityH
       cityName: cityName || "București",
       resolution: H3_BASE_RESOLUTION,
       pois: [],
+      updatedBy,
+      updatedAt: now,
+    },
+    seismicRisk: {
+      citySlug,
+      cityName: cityName || "București",
+      resolution: H3_BASE_RESOLUTION,
+      items: [],
       updatedBy,
       updatedAt: now,
     },

@@ -1,6 +1,7 @@
 import type { Lead } from "../services/leadsService";
 import { getCleanDisplayImageUrl } from "./imageUtils";
 import { getImageIdentityKey } from "./publicContentUtils";
+import { formatHeightRegimeDisplay } from "../core/geo/utl_height-regime";
 
 export interface PropertyAddressDetails {
   oras: string;
@@ -361,8 +362,10 @@ export function derivePropertyCharacteristics(
     (Array.isArray(cfGeneral?.selectedFloors) && cfGeneral.selectedFloors.length > 0
       ? cfGeneral.selectedFloors.join(", ")
       : "") || (etajVal || "-");
+  const rawEtajeTotalBlocGeneral =
+    (cfGeneral?.totalFloors ? String(cfGeneral.totalFloors) : "") || (totalEtaje || "");
   const etajeTotalBlocGeneral =
-    (cfGeneral?.totalFloors ? String(cfGeneral.totalFloors) : "") || (totalEtaje || "-");
+    formatHeightRegimeDisplay(rawEtajeTotalBlocGeneral) || rawEtajeTotalBlocGeneral || "-";
   const mobilareGeneral =
     cfGeneral?.mobilare ||
     (lead as any)?.mobilare ||

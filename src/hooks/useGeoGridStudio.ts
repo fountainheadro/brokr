@@ -8,6 +8,7 @@ import {
   getAdminLayerData,
   getCityCenterCoords,
   isBucharestCity,
+  SEISMIC_RISK_CATEGORY_META,
   TRANSPORT_CATEGORY_META,
   type CityH3Bundle,
   type ConfiguredH3CitySummary,
@@ -19,10 +20,24 @@ import {
   type GeoPoiCategory,
   type GeoPoiItem,
   type GeoPoiKind,
+  type GeoSeismicBuildingItem,
+  type GeoSeismicImportSourceType,
+  type GeoSeismicRiskCategory,
   type GeoTransportCategory,
   type GeoZoneDefinition,
   type H3TestPinAreaSummary,
 } from "../core/geo/typ_h3-grid";
+import {
+  applySeismicRiskDiff,
+  computeSeismicRiskDiff,
+  type ParsedSeismicBuildingCandidate,
+  type SeismicRiskDiffResult,
+} from "../core/geo/utl_seismic-risk-parser";
+import {
+  getHeightBandForRegime,
+  HEIGHT_BAND_META,
+  type GeoHeightBandId,
+} from "../core/geo/utl_height-regime";
 import {
   buildH3TestPinAreaSummary,
   computeBarrierAwareRingMap,
@@ -46,6 +61,37 @@ export interface GeoStudioLayerVisibility {
   zona: boolean;
   transportPois: boolean;
   poiItems: boolean;
+  seismicRisk: boolean;
+  heightRegime: boolean;
+}
+
+export interface SeismicImportRequest {
+  mode: "url" | "file" | "text";
+  url?: string;
+  fileName?: string;
+  mimeType?: string;
+  fileBase64?: string;
+  text?: string;
+}
+
+export interface PendingSeismicImportState {
+  diff: SeismicRiskDiffResult;
+  sourceType: GeoSeismicImportSourceType;
+  importMethod: "url" | "file" | "text";
+  sourceLabel: string;
+  sourceUrl?: string;
+  detectedFormat: "json" | "table" | "text";
+  sourceKind: string;
+  extractedChars: number;
+  pagesParsed?: number;
+  discoveredPdfUrls?: Array<{ url: string; label: string }>;
+}
+
+export interface SeismicGeocodeProgress {
+  processed: number;
+  total: number;
+  resolved: number;
+  failed: number;
 }
 
 export interface GeoStudioBounds {
@@ -62,6 +108,7 @@ interface GridUndoSnapshot {
   zonaCellZones: Record<string, string>;
   cellFeatures: Record<string, GeoCellFeatureTag[]>;
   pois: GeoPoiItem[];
+  seismicItems: GeoSeismicBuildingItem[];
 }
 
 const MAX_UNDO_STEPS = 20;
@@ -78,11 +125,17 @@ export function useGeoGridStudio() {
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [isCreatingCity, setIsCreatingCity] = useState<boolean>(false);
   const [isImporting, setIsImporting] = useState<boolean>(false);
+  const [isImportingSeismic, setIsImportingSeismic] = useState<boolean>(false);
+  const [isGeocodingSeismic, setIsGeocodingSeismic] = useState<boolean>(false);
+  const [seismicGeocodeProgress, setSeismicGeocodeProgress] =
+    useState<SeismicGeocodeProgress | null>(null);
+  const [pendingSeismicImport, setPendingSeismicImport] =
+    useState<PendingSeismicImportState | null>(null);
   const [isDirty, setIsDirty] = useState<boolean>(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  /** Horizontal parent group tabs above the map: Toate | Administrativ | Transport | Puncte de Interes */
+  /** Horizontal parent group tabs above the map: Toate | Administrativ | Transport | Puncte de Interes | Risc seismic */
   const [activeGroup, setActiveGroup] = useState<GeoParentGroup>("all");
   /** Active sub-layer inside Administrativ: Oraș | Sector | Cartier | Zonă */
   const [activeAdminLayer, setActiveAdminLayer] = useState<GeoAdminLayerType>("cartier");
@@ -91,6 +144,7 @@ export function useGeoGridStudio() {
   const [brushRadius, setBrushRadius] = useState<number>(1);
   const [activeZoneId, setActiveZoneId] = useState<string | null>(null);
   const [activePoiId, setActivePoiId] = useState<string | null>(null);
+  const [activeSeismicId, setActiveSeismicId] = useState<string | null>(null);
 
   const [layers, setLayers] = useState<GeoStudioLayerVisibility>({
     baseGrid: true,
@@ -100,6 +154,8 @@ export function useGeoGridStudio() {
     zona: true,
     transportPois: true,
     poiItems: true,
+    seismicRisk: true,
+    heightRegime: false,
   });
 
   const [visibleTransportCategories, setVisibleTransportCategories] = useState<
@@ -118,6 +174,22 @@ export function useGeoGridStudio() {
     ) as Record<GeoCartierCategory, boolean>
   );
 
+  const [visibleSeismicCategories, setVisibleSeismicCategories] = useState<
+    Record<GeoSeismicRiskCategory, boolean>
+  >(() =>
+    Object.fromEntries(
+      SEISMIC_RISK_CATEGORY_META.map((m) => [m.id, true])
+    ) as Record<GeoSeismicRiskCategory, boolean>
+  );
+
+  const [visibleHeightBands, setVisibleHeightBands] = useState<
+    Record<GeoHeightBandId, boolean>
+  >(() =>
+    Object.fromEntries(
+      HEIGHT_BAND_META.map((m) => [m.id, true])
+    ) as Record<GeoHeightBandId, boolean>
+  );
+
   const [testPin, setTestPin] = useState<{ lat: number; lng: number } | null>(null);
   const [selectedPoiPoint, setSelectedPoiPoint] = useState<{
     lat: number;
@@ -128,6 +200,10 @@ export function useGeoGridStudio() {
   const [undoStack, setUndoStack] = useState<GridUndoSnapshot[]>([]);
   const bundleRef = useRef(bundle);
   bundleRef.current = bundle;
+  const geocodeAbortRef = useRef<AbortController | null>(null);
+  const isGeocodingRef = useRef<boolean>(false);
+  const attemptedGeocodeIdsRef = useRef<Set<string>>(new Set());
+  const userPausedGeocodeRef = useRef<boolean>(false);
 
   const refreshConfiguredCities = useCallback(async () => {
     setIsLoadingCities(true);
@@ -144,7 +220,23 @@ export function useGeoGridStudio() {
     refreshConfiguredCities();
   }, [refreshConfiguredCities]);
 
+  const stopSeismicGeocoding = useCallback((pauseAuto = true) => {
+    if (pauseAuto) {
+      userPausedGeocodeRef.current = true;
+    }
+    if (geocodeAbortRef.current) {
+      geocodeAbortRef.current.abort();
+      geocodeAbortRef.current = null;
+    }
+    isGeocodingRef.current = false;
+    setIsGeocodingSeismic(false);
+  }, []);
+
   const loadCity = useCallback(async (cityName: string, forceRefresh = false) => {
+    stopSeismicGeocoding(false);
+    attemptedGeocodeIdsRef.current = new Set();
+    userPausedGeocodeRef.current = false;
+    setSeismicGeocodeProgress(null);
     setIsLoadingCity(true);
     setErrorMessage(null);
     setStatusMessage(null);
@@ -154,6 +246,8 @@ export function useGeoGridStudio() {
       setActiveAdminLayer("cartier");
       setActiveZoneId(loaded.grid.zones[0]?.id || null);
       setActivePoiId(null);
+      setActiveSeismicId(null);
+      setPendingSeismicImport(null);
       setActiveToolState("pan");
       setUndoStack([]);
       setIsDirty(false);
@@ -164,7 +258,7 @@ export function useGeoGridStudio() {
     } finally {
       setIsLoadingCity(false);
     }
-  }, []);
+  }, [stopSeismicGeocoding]);
 
   const openCity = useCallback(
     (cityName: string) => {
@@ -176,14 +270,30 @@ export function useGeoGridStudio() {
   );
 
   const closeCity = useCallback(() => {
+    stopSeismicGeocoding(false);
+    attemptedGeocodeIdsRef.current = new Set();
+    userPausedGeocodeRef.current = false;
+    setSeismicGeocodeProgress(null);
     setSelectedCity(null);
     setActivePoiId(null);
+    setActiveSeismicId(null);
+    setPendingSeismicImport(null);
     setStatusMessage(null);
     setErrorMessage(null);
     setTestPin(null);
     setSelectedPoiPoint(null);
     refreshConfiguredCities();
-  }, [refreshConfiguredCities]);
+  }, [refreshConfiguredCities, stopSeismicGeocoding]);
+
+  useEffect(() => {
+    return () => {
+      if (geocodeAbortRef.current) {
+        geocodeAbortRef.current.abort();
+        geocodeAbortRef.current = null;
+      }
+      isGeocodingRef.current = false;
+    };
+  }, []);
 
   const createCity = useCallback(
     async (cityName: string): Promise<boolean> => {
@@ -201,6 +311,8 @@ export function useGeoGridStudio() {
         setActiveAdminLayer("cartier");
         setActiveZoneId(null);
         setActivePoiId(null);
+        setActiveSeismicId(null);
+        setPendingSeismicImport(null);
         setActiveToolState("pan");
         setUndoStack([]);
         setIsDirty(false);
@@ -216,9 +328,17 @@ export function useGeoGridStudio() {
     [refreshConfiguredCities]
   );
 
-  /** Guarded tool setter: Transport & Puncte de Interes only allow pan, add-point, or test-pin (no brush/polygon/eraser) */
+  /** Guarded tool setter: Transport & POI allow pan/add-point/test-pin; Risc seismic & Regim înălțime allow pan/test-pin */
   const setActiveTool = useCallback(
     (tool: GeoStudioTool) => {
+      if (
+        (activeGroup === "risc_seismic" || activeGroup === "regim_inaltime") &&
+        tool !== "pan" &&
+        tool !== "test-pin"
+      ) {
+        setActiveToolState("pan");
+        return;
+      }
       if (
         (activeGroup === "transport" || activeGroup === "poi") &&
         tool !== "pan" &&
@@ -244,7 +364,7 @@ export function useGeoGridStudio() {
     [activeGroup]
   );
 
-  // Switch active parent group tab (Toate | Administrativ | Transport | Puncte de Interes)
+  // Switch active parent group tab (Toate | Administrativ | Transport | Puncte de Interes | Risc seismic | Regim înălțime)
   const selectGroup = useCallback((group: GeoParentGroup) => {
     setActiveGroup(group);
     setSelectedPoiPoint(null);
@@ -257,6 +377,7 @@ export function useGeoGridStudio() {
         zona: true,
         transportPois: true,
         poiItems: true,
+        seismicRisk: true,
       }));
       setVisibleTransportCategories(
         Object.fromEntries(
@@ -268,10 +389,25 @@ export function useGeoGridStudio() {
           CARTIER_CATEGORY_META.map((m) => [m.id, true])
         ) as Record<GeoCartierCategory, boolean>
       );
+      setVisibleSeismicCategories(
+        Object.fromEntries(
+          SEISMIC_RISK_CATEGORY_META.map((m) => [m.id, true])
+        ) as Record<GeoSeismicRiskCategory, boolean>
+      );
+      setVisibleHeightBands(
+        Object.fromEntries(
+          HEIGHT_BAND_META.map((m) => [m.id, true])
+        ) as Record<GeoHeightBandId, boolean>
+      );
       setActiveToolState((curr) => (curr === "add-point" ? "pan" : curr));
     } else if (group === "administrativ") {
       setActiveToolState((curr) => (curr === "add-point" ? "pan" : curr));
-    } else if (group === "transport" || group === "poi") {
+    } else if (
+      group === "transport" ||
+      group === "poi" ||
+      group === "risc_seismic" ||
+      group === "regim_inaltime"
+    ) {
       setActiveToolState((curr) => (curr === "test-pin" ? "test-pin" : "pan"));
     }
   }, []);
@@ -323,6 +459,30 @@ export function useGeoGridStudio() {
     setVisiblePoiCategories((prev) => ({ ...prev, [cat]: !prev[cat] }));
   }, []);
 
+  const selectSeismicCategoryFilter = useCallback((cat: "all" | GeoSeismicRiskCategory) => {
+    setVisibleSeismicCategories(
+      Object.fromEntries(
+        SEISMIC_RISK_CATEGORY_META.map((m) => [m.id, cat === "all" ? true : m.id === cat])
+      ) as Record<GeoSeismicRiskCategory, boolean>
+    );
+  }, []);
+
+  const toggleSeismicCategory = useCallback((cat: GeoSeismicRiskCategory) => {
+    setVisibleSeismicCategories((prev) => ({ ...prev, [cat]: !prev[cat] }));
+  }, []);
+
+  const selectHeightBandFilter = useCallback((band: "all" | GeoHeightBandId) => {
+    setVisibleHeightBands(
+      Object.fromEntries(
+        HEIGHT_BAND_META.map((m) => [m.id, band === "all" ? true : m.id === band])
+      ) as Record<GeoHeightBandId, boolean>
+    );
+  }, []);
+
+  const toggleHeightBand = useCallback((band: GeoHeightBandId) => {
+    setVisibleHeightBands((prev) => ({ ...prev, [band]: !prev[band] }));
+  }, []);
+
   const pushUndoSnapshot = useCallback(() => {
     const current = bundleRef.current;
     const snap: GridUndoSnapshot = {
@@ -334,6 +494,7 @@ export function useGeoGridStudio() {
         Object.entries(current.grid.cellFeatures).map(([k, v]) => [k, [...v]])
       ),
       pois: [...current.pois.pois],
+      seismicItems: [...current.seismicRisk.items],
     };
     setUndoStack((prev) => [...prev.slice(-(MAX_UNDO_STEPS - 1)), snap]);
   }, []);
@@ -358,6 +519,10 @@ export function useGeoGridStudio() {
         pois: {
           ...curr.pois,
           pois: last.pois,
+        },
+        seismicRisk: {
+          ...curr.seismicRisk,
+          items: last.seismicItems,
         },
       }));
       setIsDirty(true);
@@ -957,6 +1122,401 @@ export function useGeoGridStudio() {
     [pushUndoSnapshot]
   );
 
+  const parseSeismicSource = useCallback(async (payload: SeismicImportRequest) => {
+    if (!auth.currentUser) {
+      setErrorMessage("Sesiune expirată. Autentifică-te din nou ca Super Admin.");
+      return;
+    }
+    setIsImportingSeismic(true);
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 45_000);
+      let res: Response;
+      try {
+        res = await fetch("/api/platform/geo-grid/seismic-risk/parse", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          signal: controller.signal,
+          body: JSON.stringify({
+            ...payload,
+            cityName: bundleRef.current.grid.cityName,
+          }),
+        });
+      } finally {
+        window.clearTimeout(timeoutId);
+      }
+
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.success || !json?.data) {
+        throw new Error(
+          json?.error?.message || `Procesarea datelor de risc seismic a eșuat (HTTP ${res.status}).`
+        );
+      }
+
+      const parsedItems: ParsedSeismicBuildingCandidate[] = Array.isArray(json.data.items)
+        ? json.data.items
+        : [];
+      const sourceLabel = String(json.data.sourceLabel || "Import Risc seismic");
+      const sourceUrl =
+        typeof json.data.sourceUrl === "string" ? json.data.sourceUrl : payload.url;
+      const discoveredPdfUrls = Array.isArray(json.data.discoveredPdfUrls)
+        ? json.data.discoveredPdfUrls
+        : undefined;
+
+      const diff = computeSeismicRiskDiff(bundleRef.current.seismicRisk.items, parsedItems, {
+        sourceType: payload.mode,
+        sourceLabel,
+        computeH3Index: latLngToBaseCell,
+      });
+
+      setPendingSeismicImport({
+        diff,
+        sourceType: payload.mode,
+        importMethod: payload.mode,
+        sourceLabel,
+        ...(sourceUrl ? { sourceUrl } : {}),
+        detectedFormat: json.data.detectedFormat || "text",
+        sourceKind: String(json.data.sourceKind || payload.mode),
+        extractedChars: Number(json.data.extractedChars) || 0,
+        ...(typeof json.data.pagesParsed === "number"
+          ? { pagesParsed: json.data.pagesParsed }
+          : {}),
+        ...(discoveredPdfUrls?.length ? { discoveredPdfUrls } : {}),
+      });
+
+      if (parsedItems.length === 0) {
+        if (discoveredPdfUrls?.length) {
+          setStatusMessage(
+            `Pagina nu conține direct un tabel de imobile, dar am găsit ${discoveredPdfUrls.length} fișiere PDF oficiale pe pagină. Selectează unul mai jos pentru import direct.`
+          );
+        } else {
+          setErrorMessage(
+            "Nu au fost identificate imobile cu risc seismic în sursa furnizată. Verifică dacă conținutul include adrese și clase de risc (ex: RsI, RsII, RsIII, U1-U3)."
+          );
+        }
+      } else if (diff.isInitialImport) {
+        setStatusMessage(
+          `Import inițial pregătit: ${diff.added.length} imobile identificate. Verifică sumarul și apasă „Aplică în stratul Risc seismic”.`
+        );
+      } else {
+        setStatusMessage(
+          `Diferențe detectate față de datele existente: +${diff.added.length} noi, ~${diff.updated.length} modificate, ${diff.unchangedCount} neschimbate${
+            diff.removed.length > 0 ? `, ${diff.removed.length} absente din noua sursă` : ""
+          }.`
+        );
+      }
+    } catch (err: any) {
+      const isAbort = err?.name === "AbortError";
+      setErrorMessage(
+        isAbort
+          ? "Procesarea sursei a depășit timpul limită. Încearcă cu un fișier mai mic sau lipește textul direct."
+          : err?.message || "Eroare la importul datelor pentru Risc seismic."
+      );
+    } finally {
+      setIsImportingSeismic(false);
+    }
+  }, []);
+
+  const applyPendingSeismicImport = useCallback(
+    (options?: { removeMissing?: boolean }) => {
+      if (!pendingSeismicImport) return;
+      const { diff, importMethod, sourceUrl } = pendingSeismicImport;
+      const removeMissing = Boolean(options?.removeMissing);
+
+      pushUndoSnapshot();
+      const nextItems = applySeismicRiskDiff(bundleRef.current.seismicRisk.items, diff, {
+        removeMissing,
+      });
+
+      const removedApplied = removeMissing ? diff.removed.length : 0;
+      const summaryText = diff.isInitialImport
+        ? `Import inițial: +${diff.added.length} imobile adăugate`
+        : `Actualizare diferențe: +${diff.added.length} adăugate, ~${diff.updated.length} actualizate${
+            removedApplied > 0 ? `, -${removedApplied} eliminate` : ""
+          }, ${diff.unchangedCount} neschimbate`;
+
+      setBundle((prev) => ({
+        ...prev,
+        seismicRisk: {
+          ...prev.seismicRisk,
+          items: nextItems,
+          ...(sourceUrl ? { lastSourceUrl: sourceUrl } : {}),
+          lastImportMethod: importMethod,
+          lastImportSummary: summaryText,
+          updatedAt: new Date().toISOString(),
+        },
+      }));
+      userPausedGeocodeRef.current = false;
+      setPendingSeismicImport(null);
+      setIsDirty(true);
+      setErrorMessage(null);
+      setStatusMessage(
+        `${summaryText}. Total în stratul Risc seismic: ${nextItems.length}. Se localizează automat coordonatele pe hartă...`
+      );
+    },
+    [pendingSeismicImport, pushUndoSnapshot]
+  );
+
+  const geocodeMissingSeismicItems = useCallback(
+    async (options?: { forceRetry?: boolean }) => {
+      if (isGeocodingRef.current) return;
+      if (!auth.currentUser) return;
+
+      const forceRetry = Boolean(options?.forceRetry);
+      if (forceRetry) {
+        attemptedGeocodeIdsRef.current = new Set();
+        userPausedGeocodeRef.current = false;
+      }
+
+      const currentBundle = bundleRef.current;
+      const missing = currentBundle.seismicRisk.items.filter((it) => {
+        const hasCoords =
+          typeof it.lat === "number" &&
+          typeof it.lng === "number" &&
+          Number.isFinite(it.lat) &&
+          Number.isFinite(it.lng);
+        if (hasCoords) return false;
+        if (!forceRetry && attemptedGeocodeIdsRef.current.has(it.id)) return false;
+        return Boolean(it.address && it.address.trim());
+      });
+
+      if (missing.length === 0) return;
+
+      const cityName = currentBundle.grid.cityName || "București";
+      const citySlugTarget = currentBundle.grid.citySlug;
+      const fallbackCenter = getCityCenterCoords(cityName);
+      const centerLat = Number.isFinite(currentBundle.grid.centerLat)
+        ? currentBundle.grid.centerLat
+        : fallbackCenter.lat;
+      const centerLng = Number.isFinite(currentBundle.grid.centerLng)
+        ? currentBundle.grid.centerLng
+        : fallbackCenter.lng;
+
+      const controller = new AbortController();
+      geocodeAbortRef.current = controller;
+      isGeocodingRef.current = true;
+      setIsGeocodingSeismic(true);
+
+      const BATCH_SIZE = 35;
+      let processed = 0;
+      let resolvedTotal = 0;
+      let failedTotal = 0;
+
+      setSeismicGeocodeProgress({
+        processed: 0,
+        total: missing.length,
+        resolved: 0,
+        failed: 0,
+      });
+
+      try {
+        for (let i = 0; i < missing.length; i += BATCH_SIZE) {
+          if (controller.signal.aborted) break;
+          if (bundleRef.current.grid.citySlug !== citySlugTarget) break;
+
+          const chunk = missing.slice(i, i + BATCH_SIZE);
+          for (const it of chunk) {
+            attemptedGeocodeIdsRef.current.add(it.id);
+          }
+
+          const token = await auth.currentUser?.getIdToken();
+          if (!token || controller.signal.aborted) break;
+
+          const res = await fetch("/api/platform/geo-grid/seismic-risk/geocode", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            signal: controller.signal,
+            body: JSON.stringify({
+              cityName,
+              centerLat,
+              centerLng,
+              items: chunk.map((it) => ({
+                id: it.id,
+                address: it.address,
+                ...(it.street ? { street: it.street } : {}),
+                ...(it.number ? { number: it.number } : {}),
+                ...(it.bloc ? { bloc: it.bloc } : {}),
+                ...(it.sector ? { sector: it.sector } : {}),
+              })),
+            }),
+          });
+
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok || !json?.success) {
+            failedTotal += chunk.length;
+            processed += chunk.length;
+            setSeismicGeocodeProgress({
+              processed,
+              total: missing.length,
+              resolved: resolvedTotal,
+              failed: failedTotal,
+            });
+            continue;
+          }
+
+          const resolvedList: Array<{ id: string; lat: number; lng: number }> = Array.isArray(
+            json.data?.resolved
+          )
+            ? json.data.resolved
+            : [];
+          const resolvedMap = new Map<string, { lat: number; lng: number }>();
+          for (const r of resolvedList) {
+            if (r?.id && Number.isFinite(r.lat) && Number.isFinite(r.lng)) {
+              resolvedMap.set(r.id, { lat: r.lat, lng: r.lng });
+            }
+          }
+
+          if (resolvedMap.size > 0 && !controller.signal.aborted) {
+            const now = new Date().toISOString();
+            setBundle((prev) => {
+              if (prev.grid.citySlug !== citySlugTarget) return prev;
+              return {
+                ...prev,
+                seismicRisk: {
+                  ...prev.seismicRisk,
+                  items: prev.seismicRisk.items.map((it) => {
+                    const hit = resolvedMap.get(it.id);
+                    if (!hit) return it;
+                    return {
+                      ...it,
+                      lat: Number(hit.lat.toFixed(6)),
+                      lng: Number(hit.lng.toFixed(6)),
+                      h3Index: latLngToBaseCell(hit.lat, hit.lng),
+                      updatedAt: now,
+                    };
+                  }),
+                },
+              };
+            });
+            setIsDirty(true);
+          }
+
+          resolvedTotal += resolvedMap.size;
+          failedTotal += Math.max(0, chunk.length - resolvedMap.size);
+          processed += chunk.length;
+          setSeismicGeocodeProgress({
+            processed,
+            total: missing.length,
+            resolved: resolvedTotal,
+            failed: failedTotal,
+          });
+        }
+
+        if (!controller.signal.aborted && resolvedTotal > 0) {
+          setStatusMessage(
+            `Au fost localizate pe hartă ${resolvedTotal} din ${processed} imobile Risc seismic. Apasă „Salvează harta” pentru a persista coordonatele.`
+          );
+        }
+      } catch (err: any) {
+        if (err?.name !== "AbortError") {
+          setErrorMessage(
+            err?.message || "Eroare la localizarea coordonatelor pentru stratul Risc seismic."
+          );
+        }
+      } finally {
+        if (geocodeAbortRef.current === controller) {
+          geocodeAbortRef.current = null;
+        }
+        isGeocodingRef.current = false;
+        setIsGeocodingSeismic(false);
+      }
+    },
+    []
+  );
+
+  // Automatically geocode any seismic buildings missing coordinates when viewing Risc seismic, Regim înălțime, or Toate
+  useEffect(() => {
+    if (!selectedCity || isLoadingCity || isGeocodingSeismic) return;
+    if (userPausedGeocodeRef.current) return;
+    const isSeismicVisibleTab =
+      activeGroup === "risc_seismic" ||
+      activeGroup === "regim_inaltime" ||
+      (activeGroup === "all" && layers.seismicRisk);
+    if (!isSeismicVisibleTab) return;
+
+    const hasUnattemptedMissing = bundle.seismicRisk.items.some((it) => {
+      const hasCoords =
+        typeof it.lat === "number" &&
+        typeof it.lng === "number" &&
+        Number.isFinite(it.lat) &&
+        Number.isFinite(it.lng);
+      return !hasCoords && !attemptedGeocodeIdsRef.current.has(it.id) && Boolean(it.address?.trim());
+    });
+    if (!hasUnattemptedMissing) return;
+
+    void geocodeMissingSeismicItems();
+  }, [
+    selectedCity,
+    isLoadingCity,
+    isGeocodingSeismic,
+    activeGroup,
+    layers.seismicRisk,
+    bundle.seismicRisk.items,
+    geocodeMissingSeismicItems,
+  ]);
+
+  const cancelPendingSeismicImport = useCallback(() => {
+    setPendingSeismicImport(null);
+  }, []);
+
+  const toggleSeismicLock = useCallback((itemId: string) => {
+    setBundle((prev) => ({
+      ...prev,
+      seismicRisk: {
+        ...prev.seismicRisk,
+        items: prev.seismicRisk.items.map((it) =>
+          it.id === itemId ? { ...it, manualLocked: !it.manualLocked } : it
+        ),
+      },
+    }));
+    setIsDirty(true);
+  }, []);
+
+  const updateSeismicItemCategory = useCallback(
+    (itemId: string, category: GeoSeismicRiskCategory) => {
+      pushUndoSnapshot();
+      const now = new Date().toISOString();
+      setBundle((prev) => ({
+        ...prev,
+        seismicRisk: {
+          ...prev.seismicRisk,
+          items: prev.seismicRisk.items.map((it) =>
+            it.id === itemId
+              ? { ...it, category, manualLocked: true, updatedAt: now }
+              : it
+          ),
+        },
+      }));
+      setIsDirty(true);
+    },
+    [pushUndoSnapshot]
+  );
+
+  const deleteSeismicItem = useCallback(
+    (itemId: string) => {
+      pushUndoSnapshot();
+      setBundle((prev) => ({
+        ...prev,
+        seismicRisk: {
+          ...prev.seismicRisk,
+          items: prev.seismicRisk.items.filter((it) => it.id !== itemId),
+        },
+      }));
+      setActiveSeismicId((curr) => (curr === itemId ? null : curr));
+      setIsDirty(true);
+    },
+    [pushUndoSnapshot]
+  );
+
   const saveBundle = useCallback(async () => {
     setIsSaving(true);
     setErrorMessage(null);
@@ -972,8 +1532,9 @@ export function useGeoGridStudio() {
         saved.adminLayers.zona.zones.length;
       const savedTransport = saved.pois.pois.filter((p) => p.kind === "transport").length;
       const savedPoi = saved.pois.pois.length - savedTransport;
+      const savedSeismic = saved.seismicRisk.items.length;
       setStatusMessage(
-        `Salvat în Firestore pentru ${saved.grid.cityName}: ${adminTotal} Administrativ, ${savedTransport} Transport, ${savedPoi} Puncte de interes.`
+        `Salvat în Firestore pentru ${saved.grid.cityName}: ${adminTotal} Administrativ, ${savedTransport} Transport, ${savedPoi} Puncte de interes, ${savedSeismic} Risc seismic.`
       );
       refreshConfiguredCities();
     } catch (err: any) {
@@ -1015,6 +1576,8 @@ export function useGeoGridStudio() {
         ...layers,
         transportPois: false,
         poiItems: false,
+        seismicRisk: false,
+        heightRegime: false,
       };
     }
     if (activeGroup === "transport") {
@@ -1026,6 +1589,8 @@ export function useGeoGridStudio() {
         zona: false,
         transportPois: true,
         poiItems: false,
+        seismicRisk: false,
+        heightRegime: false,
       };
     }
     if (activeGroup === "poi") {
@@ -1037,6 +1602,34 @@ export function useGeoGridStudio() {
         zona: false,
         transportPois: false,
         poiItems: true,
+        seismicRisk: false,
+        heightRegime: false,
+      };
+    }
+    if (activeGroup === "risc_seismic") {
+      return {
+        ...layers,
+        oras: false,
+        sector: false,
+        cartier: false,
+        zona: false,
+        transportPois: false,
+        poiItems: false,
+        seismicRisk: true,
+        heightRegime: false,
+      };
+    }
+    if (activeGroup === "regim_inaltime") {
+      return {
+        ...layers,
+        oras: false,
+        sector: false,
+        cartier: false,
+        zona: false,
+        transportPois: false,
+        poiItems: false,
+        seismicRisk: false,
+        heightRegime: true,
       };
     }
     return layers;
@@ -1063,6 +1656,10 @@ export function useGeoGridStudio() {
 
     const transportCount = bundle.pois.pois.filter((p) => p.kind === "transport").length;
     const poiCount = bundle.pois.pois.filter((p) => p.kind !== "transport").length;
+    const seismicRiskCount = bundle.seismicRisk.items.length;
+    const heightRegimeCount = bundle.seismicRisk.items.filter(
+      (item) => Boolean(item.heightRegime && getHeightBandForRegime(item.heightRegime))
+    ).length;
     const adminTotalCount =
       adminLayerCounts.oras +
       adminLayerCounts.sector +
@@ -1074,7 +1671,9 @@ export function useGeoGridStudio() {
       adminLayerCounts,
       transportCount,
       poiCount,
-      totalElements: adminTotalCount + transportCount + poiCount,
+      seismicRiskCount,
+      heightRegimeCount,
+      totalElements: adminTotalCount + transportCount + poiCount + seismicRiskCount,
       zoneCellCounts,
     };
   }, [bundle, activeAdminLayer]);
@@ -1092,6 +1691,10 @@ export function useGeoGridStudio() {
     isCreatingCity,
     isSaving,
     isImporting,
+    isImportingSeismic,
+    isGeocodingSeismic,
+    seismicGeocodeProgress,
+    pendingSeismicImport,
     isDirty,
     statusMessage,
     errorMessage,
@@ -1108,15 +1711,23 @@ export function useGeoGridStudio() {
     setActiveZoneId,
     activePoiId,
     setActivePoiId,
+    activeSeismicId,
+    setActiveSeismicId,
     layers,
     effectiveLayers,
     toggleLayer,
     visibleTransportCategories,
     visiblePoiCategories,
+    visibleSeismicCategories,
+    visibleHeightBands,
     selectTransportCategoryFilter,
     toggleTransportCategory,
     selectPoiCategoryFilter,
     togglePoiCategory,
+    selectSeismicCategoryFilter,
+    toggleSeismicCategory,
+    selectHeightBandFilter,
+    toggleHeightBand,
     canUndo: undoStack.length > 0,
     undo,
     pushUndoSnapshot,
@@ -1130,6 +1741,14 @@ export function useGeoGridStudio() {
     togglePoiLock,
     deletePoi,
     importFromOverpass,
+    parseSeismicSource,
+    applyPendingSeismicImport,
+    cancelPendingSeismicImport,
+    geocodeMissingSeismicItems,
+    stopSeismicGeocoding,
+    toggleSeismicLock,
+    updateSeismicItemCategory,
+    deleteSeismicItem,
     saveBundle,
     testPin,
     setTestPin,

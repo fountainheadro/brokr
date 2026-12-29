@@ -1,5 +1,5 @@
 import React from "react";
-import { Bus, Database, Layers, MapPin, Sparkles } from "lucide-react";
+import { AlertTriangle, Building2, Bus, Database, Layers, MapPin, Sparkles } from "lucide-react";
 import {
   formatGeoDataSize,
   type ConfiguredH3CitySummary,
@@ -75,6 +75,26 @@ export const MolGeoCityCard: React.FC<MolGeoCityCardProps> = React.memo(
                 Puncte de interes{" "}
                 <span className="text-gray-500 font-semibold tabular-nums">
                   ({city.poiCount})
+                </span>
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertTriangle size={12} className="text-brand-gold shrink-0" />
+              <span className="truncate font-medium">
+                Risc seismic{" "}
+                <span className="text-gray-500 font-semibold tabular-nums">
+                  ({city.seismicRiskCount ?? 0})
+                </span>
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 min-w-0">
+              <Building2 size={12} className="text-brand-gold shrink-0" />
+              <span className="truncate font-medium">
+                Regim înălțime{" "}
+                <span className="text-gray-500 font-semibold tabular-nums">
+                  ({city.heightRegimeCount ?? 0})
                 </span>
               </span>
             </div>

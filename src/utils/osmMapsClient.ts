@@ -4,6 +4,7 @@ import { ZONA_OPTIONS } from "../constants";
 import { SECTOR_OPTIONS } from "../core/crm/cfg_property-criteria";
 import { buildMapsAuthHeaders } from "./propertyFormHelpers";
 import type { H3PinResolutionResult } from "../core/geo/typ_h3-grid";
+import { importWithRetry } from "./lazyWithRetry";
 
 export interface OsmGeocodeResult {
   label: string;
@@ -195,7 +196,10 @@ export async function enrichLocationWithH3(
 ): Promise<OsmResolvedLocation> {
   if (!Number.isFinite(loc.lat) || !Number.isFinite(loc.lng)) return loc;
   try {
-    const { resolveH3PinForCoords } = await import("../core/geo/svc_geo-grid-store");
+    const { resolveH3PinForCoords } = await importWithRetry(
+      () => import("../core/geo/svc_geo-grid-store"),
+      { reloadOnStale: false }
+    );
     const h3Res = await resolveH3PinForCoords(loc.lat, loc.lng, loc.city);
     if (!h3Res) return loc;
     return {

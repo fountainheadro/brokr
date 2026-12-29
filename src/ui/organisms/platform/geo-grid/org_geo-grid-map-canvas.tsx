@@ -21,12 +21,14 @@ import {
   CARTIER_CATEGORY_META,
   getAdminLayerData,
   H3_BASE_RESOLUTION,
+  SEISMIC_RISK_COLOR_MAP,
   TRANSPORT_CATEGORY_META,
   type CityH3Bundle,
   type GeoAdminLayerType,
   type GeoCartierCategory,
   type GeoParentGroup,
   type GeoPoiItem,
+  type GeoSeismicRiskCategory,
   type GeoTransportCategory,
 } from "../../../../core/geo/typ_h3-grid";
 import {
@@ -36,6 +38,13 @@ import {
   latLngToBaseCell,
   polygonToBaseCells,
 } from "../../../../core/geo/utl_h3-engine";
+import {
+  formatHeightRegimeDisplay,
+  getHeightBandForRegime,
+  getHeightRegimeStories,
+  HEIGHT_BAND_BY_ID,
+  type GeoHeightBandId,
+} from "../../../../core/geo/utl_height-regime";
 import { searchOsmAddresses, type OsmGeocodeResult } from "../../../../utils/osmMapsClient";
 import type {
   GeoStudioBounds,
@@ -67,11 +76,14 @@ interface OrgGeoGridMapCanvasProps {
   activeAdminLayer: GeoAdminLayerType;
   activeZoneId?: string | null;
   activePoiId?: string | null;
+  activeSeismicId?: string | null;
   activeTool: GeoStudioTool;
   brushRadius: number;
   layers: GeoStudioLayerVisibility;
   visibleTransportCategories: Record<GeoTransportCategory, boolean>;
   visiblePoiCategories: Record<GeoCartierCategory, boolean>;
+  visibleSeismicCategories: Record<GeoSeismicRiskCategory, boolean>;
+  visibleHeightBands: Record<GeoHeightBandId, boolean>;
   testPin: { lat: number; lng: number } | null;
   testRingMap: Map<string, number> | null;
   selectedPoiPoint: { lat: number; lng: number; h3Index: string } | null;
@@ -85,6 +97,7 @@ interface OrgGeoGridMapCanvasProps {
   onSetTestPin: (pt: { lat: number; lng: number }) => void;
   onSelectPoiPoint: (pt: { lat: number; lng: number; h3Index: string }) => void;
   onSelectPoiFromMap?: (poi: GeoPoiItem) => void;
+  onSelectSeismicFromMap?: (id: string) => void;
   onSelectZoneFromCell?: (zoneId: string, layer: GeoAdminLayerType) => void;
   onBoundsChange: (bounds: GeoStudioBounds) => void;
 }
@@ -118,11 +131,14 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
     activeAdminLayer,
     activeZoneId = null,
     activePoiId = null,
+    activeSeismicId = null,
     activeTool,
     brushRadius,
     layers,
     visibleTransportCategories,
     visiblePoiCategories,
+    visibleSeismicCategories,
+    visibleHeightBands,
     testPin,
     testRingMap,
     selectedPoiPoint,
@@ -136,6 +152,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
     onSetTestPin,
     onSelectPoiPoint,
     onSelectPoiFromMap,
+    onSelectSeismicFromMap,
     onSelectZoneFromCell,
     onBoundsChange,
   }) => {
@@ -143,6 +160,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
     const leafletRef = useRef<any>(null);
     const mapRef = useRef<any>(null);
     const rendererRef = useRef<any>(null);
+    const dotsRendererRef = useRef<any>(null);
     const tileLayerRef = useRef<any>(null);
 
     const baseGridLayerRef = useRef<any>(null);
@@ -150,6 +168,8 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
     const adminOverlayLayerRef = useRef<any>(null);
     const featuresLayerRef = useRef<any>(null);
     const poisLayerRef = useRef<any>(null);
+    const seismicLayerRef = useRef<any>(null);
+    const heightRegimeLayerRef = useRef<any>(null);
     const overlayLayerRef = useRef<any>(null);
     const polygonLayerRef = useRef<any>(null);
     const refImageCtrlRef = useRef<ReferenceImageOverlayController | null>(null);
@@ -188,6 +208,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
       onSetTestPin,
       onSelectPoiPoint,
       onSelectPoiFromMap,
+      onSelectSeismicFromMap,
       onSelectZoneFromCell,
       onBoundsChange,
     });
@@ -203,6 +224,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
       onSetTestPin,
       onSelectPoiPoint,
       onSelectPoiFromMap,
+      onSelectSeismicFromMap,
       onSelectZoneFromCell,
       onBoundsChange,
     };
@@ -255,6 +277,13 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
         });
         mapRef.current = map;
 
+        // Dedicated top pane for Risc seismic & Regim înălțime dots so they always stay above H3 admin polygons
+        const dotsPane = map.createPane("seismicDotsPane");
+        if (dotsPane) {
+          dotsPane.style.zIndex = "425";
+        }
+        dotsRendererRef.current = L.canvas({ padding: 0.5, pane: "seismicDotsPane" });
+
         tileLayerRef.current = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
           attribution: "&copy; OpenStreetMap",
           maxZoom: 19,
@@ -265,6 +294,8 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
         adminOverlayLayerRef.current = L.layerGroup().addTo(map);
         featuresLayerRef.current = L.layerGroup().addTo(map);
         poisLayerRef.current = L.layerGroup().addTo(map);
+        seismicLayerRef.current = L.layerGroup().addTo(map);
+        heightRegimeLayerRef.current = L.layerGroup().addTo(map);
         overlayLayerRef.current = L.layerGroup().addTo(map);
         polygonLayerRef.current = L.layerGroup().addTo(map);
 
@@ -297,7 +328,14 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
         map.on("mousedown", (e: any) => {
           if (e.originalEvent?.button !== 0) return;
           const st = stateRef.current;
-          if (st.activeGroup === "transport" || st.activeGroup === "poi") return;
+          if (
+            st.activeGroup === "transport" ||
+            st.activeGroup === "poi" ||
+            st.activeGroup === "risc_seismic" ||
+            st.activeGroup === "regim_inaltime"
+          ) {
+            return;
+          }
           if (st.activeTool === "brush" || st.activeTool === "eraser") {
             isDraggingPaintRef.current = true;
             strokeSeenCellsRef.current = new Set();
@@ -308,7 +346,14 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
         map.on("mousemove", (e: any) => {
           if (!isDraggingPaintRef.current) return;
           const st = stateRef.current;
-          if (st.activeGroup === "transport" || st.activeGroup === "poi") return;
+          if (
+            st.activeGroup === "transport" ||
+            st.activeGroup === "poi" ||
+            st.activeGroup === "risc_seismic" ||
+            st.activeGroup === "regim_inaltime"
+          ) {
+            return;
+          }
           if (st.activeTool === "brush" || st.activeTool === "eraser") {
             paintAtLatLng(e.latlng.lat, e.latlng.lng, false);
           }
@@ -327,7 +372,13 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
             st.onSelectPoiPoint({ lat, lng, h3Index });
             return;
           }
-          if (st.activeTool === "polygon" && st.activeGroup !== "transport" && st.activeGroup !== "poi") {
+          if (
+            st.activeTool === "polygon" &&
+            st.activeGroup !== "transport" &&
+            st.activeGroup !== "poi" &&
+            st.activeGroup !== "risc_seismic" &&
+            st.activeGroup !== "regim_inaltime"
+          ) {
             setPolygonVertices((prev) => [...prev, [lat, lng]]);
             return;
           }
@@ -696,6 +747,167 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
       activeTool,
     ]);
 
+    // 5B. Render Risc seismic Markers (for buildings with coordinates)
+    useEffect(() => {
+      if (!mapReady || !seismicLayerRef.current || !leafletRef.current) return;
+      const L = leafletRef.current;
+      const group = seismicLayerRef.current;
+      group.clearLayers();
+
+      if (!layers.seismicRisk) return;
+      let selectedMarkerRef: any = null;
+      const markerRenderer = dotsRendererRef.current || rendererRef.current;
+      for (const item of bundle.seismicRisk.items) {
+        if (
+          typeof item.lat !== "number" ||
+          typeof item.lng !== "number" ||
+          !Number.isFinite(item.lat) ||
+          !Number.isFinite(item.lng)
+        ) {
+          continue;
+        }
+        if (visibleSeismicCategories[item.category] === false) continue;
+
+        const isSelected = activeSeismicId === item.id;
+        const color = SEISMIC_RISK_COLOR_MAP[item.category] || "#dc2626";
+        const marker = L.circleMarker([item.lat, item.lng], {
+          pane: "seismicDotsPane",
+          renderer: markerRenderer,
+          radius: isSelected ? 9 : 6,
+          color: isSelected ? "#1a2b42" : "#ffffff",
+          weight: isSelected ? 3 : 1.8,
+          fillColor: color,
+          fillOpacity: isSelected ? 1 : 0.95,
+          interactive: activeTool === "pan",
+        });
+        if (activeTool === "pan") {
+          const metaParts = [
+            item.category,
+            item.sector,
+            item.yearBuilt ? `An ${item.yearBuilt}` : "",
+            item.heightRegime,
+          ]
+            .filter(Boolean)
+            .map((p) => escapeTooltipHtml(String(p)))
+            .join(" · ");
+          marker.bindTooltip(
+            `<div class="text-[13px] sm:text-[11px] font-semibold">${escapeTooltipHtml(item.address)}</div><div class="text-[12px] sm:text-[10px] opacity-80">${metaParts}</div>`
+          );
+          marker.on("click", (ev: any) => {
+            if (ev?.originalEvent) {
+              L.DomEvent.stopPropagation(ev);
+            }
+            stateRef.current.onSelectSeismicFromMap?.(item.id);
+          });
+        }
+        marker.addTo(group);
+        if (isSelected) selectedMarkerRef = marker;
+      }
+      if (selectedMarkerRef && typeof selectedMarkerRef.bringToFront === "function") {
+        selectedMarkerRef.bringToFront();
+      }
+    }, [
+      mapReady,
+      layers.seismicRisk,
+      visibleSeismicCategories,
+      bundle.seismicRisk.items,
+      activeSeismicId,
+      activeTool,
+    ]);
+
+    // 5C. Render Regim înălțime color-coded dots (11+ red #ff0000, 8-10 orange, 6-8 yellow, 4-6 light green, 0-4 dark green)
+    useEffect(() => {
+      if (!mapReady || !heightRegimeLayerRef.current || !leafletRef.current) return;
+      const L = leafletRef.current;
+      const group = heightRegimeLayerRef.current;
+      group.clearLayers();
+
+      if (!layers.heightRegime) return;
+      let selectedMarkerRef: any = null;
+      const markerRenderer = dotsRendererRef.current || rendererRef.current;
+      for (const item of bundle.seismicRisk.items) {
+        if (
+          typeof item.lat !== "number" ||
+          typeof item.lng !== "number" ||
+          !Number.isFinite(item.lat) ||
+          !Number.isFinite(item.lng)
+        ) {
+          continue;
+        }
+        if (!item.heightRegime) continue;
+        const band = getHeightBandForRegime(item.heightRegime);
+        if (!band || !visibleHeightBands[band]) continue;
+
+        const bandMeta = HEIGHT_BAND_BY_ID[band];
+        const stories = getHeightRegimeStories(item.heightRegime);
+        const formattedRegime = formatHeightRegimeDisplay(item.heightRegime) || item.heightRegime;
+        const isSelected = activeSeismicId === item.id;
+
+        const marker = L.circleMarker([item.lat, item.lng], {
+          pane: "seismicDotsPane",
+          renderer: markerRenderer,
+          radius: isSelected ? 9 : 6,
+          color: isSelected ? "#1a2b42" : "#ffffff",
+          weight: isSelected ? 3 : 1.8,
+          fillColor: bandMeta.color,
+          fillOpacity: isSelected ? 1 : 0.95,
+          interactive: activeTool === "pan",
+        });
+
+        if (activeTool === "pan") {
+          const metaParts = [
+            formattedRegime,
+            stories !== null ? `${stories} et.` : "",
+            item.yearBuilt ? `An ${item.yearBuilt}` : "",
+            item.sector,
+            item.category !== "Necategorizat" ? item.category : "",
+          ]
+            .filter(Boolean)
+            .map((p) => escapeTooltipHtml(String(p)))
+            .join(" · ");
+          marker.bindTooltip(
+            `<div class="text-[13px] sm:text-[11px] font-semibold">${escapeTooltipHtml(item.address)}</div><div class="text-[12px] sm:text-[10px] opacity-80">${metaParts}</div>`
+          );
+          marker.on("click", (ev: any) => {
+            if (ev?.originalEvent) {
+              L.DomEvent.stopPropagation(ev);
+            }
+            stateRef.current.onSelectSeismicFromMap?.(item.id);
+          });
+        }
+        marker.addTo(group);
+        if (isSelected) selectedMarkerRef = marker;
+      }
+      if (selectedMarkerRef && typeof selectedMarkerRef.bringToFront === "function") {
+        selectedMarkerRef.bringToFront();
+      }
+    }, [
+      mapReady,
+      layers.heightRegime,
+      visibleHeightBands,
+      bundle.seismicRisk.items,
+      activeSeismicId,
+      activeTool,
+    ]);
+
+    // 5D. Pan smoothly to the selected seismic / height-regime building if it has coordinates
+    useEffect(() => {
+      if (!mapReady || !mapRef.current || !activeSeismicId) return;
+      const selected = bundle.seismicRisk.items.find((it) => it.id === activeSeismicId);
+      if (
+        !selected ||
+        typeof selected.lat !== "number" ||
+        typeof selected.lng !== "number" ||
+        !Number.isFinite(selected.lat) ||
+        !Number.isFinite(selected.lng)
+      ) {
+        return;
+      }
+      const map = mapRef.current;
+      const targetZoom = Math.max(map.getZoom(), 15);
+      map.setView([selected.lat, selected.lng], targetZoom, { animate: true });
+    }, [mapReady, activeSeismicId, bundle.seismicRisk.items]);
+
     // 6. Render Test Pin + Barrier-Aware Ring Highlight + Selected POI Cell
     useEffect(() => {
       if (!mapReady || !overlayLayerRef.current || !leafletRef.current) return;
@@ -1017,21 +1229,26 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
       <div className="relative w-full h-full min-h-[580px] rounded-xl overflow-hidden border border-gray-200 bg-gray-100">
         {/* Top Floating Toolbar */}
         <div className="absolute top-3 left-3 right-3 z-[450] flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-          {/* Tools — Transport & Puncte de Interes only allow Navigare, Adaugă punct, and Test Pin (no brush/polygon/eraser) */}
+          {/* Tools — Transport & POI allow pan/add-point/test-pin; Risc seismic allows pan/test-pin */}
           <div className="pointer-events-auto flex items-center gap-1 bg-white/95 backdrop-blur-xs border border-gray-200 rounded-lg p-1 shadow-sm">
-            {(activeGroup === "transport" || activeGroup === "poi"
+            {(activeGroup === "risc_seismic" || activeGroup === "regim_inaltime"
               ? [
                   { id: "pan" as const, icon: <Hand size={14} />, label: "Navigare" },
-                  { id: "add-point" as const, icon: <PlusCircle size={14} />, label: "Adaugă punct" },
                   { id: "test-pin" as const, icon: <MapPin size={14} />, label: "Test Pin" },
                 ]
-              : [
-                  { id: "pan" as const, icon: <Hand size={14} />, label: "Navigare" },
-                  { id: "brush" as const, icon: <Brush size={14} />, label: "Pensulă" },
-                  { id: "polygon" as const, icon: <Pentagon size={14} />, label: "Poligon" },
-                  { id: "eraser" as const, icon: <Eraser size={14} />, label: "Radieră" },
-                  { id: "test-pin" as const, icon: <MapPin size={14} />, label: "Test Pin" },
-                ]
+              : activeGroup === "transport" || activeGroup === "poi"
+                ? [
+                    { id: "pan" as const, icon: <Hand size={14} />, label: "Navigare" },
+                    { id: "add-point" as const, icon: <PlusCircle size={14} />, label: "Adaugă punct" },
+                    { id: "test-pin" as const, icon: <MapPin size={14} />, label: "Test Pin" },
+                  ]
+                : [
+                    { id: "pan" as const, icon: <Hand size={14} />, label: "Navigare" },
+                    { id: "brush" as const, icon: <Brush size={14} />, label: "Pensulă" },
+                    { id: "polygon" as const, icon: <Pentagon size={14} />, label: "Poligon" },
+                    { id: "eraser" as const, icon: <Eraser size={14} />, label: "Radieră" },
+                    { id: "test-pin" as const, icon: <MapPin size={14} />, label: "Test Pin" },
+                  ]
             ).map((tool) => (
               <button
                 key={tool.id}
@@ -1052,6 +1269,8 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
 
             {activeGroup !== "transport" &&
               activeGroup !== "poi" &&
+              activeGroup !== "risc_seismic" &&
+              activeGroup !== "regim_inaltime" &&
               (activeTool === "brush" || activeTool === "eraser") && (
                 <div className="flex items-center gap-0.5 pl-1.5 ml-1 border-l border-gray-200">
                   {(activeTool === "eraser" ? [0, 1, 2, 3, 9, 18] : [0, 1, 2, 3]).map((k) => (

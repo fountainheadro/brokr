@@ -19,13 +19,20 @@ import {
 import {
   buildPublicMapEditorOverlayData,
   type BuildPublicMapOverlayOptions,
+  type GeoSeismicBuildingItem,
+  type GeoSeismicRiskCategory,
   type H3PinResolutionResult,
 } from "../core/geo/typ_h3-grid";
+import { formatHeightRegimeDisplay } from "../core/geo/utl_height-regime";
+import { matchSeismicBuildingByAddress } from "../core/geo/utl_seismic-risk-parser";
 import { clampApproximateRadius } from "./locationPrivacyUtils";
+import { importWithRetry } from "./lazyWithRetry";
 
 export interface ExtractedAddressParts {
   strada: string;
   numar: string;
+  bloc: string;
+  sector: string;
   city: string;
 }
 
@@ -33,6 +40,28 @@ export interface MapEditorAutofillResult {
   mergedPatch: Partial<Lead>;
   filledCategories: string[];
   pinWarning?: string;
+  matchedBuilding?: GeoSeismicBuildingItem | null;
+}
+
+export function mapSeismicCategoryToCrmOption(category?: GeoSeismicRiskCategory | string): string {
+  switch (category) {
+    case "RsI":
+      return "Clasa I";
+    case "RsII":
+      return "Clasa II";
+    case "RsIII":
+      return "Clasa III";
+    case "RsIV":
+      return "Clasa IV";
+    case "U1":
+      return "Urgenta 1";
+    case "U2":
+      return "Urgenta 2";
+    case "U3":
+      return "Urgenta 3";
+    default:
+      return "";
+  }
 }
 
 function cleanStr(val: unknown): string {
@@ -114,6 +143,22 @@ export function extractPropertyAddressParts(
     }
   }
 
+  const bloc =
+    cleanStr(criteria?.bloc) ||
+    cleanStr(cf?.bloc) ||
+    cleanStr((lead as any)?.bloc) ||
+    cleanStr(crmLoc?.bloc) ||
+    cleanStr(presConfig?.["Bloc"]) ||
+    "";
+
+  const sector =
+    cleanStr(criteria?.sector) ||
+    cleanStr(cf?.sector) ||
+    cleanStr((lead as any)?.sector) ||
+    cleanStr(crmLoc?.sector) ||
+    cleanStr(presConfig?.["Sector"]) ||
+    "";
+
   const city =
     cleanStr(criteria?.propertyCity) ||
     cleanStr(cf?.propertyCity) ||
@@ -123,7 +168,7 @@ export function extractPropertyAddressParts(
     cleanStr(presConfig?.["Oraș"]) ||
     "";
 
-  return { strada, numar, city };
+  return { strada, numar, bloc, sector, city };
 }
 
 /**
@@ -138,6 +183,37 @@ export function hasStreetAndNumberAddress(
   const hasStreetLetters = /[a-zA-ZăâîșțĂÂÎȘȚ]{2,}/.test(strada);
   const hasNumberDigits = /\d/.test(numar);
   return hasStreetLetters && hasNumberDigits;
+}
+
+/**
+ * Looks up the property's street + number (+ optional bloc/sector) in the city's
+ * Map Editor `Risc seismic` / building database (cached in memory & localStorage).
+ */
+export async function lookupPropertySeismicMatch(
+  lead: Lead,
+  criteria?: PropertyCriteriaFormState | null
+): Promise<GeoSeismicBuildingItem | null> {
+  if (!hasStreetAndNumberAddress(lead, criteria)) return null;
+  const parts = extractPropertyAddressParts(lead, criteria);
+  const candidateCity = matchRomanianCityOption(parts.city) || "București";
+  try {
+    const { loadCityH3Bundle } = await importWithRetry(
+      () => import("../core/geo/svc_geo-grid-store"),
+      { reloadOnStale: false }
+    );
+    const { bundle, existsInDb } = await loadCityH3Bundle(candidateCity);
+    if (!existsInDb || !Array.isArray(bundle.seismicRisk?.items) || bundle.seismicRisk.items.length === 0) {
+      return null;
+    }
+    return matchSeismicBuildingByAddress(bundle.seismicRisk.items, {
+      strada: parts.strada,
+      numar: parts.numar,
+      bloc: parts.bloc,
+      sector: parts.sector,
+    });
+  } catch {
+    return null;
+  }
 }
 
 function mergeCommaSeparatedValues(...parts: Array<string | undefined>): string {
@@ -388,20 +464,34 @@ export async function autofillPropertyFromMapEditor(params: {
     }
   }
 
+  const candidateCity = matchRomanianCityOption(geocodedCity || addressParts.city) || "București";
+
+  const [{ loadCityH3Bundle }, { latLngToBaseCell, resolveH3PinContext }] = await Promise.all([
+    importWithRetry(() => import("../core/geo/svc_geo-grid-store"), { reloadOnStale: true }),
+    importWithRetry(() => import("../core/geo/utl_h3-engine"), { reloadOnStale: true }),
+  ]);
+
+  const { bundle, existsInDb } = await loadCityH3Bundle(candidateCity);
+
+  // Match building in Risc seismic / Regim înălțime database by street + number (+ optional bloc/sector)
+  const matchedBuilding = matchSeismicBuildingByAddress(bundle.seismicRisk?.items || [], {
+    strada: addressParts.strada,
+    numar: addressParts.numar,
+    bloc: addressParts.bloc,
+    sector: geocodedSector || addressParts.sector,
+  });
+
+  if ((lat === null || lng === null) && matchedBuilding && typeof matchedBuilding.lat === "number" && typeof matchedBuilding.lng === "number") {
+    lat = matchedBuilding.lat;
+    lng = matchedBuilding.lng;
+  }
+
   if (lat === null || lng === null || !Number.isFinite(lat) || !Number.isFinite(lng)) {
     throw new Error(
       "Nu am putut localiza coordonatele adresei pe hartă. Verifică strada, numărul și orașul."
     );
   }
 
-  const candidateCity = matchRomanianCityOption(geocodedCity || addressParts.city) || "București";
-
-  const [{ loadCityH3Bundle }, { latLngToBaseCell, resolveH3PinContext }] = await Promise.all([
-    import("../core/geo/svc_geo-grid-store"),
-    import("../core/geo/utl_h3-engine"),
-  ]);
-
-  const { bundle, existsInDb } = await loadCityH3Bundle(candidateCity);
   const hasAnyMapEditorData =
     existsInDb &&
     (Object.keys(bundle.grid.cellZones).length > 0 ||
@@ -409,7 +499,8 @@ export async function autofillPropertyFromMapEditor(params: {
       Object.keys(bundle.adminLayers.oras.cellZones).length > 0 ||
       Object.keys(bundle.adminLayers.sector.cellZones).length > 0 ||
       Object.keys(bundle.adminLayers.zona.cellZones).length > 0 ||
-      bundle.pois.pois.length > 0);
+      bundle.pois.pois.length > 0 ||
+      bundle.seismicRisk.items.length > 0);
 
   if (!hasAnyMapEditorData) {
     throw new Error(
@@ -441,7 +532,7 @@ export async function autofillPropertyFromMapEditor(params: {
     baseState.propertyCity;
 
   const resolvedSector = matchSectorOption(
-    sectorZone?.name || h3.sector || geocodedSector || baseState.sector,
+    sectorZone?.name || h3.sector || matchedBuilding?.sector || geocodedSector || baseState.sector,
     resolvedCity
   );
 
@@ -486,10 +577,24 @@ export async function autofillPropertyFromMapEditor(params: {
       ? h3.transportFields.troleibuze
       : baseState.transportTroleibuze;
 
+  // Building-level data from matched Risc seismic / Regim înălțime record
+  const formattedBuildingHeight = matchedBuilding?.heightRegime
+    ? formatHeightRegimeDisplay(matchedBuilding.heightRegime) || matchedBuilding.heightRegime
+    : "";
+  const nextTotalFloors = formattedBuildingHeight || baseState.totalFloors;
+  const nextAnulConstructiei = matchedBuilding?.yearBuilt || baseState.anulConstructiei;
+  const nextBloc = baseState.bloc || matchedBuilding?.bloc || "";
+  const mappedSeismicOption = matchedBuilding
+    ? mapSeismicCategoryToCrmOption(matchedBuilding.category)
+    : "";
+
   const filledCategories: string[] = [];
   if (orasZone?.name || bundle.grid.cityName) filledCategories.push("Oraș");
-  if (sectorZone?.name || h3.sector) filledCategories.push("Sector");
+  if (sectorZone?.name || h3.sector || matchedBuilding?.sector) filledCategories.push("Sector");
   if (rawZones.length > 0) filledCategories.push("Cartier / Zonă");
+  if (formattedBuildingHeight) filledCategories.push("Regim înălțime (Etaje bloc)");
+  if (matchedBuilding?.yearBuilt) filledCategories.push("An construcție");
+  if (mappedSeismicOption) filledCategories.push(`Risc seismic (${matchedBuilding?.category})`);
   if (
     h3.transportFields.metrou.length > 0 ||
     h3.transportFields.tramvaie.length > 0 ||
@@ -524,6 +629,9 @@ export async function autofillPropertyFromMapEditor(params: {
     sector: resolvedSector,
     strada: addressParts.strada,
     numar: addressParts.numar,
+    ...(nextBloc ? { bloc: nextBloc } : {}),
+    ...(nextTotalFloors ? { totalFloors: nextTotalFloors } : {}),
+    ...(nextAnulConstructiei ? { anulConstructiei: nextAnulConstructiei } : {}),
     zona: nextZonaStr,
     zoneList: nextZoneList,
     latitude: String(Number(lat.toFixed(6))),
@@ -548,7 +656,7 @@ export async function autofillPropertyFromMapEditor(params: {
     isOwnerVariant: true,
   });
 
-  // Preserve extra Map Editor details (Tren, Aeroport, Priveliște) and public map overlay layers
+  // Preserve extra Map Editor details (Tren, Aeroport, Priveliște, Risc seismic) and public map overlay layers
   const nextExtracted: any = rawPatch.extractedData ? { ...rawPatch.extractedData } : {};
   const approxLatNum = parseCoordValue(baseState.approxLatitude);
   const approxLngNum = parseCoordValue(baseState.approxLongitude);
@@ -599,6 +707,40 @@ export async function autofillPropertyFromMapEditor(params: {
       },
     };
   }
+  if (matchedBuilding) {
+    if (mappedSeismicOption) {
+      nextExtracted.crmData = {
+        ...(nextExtracted.crmData || {}),
+        caracteristici: {
+          ...(nextExtracted.crmData?.caracteristici || {}),
+          alteDetalii: {
+            ...(nextExtracted.crmData?.caracteristici?.alteDetalii || {}),
+            riscSeismic: mappedSeismicOption,
+          },
+        },
+      };
+    }
+    nextExtracted.seismicRiskMatch = {
+      id: matchedBuilding.id,
+      address: matchedBuilding.address,
+      category: matchedBuilding.category,
+      ...(matchedBuilding.bloc ? { bloc: matchedBuilding.bloc } : {}),
+      ...(matchedBuilding.corp ? { corp: matchedBuilding.corp } : {}),
+      ...(matchedBuilding.sector ? { sector: matchedBuilding.sector } : {}),
+      ...(matchedBuilding.yearBuilt ? { yearBuilt: matchedBuilding.yearBuilt } : {}),
+      ...(formattedBuildingHeight ? { heightRegime: formattedBuildingHeight } : {}),
+      ...(matchedBuilding.apartments ? { apartments: matchedBuilding.apartments } : {}),
+      ...(matchedBuilding.expertiseYear ? { expertiseYear: matchedBuilding.expertiseYear } : {}),
+      ...(matchedBuilding.technicalExpertName
+        ? { technicalExpertName: matchedBuilding.technicalExpertName }
+        : {}),
+      ...(matchedBuilding.previousCategories
+        ? { previousCategories: matchedBuilding.previousCategories }
+        : {}),
+      ...(matchedBuilding.notes ? { notes: matchedBuilding.notes } : {}),
+      matchedAt: new Date().toISOString(),
+    };
+  }
   rawPatch.extractedData = nextExtracted;
 
   const titleRule = automationSettingsService.getCachedTitleRule(tenantId);
@@ -631,5 +773,6 @@ export async function autofillPropertyFromMapEditor(params: {
     mergedPatch,
     filledCategories,
     pinWarning: h3.pinWarning,
+    matchedBuilding,
   };
 }

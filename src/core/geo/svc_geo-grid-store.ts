@@ -13,32 +13,41 @@ import {
   MAX_CELL_ZONE_ENTRIES,
   MAX_POI_SHARDS_PER_CITY,
   MAX_POIS_PER_CITY,
+  MAX_SEISMIC_ITEMS_PER_CITY,
+  MAX_SEISMIC_SHARDS_PER_CITY,
   MAX_ZONES_PER_CITY,
   POI_SHARD_MAX_BYTES,
   POI_SHARD_MAX_ITEMS,
+  SEISMIC_SHARD_MAX_BYTES,
+  SEISMIC_SHARD_MAX_ITEMS,
   type CityH3AdminLayerDoc,
   type CityH3Bundle,
   type CityH3GridDoc,
   type CityH3PoiShardDoc,
   type CityH3PoisDoc,
+  type CityH3SeismicRiskDoc,
+  type CityH3SeismicRiskShardDoc,
   type ConfiguredH3CitySummary,
   type GeoCellFeatureTag,
   type GeoExtraAdminLayerType,
   type GeoPoiItem,
+  type GeoSeismicBuildingItem,
   type GeoZoneDefinition,
   type H3PinResolutionResult,
 } from "./typ_h3-grid";
+import { isValidSeismicCategory } from "./utl_seismic-risk-parser";
 import { isValidBaseCell, latLngToBaseCell, resolveH3PinContext } from "./utl_h3-engine";
 import { matchRomanianCity } from "../../data/geoRegions";
 
 export const GEO_H3_CITIES_COLLECTION = "geo_h3_cities";
 export const GEO_H3_ADMIN_LAYERS_COLLECTION = "geo_h3_admin_layers";
 export const GEO_H3_CITY_POIS_COLLECTION = "geo_h3_city_pois";
+export const GEO_H3_SEISMIC_RISK_COLLECTION = "geo_h3_seismic_risk";
 
 const EXTRA_ADMIN_LAYER_TYPES: ReadonlyArray<GeoExtraAdminLayerType> = ["oras", "sector", "zona"];
 
 const MEMORY_CACHE_TTL_MS = 10 * 60 * 1000;
-const LOCAL_STORAGE_PREFIX = "brokr_geo_h3_bundle_v2:";
+const LOCAL_STORAGE_PREFIX = "brokr_geo_h3_bundle_v3:";
 
 interface CachedBundle {
   bundle: CityH3Bundle;
@@ -71,6 +80,7 @@ function readLocalCache(citySlug: string): CachedBundle | null {
     if (
       !parsed?.bundle?.grid ||
       !parsed?.bundle?.adminLayers ||
+      !parsed?.bundle?.seismicRisk ||
       parsed.bundle.grid.resolution !== H3_BASE_RESOLUTION
     ) {
       return null;
@@ -313,6 +323,139 @@ export function sanitizePoisForWrite(poisDoc: CityH3PoisDoc, actorEmail: string)
   };
 }
 
+export function splitSeismicItemsIntoShards(
+  items: GeoSeismicBuildingItem[]
+): GeoSeismicBuildingItem[][] {
+  if (items.length === 0) return [[]];
+  const chunks: GeoSeismicBuildingItem[][] = [];
+  let current: GeoSeismicBuildingItem[] = [];
+  let currentBytes = 0;
+
+  for (const item of items) {
+    const itemBytes = estimateJsonByteSize(item) + 8;
+    const wouldExceedItems = current.length >= SEISMIC_SHARD_MAX_ITEMS;
+    const wouldExceedBytes = current.length > 0 && currentBytes + itemBytes > SEISMIC_SHARD_MAX_BYTES;
+
+    if (wouldExceedItems || wouldExceedBytes) {
+      chunks.push(current);
+      if (chunks.length >= 1 + MAX_SEISMIC_SHARDS_PER_CITY) {
+        return chunks;
+      }
+      current = [];
+      currentBytes = 0;
+    }
+
+    current.push(item);
+    currentBytes += itemBytes;
+  }
+
+  if (current.length > 0) {
+    chunks.push(current);
+  }
+  return chunks.length > 0 ? chunks : [[]];
+}
+
+export function sanitizeSeismicRiskForWrite(
+  seismicDoc: CityH3SeismicRiskDoc | undefined,
+  citySlugFallback: string,
+  cityNameFallback: string,
+  actorEmail: string
+): CityH3SeismicRiskDoc {
+  const citySlug =
+    cityNameToSlug(seismicDoc?.citySlug || seismicDoc?.cityName || citySlugFallback) ||
+    "bucuresti";
+  const now = new Date().toISOString();
+
+  const cleanedItems: GeoSeismicBuildingItem[] = (
+    Array.isArray(seismicDoc?.items) ? seismicDoc!.items : []
+  )
+    .slice(0, MAX_SEISMIC_ITEMS_PER_CITY)
+    .map((item) => {
+      const id = String(item.id || "")
+        .trim()
+        .replace(/[^a-zA-Z0-9_:-]/g, "")
+        .slice(0, 80);
+      const addressKey = String(item.addressKey || "").trim().slice(0, 160);
+      const address = String(item.address || "").trim().slice(0, 220);
+      const latNum = typeof item.lat === "number" ? Number(item.lat) : NaN;
+      const lngNum = typeof item.lng === "number" ? Number(item.lng) : NaN;
+      const hasCoords = Number.isFinite(latNum) && Number.isFinite(lngNum);
+      const rawH3 = String(item.h3Index || "").trim();
+      const validH3 = isValidBaseCell(rawH3)
+        ? rawH3
+        : hasCoords
+          ? latLngToBaseCell(latNum, lngNum)
+          : "";
+      const sourceType =
+        item.sourceType === "url" ||
+        item.sourceType === "file" ||
+        item.sourceType === "text" ||
+        item.sourceType === "manual"
+          ? item.sourceType
+          : "text";
+
+      return {
+        id,
+        addressKey,
+        address,
+        ...(item.street ? { street: String(item.street).trim().slice(0, 140) } : {}),
+        ...(item.number ? { number: String(item.number).trim().slice(0, 40) } : {}),
+        ...(item.bloc ? { bloc: String(item.bloc).trim().slice(0, 32) } : {}),
+        ...(item.corp ? { corp: String(item.corp).trim().slice(0, 32) } : {}),
+        ...(item.sector ? { sector: String(item.sector).trim().slice(0, 32) } : {}),
+        category: isValidSeismicCategory(item.category) ? item.category : "Necategorizat",
+        ...(item.previousCategories
+          ? { previousCategories: String(item.previousCategories).trim().slice(0, 120) }
+          : {}),
+        ...(item.yearBuilt ? { yearBuilt: String(item.yearBuilt).trim().slice(0, 16) } : {}),
+        ...(item.heightRegime
+          ? { heightRegime: String(item.heightRegime).trim().slice(0, 48) }
+          : {}),
+        ...(item.apartments ? { apartments: String(item.apartments).trim().slice(0, 16) } : {}),
+        ...(item.expertiseYear
+          ? { expertiseYear: String(item.expertiseYear).trim().slice(0, 16) }
+          : {}),
+        ...(item.technicalExpertName
+          ? { technicalExpertName: String(item.technicalExpertName).trim().slice(0, 140) }
+          : {}),
+        ...(item.notes ? { notes: String(item.notes).trim().slice(0, 240) } : {}),
+        ...(hasCoords
+          ? {
+              lat: Number(latNum.toFixed(6)),
+              lng: Number(lngNum.toFixed(6)),
+              ...(validH3 ? { h3Index: validH3 } : {}),
+            }
+          : {}),
+        sourceType,
+        ...(item.sourceLabel
+          ? { sourceLabel: String(item.sourceLabel).trim().slice(0, 160) }
+          : {}),
+        ...(item.manualLocked ? { manualLocked: true } : {}),
+        createdAt: String(item.createdAt || now).trim().slice(0, 64),
+        updatedAt: String(item.updatedAt || now).trim().slice(0, 64),
+      };
+    })
+    .filter((item) => item.id.length > 0 && item.addressKey.length > 0 && item.address.length > 0);
+
+  return {
+    citySlug,
+    cityName: String(seismicDoc?.cityName || cityNameFallback || citySlug).trim().slice(0, 100),
+    resolution: H3_BASE_RESOLUTION,
+    items: cleanedItems,
+    ...(seismicDoc?.lastSourceUrl
+      ? { lastSourceUrl: String(seismicDoc.lastSourceUrl).trim().slice(0, 1024) }
+      : {}),
+    ...(seismicDoc?.lastImportMethod
+      ? { lastImportMethod: seismicDoc.lastImportMethod }
+      : {}),
+    ...(seismicDoc?.lastImportSummary
+      ? { lastImportSummary: String(seismicDoc.lastImportSummary).trim().slice(0, 500) }
+      : {}),
+    updatedBy: String(actorEmail || seismicDoc?.updatedBy || "super_admin").trim().slice(0, 160),
+    updatedAt: now,
+  };
+}
+
 export async function loadCityH3Bundle(
   cityName: string,
   options?: { forceRefresh?: boolean }
@@ -337,21 +480,23 @@ export async function loadCityH3Bundle(
   }
 
   try {
-    const [gridSnap, poisSnap, ...extraAdminSnaps] = await Promise.all([
+    const [gridSnap, poisSnap, seismicSnap, ...extraAdminSnaps] = await Promise.all([
       getDoc(doc(db, GEO_H3_CITIES_COLLECTION, citySlug)),
       getDoc(doc(db, GEO_H3_CITY_POIS_COLLECTION, citySlug)),
+      getDoc(doc(db, GEO_H3_SEISMIC_RISK_COLLECTION, citySlug)).catch(() => null),
       ...EXTRA_ADMIN_LAYER_TYPES.map((lt) =>
         getDoc(doc(db, GEO_H3_ADMIN_LAYERS_COLLECTION, buildAdminLayerDocId(citySlug, lt))).catch(
           () => null
         )
       ),
     ]);
-    recordClientFirestoreOps({ reads: 2 + EXTRA_ADMIN_LAYER_TYPES.length });
+    recordClientFirestoreOps({ reads: 3 + EXTRA_ADMIN_LAYER_TYPES.length });
 
     const fallback = createEmptyCityH3Bundle(canonicalCity);
     const existsInDb =
       gridSnap.exists() ||
       poisSnap.exists() ||
+      Boolean(seismicSnap && seismicSnap.exists()) ||
       extraAdminSnaps.some((s) => Boolean(s && s.exists()));
 
     const grid: CityH3GridDoc = gridSnap.exists()
@@ -435,7 +580,51 @@ export async function loadCityH3Bundle(
       };
     }
 
-    const bundle: CityH3Bundle = { grid, adminLayers, pois };
+    let seismicRisk: CityH3SeismicRiskDoc = fallback.seismicRisk;
+    if (seismicSnap && seismicSnap.exists()) {
+      const rawSeismicDoc = seismicSnap.data() as Partial<CityH3SeismicRiskDoc>;
+      const primaryItems: GeoSeismicBuildingItem[] = Array.isArray(rawSeismicDoc?.items)
+        ? rawSeismicDoc.items
+        : [];
+      const seismicShardCount = Math.max(
+        0,
+        Math.min(MAX_SEISMIC_SHARDS_PER_CITY, Math.floor(Number(rawSeismicDoc?.shardCount || 0)))
+      );
+
+      let allSeismicItems: GeoSeismicBuildingItem[] = primaryItems;
+      if (seismicShardCount > 0) {
+        const sSnaps = await Promise.all(
+          Array.from({ length: seismicShardCount }, (_, idx) =>
+            getDoc(
+              doc(db, GEO_H3_SEISMIC_RISK_COLLECTION, citySlug, "shards", String(idx))
+            ).catch(() => null)
+          )
+        );
+        recordClientFirestoreOps({ reads: seismicShardCount });
+        const merged: GeoSeismicBuildingItem[] = [...primaryItems];
+        for (const sSnap of sSnaps) {
+          if (sSnap && sSnap.exists()) {
+            const sData = sSnap.data() as Partial<CityH3SeismicRiskShardDoc>;
+            if (Array.isArray(sData?.items)) {
+              merged.push(...sData.items);
+            }
+          }
+        }
+        allSeismicItems = merged;
+      }
+
+      seismicRisk = {
+        ...fallback.seismicRisk,
+        ...rawSeismicDoc,
+        citySlug,
+        cityName: grid.cityName,
+        resolution: H3_BASE_RESOLUTION,
+        items: allSeismicItems,
+        shardCount: seismicShardCount,
+      };
+    }
+
+    const bundle: CityH3Bundle = { grid, adminLayers, pois, seismicRisk };
     writeLocalCache(citySlug, { bundle, existsInDb, fetchedAt: Date.now() });
     return { bundle, existsInDb };
   } catch (err) {
@@ -448,6 +637,12 @@ export async function saveCityH3Bundle(bundle: CityH3Bundle): Promise<CityH3Bund
   const actorEmail = auth.currentUser?.email || auth.currentUser?.uid || "super_admin";
   const cleanGrid = sanitizeGridForWrite(bundle.grid, actorEmail);
   const cleanPois = sanitizePoisForWrite(bundle.pois, actorEmail);
+  const cleanSeismic = sanitizeSeismicRiskForWrite(
+    bundle.seismicRisk,
+    cleanGrid.citySlug,
+    cleanGrid.cityName,
+    actorEmail
+  );
 
   const cleanAdminLayers: Record<GeoExtraAdminLayerType, CityH3AdminLayerDoc> = {
     oras: sanitizeAdminLayerForWrite(
@@ -511,9 +706,61 @@ export async function saveCityH3Bundle(bundle: CityH3Bundle): Promise<CityH3Bund
     updatedAt: cleanPois.updatedAt,
   };
 
+  // Split Seismic Risk items into Firestore-safe chunks
+  const seismicChunks = splitSeismicItemsIntoShards(cleanSeismic.items);
+  const primarySeismicChunk = seismicChunks[0] || [];
+  const overflowSeismicChunks = seismicChunks.slice(1);
+  const persistedAllSeismic = seismicChunks.flat();
+
+  const overflowSeismicShardDocs: CityH3SeismicRiskShardDoc[] = overflowSeismicChunks.map(
+    (chunk, idx) => ({
+      citySlug: cleanSeismic.citySlug,
+      shardIndex: idx,
+      resolution: H3_BASE_RESOLUTION,
+      items: chunk,
+      updatedBy: cleanSeismic.updatedBy,
+      updatedAt: cleanSeismic.updatedAt,
+    })
+  );
+
+  const primarySeismicBytes = estimateJsonByteSize({
+    citySlug: cleanSeismic.citySlug,
+    cityName: cleanSeismic.cityName,
+    resolution: H3_BASE_RESOLUTION,
+    items: primarySeismicChunk,
+    updatedBy: cleanSeismic.updatedBy,
+    updatedAt: cleanSeismic.updatedAt,
+  });
+  const overflowSeismicBytes = overflowSeismicShardDocs.reduce(
+    (sum, s) => sum + estimateJsonByteSize(s),
+    0
+  );
+  const totalSeismicBytes = Math.min(50_000_000, primarySeismicBytes + overflowSeismicBytes);
+
+  const primarySeismicDoc: CityH3SeismicRiskDoc = {
+    citySlug: cleanSeismic.citySlug,
+    cityName: cleanSeismic.cityName,
+    resolution: H3_BASE_RESOLUTION,
+    items: primarySeismicChunk,
+    shardCount: overflowSeismicShardDocs.length,
+    totalCount: persistedAllSeismic.length,
+    totalBytes: totalSeismicBytes,
+    ...(cleanSeismic.lastSourceUrl ? { lastSourceUrl: cleanSeismic.lastSourceUrl } : {}),
+    ...(cleanSeismic.lastImportMethod ? { lastImportMethod: cleanSeismic.lastImportMethod } : {}),
+    ...(cleanSeismic.lastImportSummary
+      ? { lastImportSummary: cleanSeismic.lastImportSummary }
+      : {}),
+    updatedBy: cleanSeismic.updatedBy,
+    updatedAt: cleanSeismic.updatedAt,
+  };
+
   const prevShardCount = Math.max(
     Math.floor(Number(bundle.pois?.shardCount || 0)),
     Math.floor(Number(memoryCache.get(cleanPois.citySlug)?.bundle?.pois?.shardCount || 0))
+  );
+  const prevSeismicShardCount = Math.max(
+    Math.floor(Number(bundle.seismicRisk?.shardCount || 0)),
+    Math.floor(Number(memoryCache.get(cleanSeismic.citySlug)?.bundle?.seismicRisk?.shardCount || 0))
   );
 
   const writes: Array<Promise<void>> = [
@@ -533,11 +780,48 @@ export async function saveCityH3Bundle(bundle: CityH3Bundle): Promise<CityH3Bund
     ),
   ];
 
+  // Persist seismic risk doc if it has items, metadata, or previously existed in cache/bundle
+  const shouldPersistSeismic =
+    persistedAllSeismic.length > 0 ||
+    Boolean(cleanSeismic.lastSourceUrl) ||
+    Boolean(cleanSeismic.lastImportSummary) ||
+    prevSeismicShardCount > 0 ||
+    Boolean(memoryCache.get(cleanSeismic.citySlug)?.bundle?.seismicRisk?.totalCount);
+
+  if (shouldPersistSeismic) {
+    writes.push(
+      setDoc(doc(db, GEO_H3_SEISMIC_RISK_COLLECTION, cleanSeismic.citySlug), primarySeismicDoc),
+      ...overflowSeismicShardDocs.map((shardDoc) =>
+        setDoc(
+          doc(
+            db,
+            GEO_H3_SEISMIC_RISK_COLLECTION,
+            cleanSeismic.citySlug,
+            "shards",
+            String(shardDoc.shardIndex)
+          ),
+          shardDoc
+        )
+      )
+    );
+  }
+
   // Clean up any excess stale shards if the city shrunk below previous shardCount
   for (let staleIdx = overflowShardDocs.length; staleIdx < prevShardCount; staleIdx++) {
     writes.push(
       deleteDoc(
         doc(db, GEO_H3_CITY_POIS_COLLECTION, cleanPois.citySlug, "shards", String(staleIdx))
+      ).catch(() => {})
+    );
+  }
+  for (
+    let staleIdx = overflowSeismicShardDocs.length;
+    staleIdx < prevSeismicShardCount;
+    staleIdx++
+  ) {
+    writes.push(
+      deleteDoc(
+        doc(db, GEO_H3_SEISMIC_RISK_COLLECTION, cleanSeismic.citySlug, "shards", String(staleIdx))
       ).catch(() => {})
     );
   }
@@ -570,6 +854,13 @@ export async function saveCityH3Bundle(bundle: CityH3Bundle): Promise<CityH3Bund
       poiCount,
       totalBytes,
     },
+    seismicRisk: {
+      ...cleanSeismic,
+      items: persistedAllSeismic,
+      shardCount: overflowSeismicShardDocs.length,
+      totalCount: persistedAllSeismic.length,
+      totalBytes: totalSeismicBytes,
+    },
   };
   writeLocalCache(cleanGrid.citySlug, {
     bundle: saved,
@@ -595,16 +886,18 @@ export async function createCityH3Entry(cityName: string): Promise<CityH3Bundle>
 export async function listConfiguredH3Cities(): Promise<ConfiguredH3CitySummary[]> {
   if (!auth.currentUser) return [];
   try {
-    const [citiesSnap, poisSnap, adminLayersSnap] = await Promise.all([
+    const [citiesSnap, poisSnap, adminLayersSnap, seismicSnap] = await Promise.all([
       getDocs(query(collection(db, GEO_H3_CITIES_COLLECTION), limit(60))),
       getDocs(query(collection(db, GEO_H3_CITY_POIS_COLLECTION), limit(60))).catch(() => null),
       getDocs(query(collection(db, GEO_H3_ADMIN_LAYERS_COLLECTION), limit(180))).catch(() => null),
+      getDocs(query(collection(db, GEO_H3_SEISMIC_RISK_COLLECTION), limit(60))).catch(() => null),
     ]);
 
     const readCount =
       Math.max(1, citiesSnap.size) +
       (poisSnap ? Math.max(1, poisSnap.size) : 0) +
-      (adminLayersSnap ? Math.max(1, adminLayersSnap.size) : 0);
+      (adminLayersSnap ? Math.max(1, adminLayersSnap.size) : 0) +
+      (seismicSnap ? Math.max(1, seismicSnap.size) : 0);
     recordClientFirestoreOps({ reads: readCount });
 
     const poisByCity = new Map<
@@ -631,6 +924,32 @@ export async function listConfiguredH3Cities(): Promise<ConfiguredH3CitySummary[
         poisByCity.set(d.id, {
           transportCount,
           poiCount,
+          bytes: typeof data.totalBytes === "number" ? data.totalBytes : estimateJsonByteSize(data),
+          updatedAt: data.updatedAt || "",
+        });
+      }
+    }
+
+    const seismicByCity = new Map<
+      string,
+      { count: number; heightCount: number; bytes: number; updatedAt: string }
+    >();
+    if (seismicSnap) {
+      for (const d of seismicSnap.docs) {
+        const data = d.data() as Partial<CityH3SeismicRiskDoc>;
+        const itemsList = Array.isArray(data.items) ? data.items : [];
+        const count =
+          typeof data.totalCount === "number"
+            ? data.totalCount
+            : itemsList.length;
+        const primaryHeightCount = itemsList.filter((it) => Boolean(it?.heightRegime)).length;
+        const heightCount =
+          typeof data.totalCount === "number" && itemsList.length > 0 && data.totalCount > itemsList.length
+            ? Math.round((primaryHeightCount / itemsList.length) * data.totalCount)
+            : primaryHeightCount;
+        seismicByCity.set(d.id, {
+          count,
+          heightCount,
           bytes: typeof data.totalBytes === "number" ? data.totalBytes : estimateJsonByteSize(data),
           updatedAt: data.updatedAt || "",
         });
@@ -672,16 +991,24 @@ export async function listConfiguredH3Cities(): Promise<ConfiguredH3CitySummary[
 
       const extraAdmin = extraAdminByCity.get(d.id);
       const poisInfo = poisByCity.get(d.id);
+      const seismicInfo = seismicByCity.get(d.id);
 
       const adminCount = cartierZonesCount + (extraAdmin?.extraZones || 0);
       const transportCount = poisInfo?.transportCount || 0;
       const poiCount = poisInfo?.poiCount || 0;
-      const dataSizeBytes = gridBytes + (extraAdmin?.bytes || 0) + (poisInfo?.bytes || 0);
+      const seismicRiskCount = seismicInfo?.count || 0;
+      const heightRegimeCount = seismicInfo?.heightCount || 0;
+      const dataSizeBytes =
+        gridBytes +
+        (extraAdmin?.bytes || 0) +
+        (poisInfo?.bytes || 0) +
+        (seismicInfo?.bytes || 0);
 
       const latestUpdatedAt = [
         data.updatedAt || "",
         extraAdmin?.updatedAt || "",
         poisInfo?.updatedAt || "",
+        seismicInfo?.updatedAt || "",
       ]
         .filter(Boolean)
         .sort()
@@ -694,6 +1021,8 @@ export async function listConfiguredH3Cities(): Promise<ConfiguredH3CitySummary[
         adminCount,
         transportCount,
         poiCount,
+        seismicRiskCount,
+        heightRegimeCount,
         zoneCount: cartierZonesCount,
         cellCount: cartierCellsCount + (extraAdmin?.extraCells || 0),
         dataSizeBytes,
@@ -705,8 +1034,8 @@ export async function listConfiguredH3Cities(): Promise<ConfiguredH3CitySummary[
     summaries.sort((a, b) => {
       if (a.citySlug === "bucuresti" && b.citySlug !== "bucuresti") return -1;
       if (b.citySlug === "bucuresti" && a.citySlug !== "bucuresti") return 1;
-      const totalA = a.adminCount + a.transportCount + a.poiCount;
-      const totalB = b.adminCount + b.transportCount + b.poiCount;
+      const totalA = a.adminCount + a.transportCount + a.poiCount + (a.seismicRiskCount || 0);
+      const totalB = b.adminCount + b.transportCount + b.poiCount + (b.seismicRiskCount || 0);
       if (totalB !== totalA) return totalB - totalA;
       return a.cityName.localeCompare(b.cityName, "ro");
     });

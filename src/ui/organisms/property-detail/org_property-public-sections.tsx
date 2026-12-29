@@ -20,6 +20,7 @@ import { sanitizePublicMapEditorOverlayData } from "../../../core/geo/typ_h3-gri
 import { normalizeLocationPublishMode } from "../../../utils/locationPrivacyUtils";
 import type { PublicShareLocationPayload } from "./org_property-public-map";
 import { formatAvailabilityDisplayDate } from "../../../utils/availabilityDateUtils";
+import { formatHeightRegimeDisplay } from "../../../core/geo/utl_height-regime";
 
 const OrgPropertyPublicMap = lazyWithRetry(() =>
   import("./org_property-public-map").then((m) => ({ default: m.OrgPropertyPublicMap }))
@@ -320,7 +321,10 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
               <PublicField label="Camere" value={syncedCriteria.selectedRooms.join(", ")} />
               <PublicField label="Băi" value={syncedCriteria.selectedBaths.join(", ")} />
               <PublicField label="Etaj" value={syncedCriteria.selectedFloors.join(", ")} />
-              <PublicField label="Etaje bloc" value={syncedCriteria.totalFloors} />
+              <PublicField
+                label="Etaje bloc"
+                value={formatHeightRegimeDisplay(syncedCriteria.totalFloors)}
+              />
               <PublicField label="Mobilare" value={syncedCriteria.mobilare} />
               <PublicField label="Utilare" value={syncedCriteria.utilare} />
               <PublicField label="Tip parcare" value={syncedCriteria.tipParcare} />

@@ -7,6 +7,7 @@ import {
   normalizeLocationPublishMode,
 } from "../../utils/locationPrivacyUtils";
 import type { PropertyCriteriaFormState } from "../crm/cfg_property-criteria";
+import { getHeightRegimeStories } from "../geo/utl_height-regime";
 import { getMatchingCatalog } from "./cfg_matching-catalog";
 import type {
   MatchingAttributeDefinition,
@@ -205,6 +206,13 @@ function extractAttributeValueFromCriteria(
       return extractCererePriceValue(lead, criteria);
     }
     return parseMatchingNumber(criteria.pret || lead.price);
+  }
+
+  // Special handling for totalFloors formatted as S4+D+P+10E+2Er+2M
+  if (fieldSpec === "totalFloors") {
+    const stories = getHeightRegimeStories(criteria.totalFloors);
+    if (stories !== null) return stories;
+    return parseMatchingNumber(criteria.totalFloors);
   }
 
   // Numeric range fields on Cerere ("minField..maxField")

@@ -32,6 +32,7 @@ import { OrgPropertyPhotoLightbox } from "../ui/organisms/property-detail/org_pr
 import { OrgPropertyPublicSections } from "../ui/organisms/property-detail/org_property-public-sections";
 import { OrgPropertyPublishingSection } from "../ui/organisms/portals/org_property-publishing-section";
 import { OrgMapEditorAiBanner } from "../ui/organisms/property-detail/org_map-editor-ai-banner";
+import { OrgPropertySeismicRiskBanner } from "../ui/organisms/property-detail/org_property-seismic-risk-banner";
 import type { SelectedGeneratedContractItem } from "../ui/molecules/common/mol_generated-contracts-picker";
 import type { PortalValidationIssue } from "../core/portals/typ_portal-provider";
 import {
@@ -394,6 +395,10 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                 allProperties={allProperties}
                 onUpdateLead={onUpdateLead || handleNoopUpdate}
                 onCompleted={triggerValidationRefresh}
+              />
+              <OrgPropertySeismicRiskBanner
+                lead={lead}
+                syncedCriteria={syncedCriteria}
               />
               <CriteriaDetailSections
                 lead={lead}

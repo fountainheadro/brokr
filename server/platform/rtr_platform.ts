@@ -67,6 +67,8 @@ import { platformPortalsRouter } from "./rtr_platform-portals";
 import { platformNewsAdminRouter } from "../news/rtr_news";
 import { handleOverpassGeoGridImport } from "../maps/hdl_overpass-import";
 import { handleAlignReferenceImage } from "../maps/hdl_align-reference-image";
+import { handleSeismicRiskParse } from "../maps/hdl_seismic-risk-import";
+import { handleSeismicRiskGeocode } from "../maps/hdl_seismic-risk-geocode";
 
 export const platformRouter = Router();
 
@@ -100,6 +102,8 @@ platformRouter.use("/portals", platformPortalsRouter);
 platformRouter.use("/news", platformNewsAdminRouter);
 platformRouter.post("/geo-grid/overpass-import", handleOverpassGeoGridImport);
 platformRouter.post("/geo-grid/align-reference-image", handleAlignReferenceImage);
+platformRouter.post("/geo-grid/seismic-risk/parse", handleSeismicRiskParse);
+platformRouter.post("/geo-grid/seismic-risk/geocode", handleSeismicRiskGeocode);
 
 /**
  * GET /api/platform/me

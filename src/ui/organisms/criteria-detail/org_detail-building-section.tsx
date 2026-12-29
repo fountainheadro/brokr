@@ -23,6 +23,8 @@ import { InlineDetailField } from "../../../components/InlineDetailField";
 import { DetailImobilLocationSpecs } from "./org_detail-building-location-specs";
 import type { PortalFieldIssuesMap } from "../../../core/portals/cfg_portal-field-targets";
 import { AtmFieldValidationMessage } from "../../atoms/common/atm_field-validation-message";
+import { formatHeightRegimeDisplay } from "../../../core/geo/utl_height-regime";
+import { MolHeightRegimeInput } from "../../molecules/common/mol_height-regime-input";
 
 export interface DetailImobilSectionProps {
   activeState: PropertyCriteriaFormState;
@@ -215,15 +217,25 @@ export const DetailImobilSection: React.FC<DetailImobilSectionProps> = React.mem
               />
             )}
 
-            <InlineDetailField
-              label="Etaje bloc"
-              type="text"
-              isEditing={isEditing}
-              value={activeState.totalFloors || "-"}
-              editValue={draft.totalFloors}
-              placeholder="ex. 8"
-              onChange={(v) => setField("totalFloors", v)}
-            />
+            {isEditing ? (
+              <div className="min-w-0 font-sans">
+                <div className="text-[13px] sm:text-[11px] font-medium text-gray-500 mb-1">
+                  Etaje bloc
+                </div>
+                <MolHeightRegimeInput
+                  value={draft.totalFloors}
+                  onChange={(v) => setField("totalFloors", v)}
+                  disabled={isSaving}
+                  compact
+                />
+              </div>
+            ) : (
+              <InlineDetailField
+                label="Etaje bloc"
+                isEditing={false}
+                value={formatHeightRegimeDisplay(activeState.totalFloors) || "-"}
+              />
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

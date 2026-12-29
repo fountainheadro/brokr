@@ -16,6 +16,7 @@ import {
   CARTIER_CATEGORY_META,
   getAdminLayerData,
   isBucharestCity,
+  SEISMIC_RISK_CATEGORY_META,
   TRANSPORT_CATEGORY_META,
   type CityH3Bundle,
   type GeoAdminLayerType,
@@ -24,12 +25,16 @@ import {
   type GeoPoiCategory,
   type GeoPoiItem,
   type GeoPoiKind,
+  type GeoSeismicRiskCategory,
   type GeoTransportCategory,
   type H3TestPinAreaSummary,
 } from "../../../../core/geo/typ_h3-grid";
 import type {
   GeoStudioLayerVisibility,
   GeoStudioTool,
+  PendingSeismicImportState,
+  SeismicGeocodeProgress,
+  SeismicImportRequest,
 } from "../../../../hooks/useGeoGridStudio";
 import {
   AtmButton,
@@ -39,8 +44,14 @@ import {
   type AtmSelectOption,
 } from "../../../atoms/common";
 import { MolFormField } from "../../../molecules/common/mol_form-field";
+import {
+  HEIGHT_BAND_META,
+  type GeoHeightBandId,
+} from "../../../../core/geo/utl_height-regime";
 import { OrgGeoTestPinPanel } from "./org_geo-test-pin-panel";
 import { OrgGeoZonesTab } from "./org_geo-zones-tab";
+import { OrgGeoSeismicRiskPanel } from "./org_geo-seismic-risk-panel";
+import { OrgGeoHeightRegimePanel } from "./org_geo-height-regime-panel";
 
 export interface OrgGeoGridSidebarProps {
   cityName: string;
@@ -49,18 +60,27 @@ export interface OrgGeoGridSidebarProps {
   activeAdminLayer: GeoAdminLayerType;
   activeZoneId: string | null;
   activePoiId: string | null;
+  activeSeismicId: string | null;
   activeTool: GeoStudioTool;
   scrollToZoneNonce: number;
   scrollToPoiNonce: number;
   layers: GeoStudioLayerVisibility;
   visibleTransportCategories: Record<GeoTransportCategory, boolean>;
   visiblePoiCategories: Record<GeoCartierCategory, boolean>;
+  visibleSeismicCategories: Record<GeoSeismicRiskCategory, boolean>;
+  visibleHeightBands: Record<GeoHeightBandId, boolean>;
   isImporting: boolean;
+  isImportingSeismic: boolean;
+  isGeocodingSeismic?: boolean;
+  seismicGeocodeProgress?: SeismicGeocodeProgress | null;
+  pendingSeismicImport: PendingSeismicImportState | null;
   stats: {
     adminTotalCount: number;
     adminLayerCounts: Record<GeoAdminLayerType, number>;
     transportCount: number;
     poiCount: number;
+    seismicRiskCount: number;
+    heightRegimeCount: number;
     zoneCellCounts: Record<string, number>;
   };
   testPin: { lat: number; lng: number } | null;
@@ -68,10 +88,12 @@ export interface OrgGeoGridSidebarProps {
   selectedPoiPoint: { lat: number; lng: number; h3Index: string } | null;
   statusMessage?: string | null;
   errorMessage?: string | null;
+  onSelectGroup?: (group: GeoParentGroup) => void;
   onSelectAdminLayer: (layer: GeoAdminLayerType) => void;
   onToolChange: (tool: GeoStudioTool) => void;
   onSelectZone: (id: string) => void;
   onSelectPoi: (id: string) => void;
+  onSelectSeismic: (id: string) => void;
   onCreateZone: (input: {
     name: string;
     color: string;
@@ -88,6 +110,10 @@ export interface OrgGeoGridSidebarProps {
   onToggleTransportCategory: (cat: GeoTransportCategory) => void;
   onSelectPoiCategoryFilter: (cat: "all" | GeoCartierCategory) => void;
   onTogglePoiCategory: (cat: GeoCartierCategory) => void;
+  onSelectSeismicCategoryFilter: (cat: "all" | GeoSeismicRiskCategory) => void;
+  onToggleSeismicCategory: (cat: GeoSeismicRiskCategory) => void;
+  onSelectHeightBandFilter: (band: "all" | GeoHeightBandId) => void;
+  onToggleHeightBand: (band: GeoHeightBandId) => void;
   onImportOverpass: (opts: {
     includeEnvironment: boolean;
     includePois: boolean;
@@ -107,6 +133,14 @@ export interface OrgGeoGridSidebarProps {
   ) => void;
   onTogglePoiLock: (id: string) => void;
   onDeletePoi: (id: string) => void;
+  onParseSeismicSource: (payload: SeismicImportRequest) => void;
+  onApplyPendingSeismicImport: (options?: { removeMissing?: boolean }) => void;
+  onCancelPendingSeismicImport: () => void;
+  onGeocodeMissingSeismic?: (options?: { forceRetry?: boolean }) => void;
+  onStopSeismicGeocoding?: () => void;
+  onToggleSeismicLock: (id: string) => void;
+  onUpdateSeismicCategory: (id: string, category: GeoSeismicRiskCategory) => void;
+  onDeleteSeismicItem: (id: string) => void;
 }
 
 const TRANSPORT_LABEL_MAP: Record<string, string> = Object.fromEntries(
@@ -124,23 +158,32 @@ export const OrgGeoGridSidebar: React.FC<OrgGeoGridSidebarProps> = React.memo(
     activeAdminLayer,
     activeZoneId,
     activePoiId,
+    activeSeismicId,
     activeTool,
     scrollToZoneNonce,
     scrollToPoiNonce,
     layers,
     visibleTransportCategories,
     visiblePoiCategories,
+    visibleSeismicCategories,
+    visibleHeightBands,
     isImporting,
+    isImportingSeismic,
+    isGeocodingSeismic = false,
+    seismicGeocodeProgress = null,
+    pendingSeismicImport,
     stats,
     testPin,
     testAreaSummary,
     selectedPoiPoint,
     statusMessage,
     errorMessage,
+    onSelectGroup,
     onSelectAdminLayer,
     onToolChange,
     onSelectZone,
     onSelectPoi,
+    onSelectSeismic,
     onCreateZone,
     onUpdateZone,
     onDeleteZone,
@@ -149,11 +192,23 @@ export const OrgGeoGridSidebar: React.FC<OrgGeoGridSidebarProps> = React.memo(
     onToggleTransportCategory,
     onSelectPoiCategoryFilter,
     onTogglePoiCategory,
+    onSelectSeismicCategoryFilter,
+    onToggleSeismicCategory,
+    onSelectHeightBandFilter,
+    onToggleHeightBand,
     onImportOverpass,
     onAddManualPoi,
     onUpdatePoi,
     onTogglePoiLock,
     onDeletePoi,
+    onParseSeismicSource,
+    onApplyPendingSeismicImport,
+    onCancelPendingSeismicImport,
+    onGeocodeMissingSeismic,
+    onStopSeismicGeocoding,
+    onToggleSeismicLock,
+    onUpdateSeismicCategory,
+    onDeleteSeismicItem,
   }) => {
     const isBucharest = isBucharestCity(cityName);
 
@@ -215,6 +270,8 @@ export const OrgGeoGridSidebar: React.FC<OrgGeoGridSidebarProps> = React.memo(
           ...adminItems,
           { key: "transportPois" as const, label: "Transport" },
           { key: "poiItems" as const, label: "Puncte de interes" },
+          { key: "seismicRisk" as const, label: "Risc seismic" },
+          { key: "heightRegime" as const, label: "Regim înălțime" },
         ];
       }
       if (activeGroup === "administrativ") {
@@ -411,6 +468,46 @@ export const OrgGeoGridSidebar: React.FC<OrgGeoGridSidebarProps> = React.memo(
                     className="!h-6 !px-2 !text-[12px] sm:text-[10px] !gap-1"
                   >
                     {cat.label}
+                  </AtmButton>
+                );
+              })}
+
+            {activeGroup === "risc_seismic" &&
+              SEISMIC_RISK_CATEGORY_META.map((cat) => {
+                const isOn = Boolean(visibleSeismicCategories[cat.id]);
+                return (
+                  <AtmButton
+                    key={cat.id}
+                    type="button"
+                    variant={isOn ? "primary" : "secondary"}
+                    size="sm"
+                    onClick={() => onToggleSeismicCategory(cat.id)}
+                    leftIcon={isOn ? <Eye size={10} /> : <EyeOff size={10} />}
+                    className="!h-6 !px-2 !text-[12px] sm:text-[10px] !gap-1"
+                  >
+                    {cat.shortLabel}
+                  </AtmButton>
+                );
+              })}
+
+            {activeGroup === "regim_inaltime" &&
+              HEIGHT_BAND_META.map((band) => {
+                const isOn = Boolean(visibleHeightBands[band.id]);
+                return (
+                  <AtmButton
+                    key={band.id}
+                    type="button"
+                    variant={isOn ? "primary" : "secondary"}
+                    size="sm"
+                    onClick={() => onToggleHeightBand(band.id)}
+                    leftIcon={isOn ? <Eye size={10} /> : <EyeOff size={10} />}
+                    className="!h-6 !px-2 !text-[12px] sm:text-[10px] !gap-1"
+                  >
+                    <span
+                      className="inline-block w-2 h-2 rounded-full border border-black/15"
+                      style={{ backgroundColor: band.color }}
+                    />
+                    {band.shortLabel}
                   </AtmButton>
                 );
               })}
@@ -804,6 +901,47 @@ export const OrgGeoGridSidebar: React.FC<OrgGeoGridSidebarProps> = React.memo(
                 )}
               </div>
             </>
+          )}
+
+          {/* RISC SEISMIC (URL / PDF / File / Paste Text Import with Diff Detection) */}
+          {activeGroup === "risc_seismic" && (
+            <OrgGeoSeismicRiskPanel
+              seismicRisk={bundle.seismicRisk}
+              activeSeismicId={activeSeismicId}
+              visibleSeismicCategories={visibleSeismicCategories}
+              isImportingSeismic={isImportingSeismic}
+              isGeocodingSeismic={isGeocodingSeismic}
+              seismicGeocodeProgress={seismicGeocodeProgress}
+              pendingSeismicImport={pendingSeismicImport}
+              statusMessage={statusMessage}
+              errorMessage={errorMessage}
+              onSelectSeismic={onSelectSeismic}
+              onSelectCategoryFilter={onSelectSeismicCategoryFilter}
+              onParseSource={onParseSeismicSource}
+              onApplyPendingImport={onApplyPendingSeismicImport}
+              onCancelPendingImport={onCancelPendingSeismicImport}
+              onGeocodeMissingSeismic={onGeocodeMissingSeismic}
+              onStopSeismicGeocoding={onStopSeismicGeocoding}
+              onToggleLock={onToggleSeismicLock}
+              onUpdateCategory={onUpdateSeismicCategory}
+              onDeleteItem={onDeleteSeismicItem}
+            />
+          )}
+
+          {/* REGIM ÎNĂLȚIME (Color-coded building height tiers derived from imported building dataset) */}
+          {activeGroup === "regim_inaltime" && (
+            <OrgGeoHeightRegimePanel
+              items={bundle.seismicRisk.items}
+              activeSeismicId={activeSeismicId}
+              visibleHeightBands={visibleHeightBands}
+              isGeocodingSeismic={isGeocodingSeismic}
+              seismicGeocodeProgress={seismicGeocodeProgress}
+              onSelectBuilding={onSelectSeismic}
+              onSelectHeightBandFilter={onSelectHeightBandFilter}
+              onGeocodeMissingSeismic={onGeocodeMissingSeismic}
+              onStopSeismicGeocoding={onStopSeismicGeocoding}
+              onOpenSeismicImport={onSelectGroup ? () => onSelectGroup("risc_seismic") : undefined}
+            />
           )}
         </div>
       </div>

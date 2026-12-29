@@ -22,6 +22,7 @@ import {
 } from "../../molecules/common/mol_criteria-form-controls";
 import { DashedAccordionDivider } from "../../../components/EntityTagPickers";
 import { CriteriaImobilAddressFields } from "./org_criteria-building-address-fields";
+import { MolHeightRegimeInput } from "../../molecules/common/mol_height-regime-input";
 
 const FORM_FIELD_LABEL_CLASS =
   "block text-[13px] sm:text-[11px] leading-4 font-semibold text-gray-700 mb-1 select-none";
@@ -314,14 +315,11 @@ export const CriteriaImobilSection: React.FC<CriteriaImobilSectionProps> = React
               <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
                 {buildingLabels.totalFloorsLabel}
               </label>
-              <input
-                type="number"
-                min={1}
-                max={60}
+              <MolHeightRegimeInput
                 value={state.totalFloors}
-                onChange={(e) => setField("totalFloors", e.target.value)}
-                placeholder={buildingLabels.totalFloorsPlaceholder}
-                className={inputClass}
+                onChange={(v) => setField("totalFloors", v)}
+                disabled={disabled}
+                compact
               />
             </div>
           </div>

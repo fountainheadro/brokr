@@ -125,6 +125,8 @@ export const PgPlatformGeoGrid: React.FC = () => {
     { id: "administrativ", label: "Administrativ", count: studio.stats.adminTotalCount },
     { id: "transport", label: "Transport", count: studio.stats.transportCount },
     { id: "poi", label: "Puncte de Interes", count: studio.stats.poiCount },
+    { id: "risc_seismic", label: "Risc seismic", count: studio.stats.seismicRiskCount },
+    { id: "regim_inaltime", label: "Regim înălțime", count: studio.stats.heightRegimeCount },
   ];
 
   // Sub-header shown only when a city map is open
@@ -278,11 +280,14 @@ export const PgPlatformGeoGrid: React.FC = () => {
                       activeAdminLayer={studio.activeAdminLayer}
                       activeZoneId={studio.activeZoneId}
                       activePoiId={studio.activePoiId}
+                      activeSeismicId={studio.activeSeismicId}
                       activeTool={studio.activeTool}
                       brushRadius={studio.brushRadius}
                       layers={studio.effectiveLayers}
                       visibleTransportCategories={studio.visibleTransportCategories}
                       visiblePoiCategories={studio.visiblePoiCategories}
+                      visibleSeismicCategories={studio.visibleSeismicCategories}
+                      visibleHeightBands={studio.visibleHeightBands}
                       testPin={studio.testPin}
                       testRingMap={studio.testRingMap}
                       selectedPoiPoint={studio.selectedPoiPoint}
@@ -296,6 +301,15 @@ export const PgPlatformGeoGrid: React.FC = () => {
                       onSetTestPin={studio.setTestPin}
                       onSelectPoiPoint={studio.setSelectedPoiPoint}
                       onSelectPoiFromMap={handleSelectPoiFromMap}
+                      onSelectSeismicFromMap={(id) => {
+                        if (
+                          studio.activeGroup !== "risc_seismic" &&
+                          studio.activeGroup !== "regim_inaltime"
+                        ) {
+                          studio.selectGroup("risc_seismic");
+                        }
+                        studio.setActiveSeismicId(id);
+                      }}
                       onSelectZoneFromCell={handleSelectZoneFromCell}
                       onBoundsChange={handleBoundsChange}
                     />
@@ -309,23 +323,32 @@ export const PgPlatformGeoGrid: React.FC = () => {
                       activeAdminLayer={studio.activeAdminLayer}
                       activeZoneId={studio.activeZoneId}
                       activePoiId={studio.activePoiId}
+                      activeSeismicId={studio.activeSeismicId}
                       activeTool={studio.activeTool}
                       scrollToZoneNonce={scrollToZoneNonce}
                       scrollToPoiNonce={scrollToPoiNonce}
                       layers={studio.layers}
                       visibleTransportCategories={studio.visibleTransportCategories}
                       visiblePoiCategories={studio.visiblePoiCategories}
+                      visibleSeismicCategories={studio.visibleSeismicCategories}
+                      visibleHeightBands={studio.visibleHeightBands}
                       isImporting={studio.isImporting}
+                      isImportingSeismic={studio.isImportingSeismic}
+                      isGeocodingSeismic={studio.isGeocodingSeismic}
+                      seismicGeocodeProgress={studio.seismicGeocodeProgress}
+                      pendingSeismicImport={studio.pendingSeismicImport}
                       stats={studio.stats}
                       testPin={studio.testPin}
                       testAreaSummary={studio.testAreaSummary}
                       selectedPoiPoint={studio.selectedPoiPoint}
                       statusMessage={studio.statusMessage}
                       errorMessage={studio.errorMessage}
+                      onSelectGroup={studio.selectGroup}
                       onSelectAdminLayer={studio.selectAdminLayer}
                       onToolChange={studio.setActiveTool}
                       onSelectZone={studio.setActiveZoneId}
                       onSelectPoi={studio.setActivePoiId}
+                      onSelectSeismic={studio.setActiveSeismicId}
                       onCreateZone={studio.createZone}
                       onUpdateZone={studio.updateZone}
                       onDeleteZone={studio.deleteZone}
@@ -334,11 +357,23 @@ export const PgPlatformGeoGrid: React.FC = () => {
                       onToggleTransportCategory={studio.toggleTransportCategory}
                       onSelectPoiCategoryFilter={studio.selectPoiCategoryFilter}
                       onTogglePoiCategory={studio.togglePoiCategory}
+                      onSelectSeismicCategoryFilter={studio.selectSeismicCategoryFilter}
+                      onToggleSeismicCategory={studio.toggleSeismicCategory}
+                      onSelectHeightBandFilter={studio.selectHeightBandFilter}
+                      onToggleHeightBand={studio.toggleHeightBand}
                       onImportOverpass={handleImportForCurrentView}
                       onAddManualPoi={studio.addManualPoi}
                       onUpdatePoi={studio.updatePoi}
                       onTogglePoiLock={studio.togglePoiLock}
                       onDeletePoi={studio.deletePoi}
+                      onParseSeismicSource={studio.parseSeismicSource}
+                      onApplyPendingSeismicImport={studio.applyPendingSeismicImport}
+                      onCancelPendingSeismicImport={studio.cancelPendingSeismicImport}
+                      onGeocodeMissingSeismic={studio.geocodeMissingSeismicItems}
+                      onStopSeismicGeocoding={() => studio.stopSeismicGeocoding(true)}
+                      onToggleSeismicLock={studio.toggleSeismicLock}
+                      onUpdateSeismicCategory={studio.updateSeismicItemCategory}
+                      onDeleteSeismicItem={studio.deleteSeismicItem}
                     />
                   </div>
                 </div>
