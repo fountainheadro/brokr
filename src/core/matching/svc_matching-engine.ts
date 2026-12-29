@@ -2,6 +2,10 @@ import { getMatchingAttributeMap, getMatchingCatalog, getMatchingSectionMap } fr
 import { computeDistanceToCerereTargetsMeters } from "./cfg_matching-geo";
 import { isMatchingValueFilled, normalizeMatchingToken } from "./svc_matching-extractor";
 import {
+  formatAvailabilityDisplayDate,
+  parseAvailabilityIsoDate,
+} from "../../utils/availabilityDateUtils";
+import {
   MATCHING_ROUNDS,
   type MatchingAttributeDefinition,
   type MatchingAttributeEvaluation,
@@ -166,15 +170,26 @@ function compareAttributeValues(
 
     case "eq":
     case "eq_norm": {
+      const reqIso = parseAvailabilityIsoDate(cerereValue);
+      const propIso = parseAvailabilityIsoDate(propertyValue);
+      if (reqIso && propIso) {
+        if (reqIso === propIso) return { matched: true };
+        return {
+          matched: false,
+          mismatchReason: `Cerere: „${formatAvailabilityDisplayDate(reqIso)}”, Proprietate: „${formatAvailabilityDisplayDate(propIso)}”`,
+        };
+      }
       const normReq = normalizeMatchingToken(cerereValue);
       const normProp = normalizeMatchingToken(propertyValue);
       if (!normReq || !normProp) {
         return { matched: false, mismatchReason: "Valoare lipsă în proprietate" };
       }
       if (normReq === normProp) return { matched: true };
+      const reqDisplay = reqIso ? formatAvailabilityDisplayDate(reqIso) : String(cerereValue);
+      const propDisplay = propIso ? formatAvailabilityDisplayDate(propIso) : String(propertyValue);
       return {
         matched: false,
-        mismatchReason: `Cerere: „${String(cerereValue)}”, Proprietate: „${String(propertyValue)}”`,
+        mismatchReason: `Cerere: „${reqDisplay}”, Proprietate: „${propDisplay}”`,
       };
     }
 

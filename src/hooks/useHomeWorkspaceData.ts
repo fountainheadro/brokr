@@ -171,6 +171,9 @@ export function useHomeWorkspaceData(params: UseHomeWorkspaceDataParams) {
     total: 0,
     rentNewMatchKeys: [],
     saleNewMatchKeys: [],
+    rentNewMatches: [],
+    saleNewMatches: [],
+    loaded: false,
   });
   const [calendarWindowEvents, setCalendarWindowEvents] = useState<{
     viewings: Viewing[];
@@ -258,6 +261,9 @@ export function useHomeWorkspaceData(params: UseHomeWorkspaceDataParams) {
         total: 0,
         rentNewMatchKeys: [],
         saleNewMatchKeys: [],
+        rentNewMatches: [],
+        saleNewMatches: [],
+        loaded: false,
       });
       return;
     }

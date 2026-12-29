@@ -218,11 +218,7 @@ export function useCriteriaFormHandlers(
   const handleBackToContactSearch = useCallback(() => {
     setPendingAutoEditKey(null);
     onChange((prev) => ({ ...prev, manualContactMode: false }));
-    if (
-      openAccordion === "persoanaAvansat" ||
-      openAccordion === "pjAvansat" ||
-      openAccordion === "reprezentant"
-    ) {
+    if (openAccordion === "persoanaAvansat" || openAccordion === "reprezentant") {
       setOpenAccordion("persoana");
     }
     setTimeout(() => firstInputRef?.current?.focus(), 0);
@@ -231,11 +227,7 @@ export function useCriteriaFormHandlers(
   const handleResolveDuplicateContact = useCallback(
     (matched: MatchedExistingContact, openEdit: boolean) => {
       onChange((prev) => syncPrimaryContactFields([matched.item], prev));
-      if (
-        openAccordion === "persoanaAvansat" ||
-        openAccordion === "pjAvansat" ||
-        openAccordion === "reprezentant"
-      ) {
+      if (openAccordion === "persoanaAvansat" || openAccordion === "reprezentant") {
         setOpenAccordion("persoana");
       }
       setPendingAutoEditKey(openEdit ? matched.item.id || matched.item.code : null);

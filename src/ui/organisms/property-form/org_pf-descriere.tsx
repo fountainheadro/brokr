@@ -11,6 +11,10 @@ import {
   FormDivider,
 } from "../../../components/FormElements";
 import { MolEditableTextArea } from "../../molecules/common/mol_editable-textarea";
+import {
+  getTodayLocalIsoDate,
+  parseAvailabilityIsoDate,
+} from "../../../utils/availabilityDateUtils";
 
 export interface DescriereSectionProps {
   data: any;
@@ -305,7 +309,9 @@ export const DescriereSection: React.FC<DescriereSectionProps> = React.memo(
           <div>
             <FormLabel>Disponibilitate</FormLabel>
             <FormInput
-              value={safeData.disponibilitate}
+              type="date"
+              min={getTodayLocalIsoDate()}
+              value={parseAvailabilityIsoDate(safeData.disponibilitate)}
               onChange={(val) => onUpdate?.("crmData.descriere.disponibilitate", val)}
             />
           </div>

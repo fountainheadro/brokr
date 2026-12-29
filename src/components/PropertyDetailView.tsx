@@ -431,40 +431,40 @@ export const PropertyDetailView: React.FC<PropertyDetailViewProps> = ({
                     onFieldChange={handlePretFieldChange}
                   />
                 }
-                introducereSlot={
-                  <OrgPropertyIntroducereCard
-                    displayTitle={displayTitle}
-                    isEditing={sections.editingSection === "introducere"}
-                    isDirty={sections.isSectionDirty("introducere")}
-                    titleValue={sections.sectionData.introducere?.titlu || ""}
-                    summaryValue={sections.sectionData.introducere?.summary || ""}
-                    draftTitle={sections.draftSectionData.introducere?.titlu}
-                    draftSummary={sections.draftSectionData.introducere?.summary}
-                    fieldIssues={portalFieldIssues}
-                    onStartEdit={() => sections.handleStartEditSection("introducere")}
-                    onCancel={() => sections.handleCancelEditSection("introducere")}
-                    onSave={() => void sections.handleSaveSection("introducere")}
-                    onFieldChange={handleIntroFieldChange}
-                    descriptionAppends={portalDescAppends}
-                    isSavingDescriptionAppends={savingPortalDescAppends}
-                    onToggleDescriptionAppend={(key, checked) =>
-                      void handleTogglePortalDescAppend(key, checked)
+                beforeLocalizareSlot={
+                  <OrgPropertyPublishingSection
+                    mode="live"
+                    propertyId={lead.id}
+                    isInPortfolioStage={
+                      !isRecordInSterseStatus(lead) && getPropertyStage(lead) === "Portofoliu"
                     }
+                    propertyDocVersion={lead?.docVersion ?? null}
+                    propertyUpdatedAt={typeof lead?.updatedAt === "string" ? lead.updatedAt : null}
+                    refreshKey={validationRefreshKey}
+                    onFixIssue={handleFixPortalIssue}
+                    onValidationIssuesChange={setPortalIssues}
                   />
                 }
               />
 
-              <OrgPropertyPublishingSection
-                mode="live"
-                propertyId={lead.id}
-                isInPortfolioStage={
-                  !isRecordInSterseStatus(lead) && getPropertyStage(lead) === "Portofoliu"
+              <OrgPropertyIntroducereCard
+                displayTitle={displayTitle}
+                isEditing={sections.editingSection === "introducere"}
+                isDirty={sections.isSectionDirty("introducere")}
+                titleValue={sections.sectionData.introducere?.titlu || ""}
+                summaryValue={sections.sectionData.introducere?.summary || ""}
+                draftTitle={sections.draftSectionData.introducere?.titlu}
+                draftSummary={sections.draftSectionData.introducere?.summary}
+                fieldIssues={portalFieldIssues}
+                onStartEdit={() => sections.handleStartEditSection("introducere")}
+                onCancel={() => sections.handleCancelEditSection("introducere")}
+                onSave={() => void sections.handleSaveSection("introducere")}
+                onFieldChange={handleIntroFieldChange}
+                descriptionAppends={portalDescAppends}
+                isSavingDescriptionAppends={savingPortalDescAppends}
+                onToggleDescriptionAppend={(key, checked) =>
+                  void handleTogglePortalDescAppend(key, checked)
                 }
-                propertyDocVersion={lead?.docVersion ?? null}
-                propertyUpdatedAt={typeof lead?.updatedAt === "string" ? lead.updatedAt : null}
-                refreshKey={validationRefreshKey}
-                onFixIssue={handleFixPortalIssue}
-                onValidationIssuesChange={setPortalIssues}
               />
 
               <OrgPropertyPhotoGallery

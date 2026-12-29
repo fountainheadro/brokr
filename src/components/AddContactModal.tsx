@@ -1,7 +1,12 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { X, Loader2, UserPlus, ChevronDown, Plus } from "lucide-react";
-import { contactsService, type ContactType } from "../services/contactsService";
+import {
+  CONTACT_CATEGORY_OPTIONS,
+  contactsService,
+  type ContactCategory,
+  type ContactType,
+} from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
 import toast from "react-hot-toast";
 import {
@@ -75,6 +80,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
   const [selectedContactType, setSelectedContactType] = useState<ContactType>(() =>
     normalizeInitialContactType(defaultContactType)
   );
+  const [selectedCategory, setSelectedCategory] = useState<ContactCategory>("Normal");
   const [selectedSource, setSelectedSource] = useState<string>("");
   const { portals: sourcePortals, socialMedia: sourceSocialMedia, otherSources } =
     useCallCenterSources(isOpen);
@@ -91,6 +97,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
     if (isOpen) {
       setForm(createInitialManualContactData());
       setSelectedContactType(normalizeInitialContactType(defaultContactType));
+      setSelectedCategory("Normal");
       setSelectedSource("");
       setOpenAccordion("basic");
       const timer = setTimeout(() => {
@@ -131,10 +138,12 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
 
       await contactsService.addContact({
         ...payload,
+        category: selectedCategory,
         ...(selectedSource ? { source: selectedSource } : {}),
       });
       toast.success("Contactul a fost adăugat cu succes!");
       setForm(createInitialManualContactData());
+      setSelectedCategory("Normal");
       setSelectedSource("");
       onClose();
     } catch (error: any) {
@@ -213,6 +222,23 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
                         className="w-full h-[44px] sm:h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
                       >
                         {ADD_CONTACT_TYPE_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+                        Categorie
+                      </label>
+                      <select
+                        value={selectedCategory}
+                        onChange={(e) => setSelectedCategory(e.target.value as ContactCategory)}
+                        disabled={loading}
+                        className="w-full h-[44px] sm:h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md text-gray-800 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
+                      >
+                        {CONTACT_CATEGORY_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {opt.label}
                           </option>

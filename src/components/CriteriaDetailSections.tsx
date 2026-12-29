@@ -40,9 +40,12 @@ export interface CriteriaDetailSectionsProps {
   mode: "lead" | "property";
   detailVariant?: CriteriaDetailVariant;
   isClientLeadLayout?: boolean;
+  isInchirieriLeadLayout?: boolean;
+  isInchirieriCerereLayout?: boolean;
   showAdditionalSections?: boolean;
   pretConditiiSlot?: React.ReactNode;
   introducereSlot?: React.ReactNode;
+  beforeLocalizareSlot?: React.ReactNode;
   fieldIssues?: PortalFieldIssuesMap;
   externalEditRequest?: { section: CriteriaSectionKey; nonce: number } | null;
   onUpdateLead: (updatedData: Partial<Lead>) => void;
@@ -76,8 +79,11 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
   mode,
   detailVariant,
   isClientLeadLayout = false,
+  isInchirieriLeadLayout = false,
+  isInchirieriCerereLayout = false,
   pretConditiiSlot,
   introducereSlot,
+  beforeLocalizareSlot,
   fieldIssues,
   externalEditRequest,
   onUpdateLead,
@@ -99,6 +105,7 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
     mode,
     detailVariant,
     isClientLeadLayout,
+    isInchirieriLeadLayout,
     contacts,
     staffMembers,
     properties,
@@ -159,6 +166,8 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
         savingSection={ctx.savingSection}
         isOwnerVariant={ctx.isOwnerVariant}
         isLeadOrCerere={mode === "lead"}
+        isInchirieriLeadLayout={isInchirieriLeadLayout}
+        isInchirieriCerereLayout={isInchirieriCerereLayout}
         isVanzari={ctx.isVanzari}
         isInchirieri={ctx.isInchirieri}
         persoanaTitle={titles.persoanaTitle}
@@ -191,9 +200,161 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
         onContractClick={onContractClick}
       />
 
-      {mode === "property" ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-          {pretConditiiSlot ? (
+      {isInchirieriLeadLayout || isInchirieriCerereLayout ? (
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+            {pretConditiiSlot ? (
+              pretConditiiSlot
+            ) : (
+              <DetailPretConditiiSection
+                activeState={ctx.activeState}
+                draft={ctx.draft}
+                isEditing={ctx.editingSection === "pretConditii"}
+                isSaving={ctx.savingSection === "pretConditii"}
+                isInchirieri={ctx.isInchirieri}
+                isOwnerVariant={ctx.isOwnerVariant}
+                isLeadOrCerere={mode === "lead"}
+                hideComision={isCerereRecord(lead)}
+                cardShellClass={`${CARD_SHELL_CLASS} h-full flex flex-col`}
+                cardHeaderClass={CARD_HEADER_CLASS}
+                iconBoxClass={ICON_BOX_CLASS}
+                fieldIssues={fieldIssues}
+                onStartEdit={ctx.startEdit}
+                onCancelEdit={ctx.cancelEdit}
+                onSaveSection={handleSave}
+                setField={ctx.setField}
+              />
+            )}
+            <DetailAlteInformatiiSection
+              title="Note"
+              activeNotes={ctx.activeState.notes}
+              draftNotes={ctx.draft.notes}
+              isEditing={ctx.editingSection === "alteInformatii"}
+              isSaving={ctx.savingSection === "alteInformatii"}
+              cardShellClass={`${CARD_SHELL_CLASS} h-full flex flex-col`}
+              cardHeaderClass={CARD_HEADER_CLASS}
+              iconBoxClass={ICON_BOX_CLASS}
+              labelStyle={LABEL_STYLE}
+              onStartEdit={ctx.startEdit}
+              onCancelEdit={ctx.cancelEdit}
+              onSaveSection={handleSave}
+              onChangeNotes={(next) => ctx.setField("notes", next)}
+            />
+          </div>
+
+          {isInchirieriCerereLayout && (
+            <>
+              <DetailImobilSection
+                activeState={ctx.activeState}
+                draft={ctx.draft}
+                imobilTitle={titles.imobilTitle}
+                categoryLabel={categoryLabel}
+                isEditing={ctx.editingSection === "imobil"}
+                isSaving={ctx.savingSection === "imobil"}
+                isOwnerVariant={ctx.isOwnerVariant}
+                detectedCity={detectedCity}
+                cityProfile={cityProfile}
+                cardShellClass={CARD_SHELL_CLASS}
+                cardHeaderClass={CARD_HEADER_CLASS}
+                iconBoxClass={ICON_BOX_CLASS}
+                labelStyle={LABEL_STYLE}
+                fieldIssues={fieldIssues}
+                onStartEdit={ctx.startEdit}
+                onCancelEdit={ctx.cancelEdit}
+                onSaveSection={handleSave}
+                setField={ctx.setField}
+                onPropertyCityChange={ctx.handlePropertyCityChange}
+                onZonesChange={ctx.handleZonesChange}
+              />
+
+              <DetailLocationSections
+                activeState={ctx.activeState}
+                draft={ctx.draft}
+                imobilTitle={titles.imobilTitle}
+                blocTitle={titles.blocTitle}
+                imprejurimiTitle={titles.imprejurimiTitle}
+                transportTitle={titles.transportTitle}
+                editingSection={ctx.editingSection}
+                savingSection={ctx.savingSection}
+                cityProfile={cityProfile}
+                cardShellClass={CARD_SHELL_CLASS}
+                cardHeaderClass={CARD_HEADER_CLASS}
+                iconBoxClass={ICON_BOX_CLASS}
+                onStartEdit={ctx.startEdit}
+                onCancelEdit={ctx.cancelEdit}
+                onSaveSection={handleSave}
+                setField={ctx.setField}
+              />
+
+              <DetailLocalizareSection
+                activeState={ctx.activeState}
+                draft={ctx.draft}
+                propertySeed={lead.propertyId || lead.id}
+                isEditing={ctx.editingSection === "localizare"}
+                isSaving={ctx.savingSection === "localizare"}
+                detectedCity={detectedCity}
+                cityProfile={cityProfile}
+                cardShellClass={CARD_SHELL_CLASS}
+                cardHeaderClass={CARD_HEADER_CLASS}
+                iconBoxClass={ICON_BOX_CLASS}
+                fieldIssues={fieldIssues}
+                onStartEdit={ctx.startEdit}
+                onCancelEdit={ctx.cancelEdit}
+                onSaveSection={handleSave}
+                setField={ctx.setField}
+                onPropertyCityChange={ctx.handlePropertyCityChange}
+                onZonesChange={ctx.handleZonesChange}
+                onLocationPinResolved={ctx.handleLocationPinResolved}
+                onApplyH3Data={ctx.handleApplyH3ToListing}
+                onApproxAreaChange={ctx.handleApproxAreaChange}
+                onClearLocationPin={ctx.handleClearLocationPin}
+              />
+            </>
+          )}
+        </>
+      ) : (
+        <>
+          {mode === "property" ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+              {pretConditiiSlot ? (
+                pretConditiiSlot
+              ) : (
+                <DetailPretConditiiSection
+                  activeState={ctx.activeState}
+                  draft={ctx.draft}
+                  isEditing={ctx.editingSection === "pretConditii"}
+                  isSaving={ctx.savingSection === "pretConditii"}
+                  isInchirieri={ctx.isInchirieri}
+                  isOwnerVariant={ctx.isOwnerVariant}
+                  isLeadOrCerere={false}
+                  hideComision={isCerereRecord(lead)}
+                  cardShellClass={`${CARD_SHELL_CLASS} h-full flex flex-col`}
+                  cardHeaderClass={CARD_HEADER_CLASS}
+                  iconBoxClass={ICON_BOX_CLASS}
+                  fieldIssues={fieldIssues}
+                  onStartEdit={ctx.startEdit}
+                  onCancelEdit={ctx.cancelEdit}
+                  onSaveSection={handleSave}
+                  setField={ctx.setField}
+                />
+              )}
+              <DetailAlteInformatiiSection
+                title="Note"
+                activeNotes={ctx.activeState.notes}
+                draftNotes={ctx.draft.notes}
+                isEditing={ctx.editingSection === "alteInformatii"}
+                isSaving={ctx.savingSection === "alteInformatii"}
+                cardShellClass={`${CARD_SHELL_CLASS} h-full flex flex-col`}
+                cardHeaderClass={CARD_HEADER_CLASS}
+                iconBoxClass={ICON_BOX_CLASS}
+                labelStyle={LABEL_STYLE}
+                onStartEdit={ctx.startEdit}
+                onCancelEdit={ctx.cancelEdit}
+                onSaveSection={handleSave}
+                onChangeNotes={(next) => ctx.setField("notes", next)}
+              />
+            </div>
+          ) : pretConditiiSlot ? (
             pretConditiiSlot
           ) : (
             <DetailPretConditiiSection
@@ -203,9 +364,9 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
               isSaving={ctx.savingSection === "pretConditii"}
               isInchirieri={ctx.isInchirieri}
               isOwnerVariant={ctx.isOwnerVariant}
-              isLeadOrCerere={false}
+              isLeadOrCerere={mode === "lead"}
               hideComision={isCerereRecord(lead)}
-              cardShellClass={`${CARD_SHELL_CLASS} h-full flex flex-col`}
+              cardShellClass={CARD_SHELL_CLASS}
               cardHeaderClass={CARD_HEADER_CLASS}
               iconBoxClass={ICON_BOX_CLASS}
               fieldIssues={fieldIssues}
@@ -215,130 +376,96 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
               setField={ctx.setField}
             />
           )}
-          <DetailAlteInformatiiSection
-            title="Note (non-public)"
-            activeNotes={ctx.activeState.notes}
-            draftNotes={ctx.draft.notes}
-            isEditing={ctx.editingSection === "alteInformatii"}
-            isSaving={ctx.savingSection === "alteInformatii"}
-            cardShellClass={`${CARD_SHELL_CLASS} h-full flex flex-col`}
+
+          {introducereSlot}
+
+          <DetailImobilSection
+            activeState={ctx.activeState}
+            draft={ctx.draft}
+            imobilTitle={titles.imobilTitle}
+            categoryLabel={categoryLabel}
+            isEditing={ctx.editingSection === "imobil"}
+            isSaving={ctx.savingSection === "imobil"}
+            isOwnerVariant={ctx.isOwnerVariant}
+            detectedCity={detectedCity}
+            cityProfile={cityProfile}
+            cardShellClass={CARD_SHELL_CLASS}
             cardHeaderClass={CARD_HEADER_CLASS}
             iconBoxClass={ICON_BOX_CLASS}
             labelStyle={LABEL_STYLE}
+            fieldIssues={fieldIssues}
             onStartEdit={ctx.startEdit}
             onCancelEdit={ctx.cancelEdit}
             onSaveSection={handleSave}
-            onChangeNotes={(next) => ctx.setField("notes", next)}
+            setField={ctx.setField}
+            onPropertyCityChange={ctx.handlePropertyCityChange}
+            onZonesChange={ctx.handleZonesChange}
           />
-        </div>
-      ) : pretConditiiSlot ? (
-        pretConditiiSlot
-      ) : (
-        <DetailPretConditiiSection
-          activeState={ctx.activeState}
-          draft={ctx.draft}
-          isEditing={ctx.editingSection === "pretConditii"}
-          isSaving={ctx.savingSection === "pretConditii"}
-          isInchirieri={ctx.isInchirieri}
-          isOwnerVariant={ctx.isOwnerVariant}
-          isLeadOrCerere={mode === "lead"}
-          hideComision={isCerereRecord(lead)}
-          cardShellClass={CARD_SHELL_CLASS}
-          cardHeaderClass={CARD_HEADER_CLASS}
-          iconBoxClass={ICON_BOX_CLASS}
-          fieldIssues={fieldIssues}
-          onStartEdit={ctx.startEdit}
-          onCancelEdit={ctx.cancelEdit}
-          onSaveSection={handleSave}
-          setField={ctx.setField}
-        />
-      )}
 
-      {introducereSlot}
+          <DetailLocationSections
+            activeState={ctx.activeState}
+            draft={ctx.draft}
+            imobilTitle={titles.imobilTitle}
+            blocTitle={titles.blocTitle}
+            imprejurimiTitle={titles.imprejurimiTitle}
+            transportTitle={titles.transportTitle}
+            editingSection={ctx.editingSection}
+            savingSection={ctx.savingSection}
+            cityProfile={cityProfile}
+            cardShellClass={CARD_SHELL_CLASS}
+            cardHeaderClass={CARD_HEADER_CLASS}
+            iconBoxClass={ICON_BOX_CLASS}
+            onStartEdit={ctx.startEdit}
+            onCancelEdit={ctx.cancelEdit}
+            onSaveSection={handleSave}
+            setField={ctx.setField}
+          />
 
-      <DetailImobilSection
-        activeState={ctx.activeState}
-        draft={ctx.draft}
-        imobilTitle={titles.imobilTitle}
-        categoryLabel={categoryLabel}
-        isEditing={ctx.editingSection === "imobil"}
-        isSaving={ctx.savingSection === "imobil"}
-        isOwnerVariant={ctx.isOwnerVariant}
-        detectedCity={detectedCity}
-        cityProfile={cityProfile}
-        cardShellClass={CARD_SHELL_CLASS}
-        cardHeaderClass={CARD_HEADER_CLASS}
-        iconBoxClass={ICON_BOX_CLASS}
-        labelStyle={LABEL_STYLE}
-        fieldIssues={fieldIssues}
-        onStartEdit={ctx.startEdit}
-        onCancelEdit={ctx.cancelEdit}
-        onSaveSection={handleSave}
-        setField={ctx.setField}
-        onPropertyCityChange={ctx.handlePropertyCityChange}
-        onZonesChange={ctx.handleZonesChange}
-      />
+          {mode !== "property" && (
+            <DetailAlteInformatiiSection
+              activeNotes={ctx.activeState.notes}
+              draftNotes={ctx.draft.notes}
+              isEditing={ctx.editingSection === "alteInformatii"}
+              isSaving={ctx.savingSection === "alteInformatii"}
+              cardShellClass={CARD_SHELL_CLASS}
+              cardHeaderClass={CARD_HEADER_CLASS}
+              iconBoxClass={ICON_BOX_CLASS}
+              labelStyle={LABEL_STYLE}
+              onStartEdit={ctx.startEdit}
+              onCancelEdit={ctx.cancelEdit}
+              onSaveSection={handleSave}
+              onChangeNotes={(next) => ctx.setField("notes", next)}
+            />
+          )}
 
-      <DetailLocationSections
-        activeState={ctx.activeState}
-        draft={ctx.draft}
-        imobilTitle={titles.imobilTitle}
-        blocTitle={titles.blocTitle}
-        imprejurimiTitle={titles.imprejurimiTitle}
-        transportTitle={titles.transportTitle}
-        editingSection={ctx.editingSection}
-        savingSection={ctx.savingSection}
-        cityProfile={cityProfile}
-        cardShellClass={CARD_SHELL_CLASS}
-        cardHeaderClass={CARD_HEADER_CLASS}
-        iconBoxClass={ICON_BOX_CLASS}
-        onStartEdit={ctx.startEdit}
-        onCancelEdit={ctx.cancelEdit}
-        onSaveSection={handleSave}
-        setField={ctx.setField}
-      />
+          {beforeLocalizareSlot}
 
-      {mode !== "property" && (
-        <DetailAlteInformatiiSection
-          activeNotes={ctx.activeState.notes}
-          draftNotes={ctx.draft.notes}
-          isEditing={ctx.editingSection === "alteInformatii"}
-          isSaving={ctx.savingSection === "alteInformatii"}
-          cardShellClass={CARD_SHELL_CLASS}
-          cardHeaderClass={CARD_HEADER_CLASS}
-          iconBoxClass={ICON_BOX_CLASS}
-          labelStyle={LABEL_STYLE}
-          onStartEdit={ctx.startEdit}
-          onCancelEdit={ctx.cancelEdit}
-          onSaveSection={handleSave}
-          onChangeNotes={(next) => ctx.setField("notes", next)}
-        />
-      )}
-
-      {ctx.isOwnerVariant && (
-        <DetailLocalizareSection
-          activeState={ctx.activeState}
-          draft={ctx.draft}
-          propertySeed={lead.propertyId || lead.id}
-          isEditing={ctx.editingSection === "localizare"}
-          isSaving={ctx.savingSection === "localizare"}
-          detectedCity={detectedCity}
-          cityProfile={cityProfile}
-          cardShellClass={CARD_SHELL_CLASS}
-          cardHeaderClass={CARD_HEADER_CLASS}
-          iconBoxClass={ICON_BOX_CLASS}
-          fieldIssues={fieldIssues}
-          onStartEdit={ctx.startEdit}
-          onCancelEdit={ctx.cancelEdit}
-          onSaveSection={handleSave}
-          setField={ctx.setField}
-          onPropertyCityChange={ctx.handlePropertyCityChange}
-          onZonesChange={ctx.handleZonesChange}
-          onLocationPinResolved={ctx.handleLocationPinResolved}
-          onApplyH3Data={ctx.handleApplyH3ToListing}
-          onApproxAreaChange={ctx.handleApproxAreaChange}
-          onClearLocationPin={ctx.handleClearLocationPin}
-        />
+          {ctx.isOwnerVariant && (
+            <DetailLocalizareSection
+              activeState={ctx.activeState}
+              draft={ctx.draft}
+              propertySeed={lead.propertyId || lead.id}
+              isEditing={ctx.editingSection === "localizare"}
+              isSaving={ctx.savingSection === "localizare"}
+              detectedCity={detectedCity}
+              cityProfile={cityProfile}
+              cardShellClass={CARD_SHELL_CLASS}
+              cardHeaderClass={CARD_HEADER_CLASS}
+              iconBoxClass={ICON_BOX_CLASS}
+              fieldIssues={fieldIssues}
+              onStartEdit={ctx.startEdit}
+              onCancelEdit={ctx.cancelEdit}
+              onSaveSection={handleSave}
+              setField={ctx.setField}
+              onPropertyCityChange={ctx.handlePropertyCityChange}
+              onZonesChange={ctx.handleZonesChange}
+              onLocationPinResolved={ctx.handleLocationPinResolved}
+              onApplyH3Data={ctx.handleApplyH3ToListing}
+              onApproxAreaChange={ctx.handleApproxAreaChange}
+              onClearLocationPin={ctx.handleClearLocationPin}
+            />
+          )}
+        </>
       )}
     </div>
   );

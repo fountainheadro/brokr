@@ -35,7 +35,6 @@ export const LEAD_PIPELINE_STATUSES: Array<{ id: LeadPipelineStatus; label: stri
   { id: "Calificat", label: "Calificate" },
   { id: "Convertit", label: "Convertite" },
   { id: "Pierdut", label: "Pierdute" },
-  { id: "Inactiv", label: "Inactive" },
   { id: "Sterse", label: "Șterse" },
 ];
 
@@ -46,13 +45,14 @@ export const CERERE_PIPELINE_STATUSES: Array<{ id: CererePipelineStatus; label: 
   { id: "Vizionare", label: "Vizionări" },
   { id: "Convertit", label: "Convertite" },
   { id: "Pierdut", label: "Pierdute" },
-  { id: "Inactiv", label: "Inactive" },
   { id: "Sterse", label: "Șterse" },
 ];
 
-const LEAD_PIPELINE_STATUS_SET = new Set<string>(
-  LEAD_PIPELINE_STATUSES.map((s) => s.id).filter((id) => id !== "Sterse")
-);
+const LEAD_PIPELINE_STATUS_SET = new Set<string>([
+  ...LEAD_PIPELINE_STATUSES.map((s) => s.id).filter((id) => id !== "Sterse"),
+  "Inactiv",
+  "Inactive",
+]);
 
 const LEGACY_PROPERTY_PORTFOLIO_STATUSES = new Set<string>([
   "Portofoliu",

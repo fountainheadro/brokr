@@ -28,6 +28,7 @@ import {
 } from "../../../utils/leadPresentationUtils";
 import { AtmButton } from "../../atoms/common/atm_button";
 import { useEntityNavigation } from "../../../core/crm/ctx_entity-navigation";
+import { formatAvailabilityDisplayDate } from "../../../utils/availabilityDateUtils";
 
 export interface MatchingContactClickPayload {
   contactId?: string;
@@ -147,7 +148,12 @@ function formatMatchedAttributeValue(
     return formatted;
   }
 
-  if (typeof value === "string") return value;
+  if (typeof value === "string") {
+    if (attrId.endsWith("_disponibilitate")) {
+      return formatAvailabilityDisplayDate(value) || "—";
+    }
+    return value;
+  }
 
   if (Array.isArray(value)) {
     const clean = value.map((item) => String(item).trim()).filter(Boolean);

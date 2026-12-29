@@ -1017,7 +1017,7 @@ export const Home: React.FC = () => {
                 activeTransactionSection={nav.activeMatchingSection}
                 activeTab={nav.activeMatchingTab}
                 onSelectTab={nav.setActiveMatchingTab}
-                tenantId={tenant?.id}
+                tenantId={tenant?.id || tenantContext?.tenantId}
                 leads={data.leads}
                 personal={data.personal}
                 leadAgentOptions={data.leadAgentOptions}

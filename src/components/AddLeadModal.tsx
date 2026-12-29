@@ -37,6 +37,7 @@ import {
   buildContactPayloadFromManualData,
   formatManualContactFullName,
 } from "./ManualContactFields";
+import { isTodayOrFutureIsoDate } from "../utils/availabilityDateUtils";
 import {
   importPropertyFromCrawl,
   buildImportBookmarkletCode,
@@ -412,6 +413,14 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
       !(formState.selectedAgent.name || formState.selectedAgent.code).trim()
     ) {
       toast.error("Agentul este obligatoriu.");
+      return;
+    }
+
+    if (
+      formState.disponibilitate.trim() &&
+      !isTodayOrFutureIsoDate(formState.disponibilitate)
+    ) {
+      toast.error("Disponibilitatea trebuie să fie azi sau o dată viitoare.");
       return;
     }
 
@@ -1026,6 +1035,16 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                             role={manualAccordionRole}
                             mode="property"
                             formVariant={propertyOnly ? "propertyInternal" : "ownerLead"}
+                            isInchirieriLeadLayout={
+                              !propertyOnly &&
+                              entityKind === "lead" &&
+                              defaultPropertyTx === "Închiriere"
+                            }
+                            isInchirieriCerereLayout={
+                              !propertyOnly &&
+                              entityKind === "cerere" &&
+                              defaultPropertyTx === "Închiriere"
+                            }
                             hideComision={!propertyOnly && entityKind === "cerere"}
                             state={formState}
                             onChange={setFormState}
@@ -1085,6 +1104,16 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                         role={effectiveLeadRole === "Cumparator" ? "Cumparator" : "Chirias"}
                         mode="lead"
                         formVariant="client"
+                        isInchirieriLeadLayout={
+                          !propertyOnly &&
+                          entityKind === "lead" &&
+                          defaultPropertyTx === "Închiriere"
+                        }
+                        isInchirieriCerereLayout={
+                          !propertyOnly &&
+                          entityKind === "cerere" &&
+                          defaultPropertyTx === "Închiriere"
+                        }
                         hideComision={entityKind === "cerere"}
                         state={formState}
                         onChange={setFormState}

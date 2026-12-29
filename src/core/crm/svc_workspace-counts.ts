@@ -322,8 +322,7 @@ function getLeadPipelineStatus(status: string): string {
   if (s === "Calificat" || s === "Calificata" || s === "Calificate") return "Calificat";
   if (s === "InLucru" || s === "În lucru" || s === "In lucru") return "InLucru";
   if (s === "Convertit" || s === "Convertite") return "Convertit";
-  if (s === "Pierdut" || s === "Pierdute") return "Pierdut";
-  if (s === "Inactiv" || s === "Inactive") return "Inactiv";
+  if (s === "Pierdut" || s === "Pierdute" || s === "Inactiv" || s === "Inactive") return "Pierdut";
   return "Nou";
 }
 
@@ -513,7 +512,6 @@ function emptyCerereStatusRecord(): Record<string, number> {
     Vizionare: 0,
     Convertit: 0,
     Pierdut: 0,
-    Inactiv: 0,
     Sterse: 0,
   };
 }
@@ -525,7 +523,6 @@ function emptyLeadStatusRecord(): Record<string, number> {
     Calificat: 0,
     Convertit: 0,
     Pierdut: 0,
-    Inactiv: 0,
     Sterse: 0,
   };
 }

@@ -18,7 +18,6 @@ import {
   PersonTypeSelectField,
   ManualContactBasicFields,
   ManualContactAdvancedFields,
-  ManualContactPJAdvancedFields,
   ManualContactRepresentativesFields,
   formatManualContactFullName,
   MAX_MANUAL_OWNERS,
@@ -30,6 +29,7 @@ import {
   CumparatorDoritFormFields,
   SituatieActeFormFields,
 } from "../../../components/DomainExtraSections";
+import { ProfilLocatorFormFields } from "../../molecules/common/mol_profil-locator-fields";
 
 export interface CriteriaPeopleSectionsProps {
   state: PropertyCriteriaFormState;
@@ -42,6 +42,8 @@ export interface CriteriaPeopleSectionsProps {
   isOwnerVariant: boolean;
   isPropertyInternal: boolean;
   isPropertyMode: boolean;
+  isInchirieriLeadLayout?: boolean;
+  isInchirieriCerereLayout?: boolean;
   hideInteresati: boolean;
   hidePersonAdvanced: boolean;
   personAccordionTitle: string;
@@ -83,6 +85,8 @@ export const CriteriaPeopleSections: React.FC<CriteriaPeopleSectionsProps> = Rea
     isOwnerVariant,
     isPropertyInternal,
     isPropertyMode,
+    isInchirieriLeadLayout = false,
+    isInchirieriCerereLayout = false,
     hideInteresati,
     hidePersonAdvanced,
     personAccordionTitle,
@@ -311,31 +315,17 @@ export const CriteriaPeopleSections: React.FC<CriteriaPeopleSectionsProps> = Rea
         {!hidePersonAdvanced &&
           state.manualContactMode &&
           state.manualContact.personType === "juridica" && (
-            <>
-              <AccordionSection
-                title="PJ avansate"
-                isOpen={isSectionOpen("pjAvansat")}
-                onToggle={() => toggleSection("pjAvansat")}
-              >
-                <ManualContactPJAdvancedFields
-                  data={state.manualContact}
-                  onChange={onManualContactChange}
-                  disabled={disabled}
-                />
-              </AccordionSection>
-
-              <AccordionSection
-                title="Reprezentant"
-                isOpen={isSectionOpen("reprezentant")}
-                onToggle={() => toggleSection("reprezentant")}
-              >
-                <ManualContactRepresentativesFields
-                  data={state.manualContact}
-                  onChange={onManualContactChange}
-                  disabled={disabled}
-                />
-              </AccordionSection>
-            </>
+            <AccordionSection
+              title="Reprezentant"
+              isOpen={isSectionOpen("reprezentant")}
+              onToggle={() => toggleSection("reprezentant")}
+            >
+              <ManualContactRepresentativesFields
+                data={state.manualContact}
+                onChange={onManualContactChange}
+                disabled={disabled}
+              />
+            </AccordionSection>
           )}
 
         {!hidePersonAdvanced &&
@@ -381,31 +371,105 @@ export const CriteriaPeopleSections: React.FC<CriteriaPeopleSectionsProps> = Rea
             </AccordionSection>
           )}
 
-        {isChirias && (
+        {isPropertyInternal ? (
           <AccordionSection
-            title="Profil chiriaș"
-            isOpen={isSectionOpen("chiriasDorit")}
-            onToggle={() => toggleSection("chiriasDorit")}
+            title={isCumparator ? "Profil proprietar" : "Profil locator"}
+            isOpen={isSectionOpen("profilLocator")}
+            onToggle={() => toggleSection("profilLocator")}
           >
-            <ChiriasDoritFormFields
+            <ProfilLocatorFormFields
               values={{
-                chiriasDoritProfil: state.chiriasDoritProfil,
-                chiriasDoritCategoriiEvitat: state.chiriasDoritCategoriiEvitat,
-                chiriasDoritAnimale: state.chiriasDoritAnimale,
-                chiriasDoritFumatori: state.chiriasDoritFumatori,
-                chiriasDoritObservatii: state.chiriasDoritObservatii,
+                locatorProfilCategorie: state.locatorProfilCategorie,
+                locatorProfilImplicare: state.locatorProfilImplicare,
+                locatorProfilFlexibilitateNegociere: state.locatorProfilFlexibilitateNegociere,
+                locatorProfilObservatii: state.locatorProfilObservatii,
               }}
-              profilLabel={isPropertyInternal ? "Categorii dorite" : "Categorie"}
-              hideCategoriiEvitat={!isPropertyInternal}
+              notesLabel={
+                isCumparator ? "Observații profil proprietar" : "Observații profil locator"
+              }
+              notesPlaceholder={
+                isCumparator
+                  ? "Observații privind profilul proprietarului..."
+                  : "Observații privind profilul locatorului..."
+              }
               onChange={(key, val) =>
                 setField(key, val as PropertyCriteriaFormState[typeof key])
               }
               disabled={disabled}
             />
           </AccordionSection>
+        ) : isChirias && (isInchirieriLeadLayout || isInchirieriCerereLayout) && isOwnerVariant ? (
+          <>
+            <AccordionSection
+              title="Profil locator"
+              isOpen={isSectionOpen("profilLocator")}
+              onToggle={() => toggleSection("profilLocator")}
+            >
+              <ProfilLocatorFormFields
+                values={{
+                  locatorProfilCategorie: state.locatorProfilCategorie,
+                  locatorProfilImplicare: state.locatorProfilImplicare,
+                  locatorProfilFlexibilitateNegociere: state.locatorProfilFlexibilitateNegociere,
+                  locatorProfilObservatii: state.locatorProfilObservatii,
+                }}
+                onChange={(key, val) =>
+                  setField(key, val as PropertyCriteriaFormState[typeof key])
+                }
+                disabled={disabled}
+              />
+            </AccordionSection>
+
+            {isInchirieriLeadLayout && (
+              <AccordionSection
+                title="Interesat de (profil chiriaș)"
+                isOpen={isSectionOpen("chiriasDorit")}
+                onToggle={() => toggleSection("chiriasDorit")}
+              >
+                <ChiriasDoritFormFields
+                  values={{
+                    chiriasDoritProfil: state.chiriasDoritProfil,
+                    chiriasDoritCategoriiEvitat: state.chiriasDoritCategoriiEvitat,
+                    chiriasDoritAnimale: state.chiriasDoritAnimale,
+                    chiriasDoritFumatori: state.chiriasDoritFumatori,
+                    chiriasDoritObservatii: state.chiriasDoritObservatii,
+                  }}
+                  profilLabel="Categorii dorite"
+                  hideCategoriiEvitat={false}
+                  onChange={(key, val) =>
+                    setField(key, val as PropertyCriteriaFormState[typeof key])
+                  }
+                  disabled={disabled}
+                />
+              </AccordionSection>
+            )}
+          </>
+        ) : (
+          isChirias && (
+            <AccordionSection
+              title="Profil chiriaș"
+              isOpen={isSectionOpen("chiriasDorit")}
+              onToggle={() => toggleSection("chiriasDorit")}
+            >
+              <ChiriasDoritFormFields
+                values={{
+                  chiriasDoritProfil: state.chiriasDoritProfil,
+                  chiriasDoritCategoriiEvitat: state.chiriasDoritCategoriiEvitat,
+                  chiriasDoritAnimale: state.chiriasDoritAnimale,
+                  chiriasDoritFumatori: state.chiriasDoritFumatori,
+                  chiriasDoritObservatii: state.chiriasDoritObservatii,
+                }}
+                profilLabel="Categorie"
+                hideCategoriiEvitat
+                onChange={(key, val) =>
+                  setField(key, val as PropertyCriteriaFormState[typeof key])
+                }
+                disabled={disabled}
+              />
+            </AccordionSection>
+          )
         )}
 
-        {isCumparator && (
+        {isCumparator && !isPropertyInternal && (
           <AccordionSection
             title="Profil cumpărător"
             isOpen={isSectionOpen("cumparatorDorit")}
@@ -426,7 +490,7 @@ export const CriteriaPeopleSections: React.FC<CriteriaPeopleSectionsProps> = Rea
           </AccordionSection>
         )}
 
-        {!isPropertyInternal && !isOwnerVariant && !hideInteresati && (
+        {!isPropertyInternal && !isOwnerVariant && !hideInteresati && !isInchirieriCerereLayout && (
           <AccordionSection
             title="Interesat de"
             isOpen={isSectionOpen("interesati")}
@@ -445,7 +509,7 @@ export const CriteriaPeopleSections: React.FC<CriteriaPeopleSectionsProps> = Rea
           </AccordionSection>
         )}
 
-        {isCumparator && isOwnerVariant && (
+        {isCumparator && isOwnerVariant && !isPropertyInternal && (
           <AccordionSection
             title="Situație acte"
             isOpen={isSectionOpen("situatieActe")}

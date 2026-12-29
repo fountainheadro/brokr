@@ -1,4 +1,11 @@
-import type { Contact, ContactPersonType, ContactType } from "../services/contactsService";
+import {
+  CONTACT_CATEGORY_OPTIONS,
+  normalizeContactCategory,
+  type Contact,
+  type ContactCategory,
+  type ContactPersonType,
+  type ContactType,
+} from "../services/contactsService";
 import type { TransactionSection } from "../services/leadsService";
 import { normalizeRoText } from "./olxFilterUtils";
 import { resolveContactDisplayCode } from "./entityIdFormat";
@@ -13,6 +20,7 @@ export interface ContactFilters {
   searchText: string;
   personType: "" | ContactPersonType;
   contactTypes: ContactType[];
+  categories: ContactCategory[];
   statuses: string[];
   sources: string[];
   responsibles: string[];
@@ -35,6 +43,7 @@ export const DEFAULT_CONTACT_FILTERS: ContactFilters = {
   searchText: "",
   personType: "",
   contactTypes: [],
+  categories: [],
   statuses: [],
   sources: [],
   responsibles: [],
@@ -59,6 +68,9 @@ export const CONTACT_TYPE_FILTER_OPTIONS: Array<{ value: ContactType; label: str
   { value: "Buyer", label: "Cumpărător" },
   { value: "Renter", label: "Chiriaș" },
 ];
+
+export const CONTACT_CATEGORY_FILTER_OPTIONS: Array<{ value: ContactCategory; label: string }> =
+  CONTACT_CATEGORY_OPTIONS;
 
 export const CONTACT_STATUS_FILTER_OPTIONS = [
   "Noi",
@@ -188,6 +200,7 @@ export function buildContactSearchHaystack(
     contact.source,
     contact.responsible,
     contact.status,
+    normalizeContactCategory(contact.category),
     contact.addedDate,
     contact.notes,
     contact.advancedNotes,
@@ -281,6 +294,12 @@ export function matchesContactFilters(
       return target === effectiveType || target === rawType;
     });
     if (!matched) return false;
+  }
+
+  // 3b. Categorie contact (legacy contacts without category default to 'Normal')
+  if (filters.categories.length > 0) {
+    const effectiveCategory = normalizeContactCategory(contact.category);
+    if (!filters.categories.includes(effectiveCategory)) return false;
   }
 
   // 4. Status contact
@@ -439,6 +458,17 @@ export function getActiveContactFilterTags(
       remove: (prev) => ({
         ...prev,
         contactTypes: prev.contactTypes.filter((v) => v !== ct),
+      }),
+    });
+  });
+
+  filters.categories.forEach((cat) => {
+    tags.push({
+      id: `category:${cat}`,
+      label: `Categorie: ${cat}`,
+      remove: (prev) => ({
+        ...prev,
+        categories: prev.categories.filter((v) => v !== cat),
       }),
     });
   });

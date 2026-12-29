@@ -301,6 +301,12 @@ export function deriveDomainExtraCriteriaFields(lead: Lead) {
         ""
     ).trim(),
     chiriasDoritObservatii: String(cf?.chiriasDoritObservatii ?? "").trim(),
+    locatorProfilCategorie: String(cf?.locatorProfilCategorie ?? "").trim(),
+    locatorProfilImplicare: String(cf?.locatorProfilImplicare ?? "").trim(),
+    locatorProfilFlexibilitateNegociere: String(
+      cf?.locatorProfilFlexibilitateNegociere ?? ""
+    ).trim(),
+    locatorProfilObservatii: String(cf?.locatorProfilObservatii ?? "").trim(),
     cumparatorDoritTipFinantare: String(
       cf?.cumparatorDoritTipFinantare ?? cumparatorDoritPlata[0] ?? ""
     ).trim(),

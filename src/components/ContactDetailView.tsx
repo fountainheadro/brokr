@@ -2,10 +2,13 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Check, Loader2, Mail, MessageSquare, Pencil, Phone, User, X } from "lucide-react";
 import type { WhatsAppChatLaunchTarget } from "../core/whatsapp/typ_whatsapp";
 import {
+  CONTACT_CATEGORY_OPTIONS,
   Contact,
+  ContactCategory,
   ContactType,
   contactsService,
   getContactStatusOptions,
+  normalizeContactCategory,
   normalizeContactStatusForType,
 } from "../services/contactsService";
 import { Lead } from "../services/leadsService";
@@ -102,6 +105,9 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
   const [phoneDraft, setPhoneDraft] = useState(resolvedPhone);
   const [emailDraft, setEmailDraft] = useState(resolvedEmail);
   const [typeDraft, setTypeDraft] = useState<string>(resolvedContactTypeLabel || "Locator");
+  const [categoryDraft, setCategoryDraft] = useState<ContactCategory>(
+    normalizeContactCategory(contact.category)
+  );
   const [statusDraft, setStatusDraft] = useState<string>(
     normalizeContactStatusForType(contact.status, contact.type)
   );
@@ -116,6 +122,7 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
     setPhoneDraft(resolvedPhone);
     setEmailDraft(resolvedEmail);
     setTypeDraft(resolvedContactTypeLabel || "Locator");
+    setCategoryDraft(normalizeContactCategory(contact.category));
     setStatusDraft(normalizeContactStatusForType(contact.status, contact.type));
     setPropertyIdDraft(contact.propertyId || "");
     setCommissionDraft(contact.commissionValue || "");
@@ -128,6 +135,7 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
     resolvedEmail,
     resolvedContactTypeLabel,
     contact.type,
+    contact.category,
     contact.status,
     contact.propertyId,
     contact.commissionValue,
@@ -159,6 +167,7 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
     setPhoneDraft(resolvedPhone);
     setEmailDraft(resolvedEmail);
     setTypeDraft(resolvedContactTypeLabel || "Locator");
+    setCategoryDraft(normalizeContactCategory(contact.category));
     setStatusDraft(normalizeContactStatusForType(contact.status, contact.type));
     setPropertyIdDraft(contact.propertyId || "");
     setCommissionDraft(contact.commissionValue || "");
@@ -192,6 +201,7 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
     const mappedType =
       CONTACT_TYPE_OPTIONS.find((opt) => opt.label === typeDraft)?.value ||
       (resolvedEffectiveType !== "Agent" ? resolvedEffectiveType : "Landlord");
+    const normalizedCategory = normalizeContactCategory(categoryDraft);
     const normalizedStatus = normalizeContactStatusForType(statusDraft, mappedType);
     const cleanPhone = phoneDraft.trim();
     const cleanEmail = emailDraft.trim();
@@ -206,6 +216,7 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
             phone: cleanPhone,
             email: cleanEmail,
             type: mappedType,
+            category: normalizedCategory,
             status: normalizedStatus,
             propertyId: propertyIdDraft.trim(),
             commissionValue: commissionDraft.trim(),
@@ -233,6 +244,7 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
             phone: cleanPhone,
             email: cleanEmail,
             type: mappedType,
+            category: normalizedCategory,
             status: normalizedStatus,
             propertyId: propertyIdDraft.trim(),
             commissionValue: commissionDraft.trim(),
@@ -436,6 +448,15 @@ export const ContactDetailView: React.FC<ContactDetailViewProps> = ({
                 isEditing={isEditing}
                 onChange={handleTypeDraftChange}
                 options={CONTACT_TYPE_OPTIONS.map((o) => o.label)}
+              />
+
+              <InlineDetailField
+                label="Categorie"
+                value={normalizeContactCategory(contact.category)}
+                editValue={categoryDraft}
+                isEditing={isEditing}
+                onChange={(val) => setCategoryDraft(normalizeContactCategory(val))}
+                options={CONTACT_CATEGORY_OPTIONS.map((o) => o.label)}
               />
 
               <InlineDetailField

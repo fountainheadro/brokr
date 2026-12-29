@@ -5,6 +5,42 @@ export type ContactType = 'Landlord' | 'Seller' | 'Owner' | 'Renter' | 'Buyer' |
 
 export type ContactPersonType = 'fizica' | 'juridica';
 
+export type ContactCategory =
+  | 'Favorit'
+  | 'Dezvoltator'
+  | 'VIP'
+  | 'Proprietar Multiplu'
+  | 'Normal';
+
+export const CONTACT_CATEGORY_OPTIONS: Array<{ value: ContactCategory; label: string }> = [
+  { value: 'Favorit', label: 'Favorit' },
+  { value: 'Dezvoltator', label: 'Dezvoltator' },
+  { value: 'VIP', label: 'VIP' },
+  { value: 'Proprietar Multiplu', label: 'Proprietar Multiplu' },
+  { value: 'Normal', label: 'Normal' },
+];
+
+export function normalizeContactCategory(category?: string | null): ContactCategory {
+  const raw = String(category || '').trim();
+  if (!raw) return 'Normal';
+  const exact = CONTACT_CATEGORY_OPTIONS.find(
+    (opt) => opt.value.toLowerCase() === raw.toLowerCase()
+  );
+  if (exact) return exact.value;
+  const normalized = raw
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  const match = CONTACT_CATEGORY_OPTIONS.find(
+    (opt) =>
+      opt.value
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '') === normalized
+  );
+  return match ? match.value : 'Normal';
+}
+
 export const OWNER_CONTACT_STATUS_OPTIONS: Array<{ value: string; label: string }> = [
   { value: 'Disponibile', label: 'Disponibile' },
   { value: 'Prospectare', label: 'Prospectare' },
@@ -189,6 +225,7 @@ export interface Contact {
   firstName: string;
   lastName: string;
   type: ContactType;
+  category?: ContactCategory;
   phone: string;
   email?: string;
   company?: string;

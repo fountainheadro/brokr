@@ -11,13 +11,19 @@ import {
   User,
   Building2,
 } from "lucide-react";
-import type { Contact, ContactPersonType, ContactType } from "../services/contactsService";
+import type {
+  Contact,
+  ContactCategory,
+  ContactPersonType,
+  ContactType,
+} from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
 import {
   DEFAULT_CONTACT_FILTERS,
   type ContactFilters,
   type ContactBooleanFilter,
   CONTACT_TYPE_FILTER_OPTIONS,
+  CONTACT_CATEGORY_FILTER_OPTIONS,
   CONTACT_STATUS_FILTER_OPTIONS,
   CONTACT_SOURCE_FILTER_OPTIONS,
   CONTACT_COMPANY_TYPE_FILTER_OPTIONS,
@@ -130,6 +136,7 @@ function cloneContactFilters(f: ContactFilters): ContactFilters {
     ...DEFAULT_CONTACT_FILTERS,
     ...f,
     contactTypes: [...(f.contactTypes || [])],
+    categories: [...(f.categories || [])],
     statuses: [...(f.statuses || [])],
     sources: [...(f.sources || [])],
     responsibles: [...(f.responsibles || [])],
@@ -278,7 +285,17 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
     isSearchDropdownOpen &&
     (matchingRecentSearches.length > 0 || draftFilters.searchText.trim().length > 0);
 
-  const toggleMulti = <K extends "contactTypes" | "statuses" | "sources" | "responsibles" | "companyTypes" | "legalRepQualities" | "identityDocs">(
+  const toggleMulti = <
+    K extends
+      | "contactTypes"
+      | "categories"
+      | "statuses"
+      | "sources"
+      | "responsibles"
+      | "companyTypes"
+      | "legalRepQualities"
+      | "identityDocs",
+  >(
     key: K,
     val: ContactFilters[K][number]
   ) => {
@@ -557,6 +574,14 @@ export const ContactFilterDrawer: React.FC<ContactFilterDrawerProps> = ({
                 options={CONTACT_TYPE_FILTER_OPTIONS}
                 selected={draftFilters.contactTypes}
                 onToggle={(v) => toggleMulti("contactTypes", v as ContactType)}
+              />
+
+              {/* 3b. Categorie */}
+              <MultiSelectChips
+                label="Categorie"
+                options={CONTACT_CATEGORY_FILTER_OPTIONS}
+                selected={draftFilters.categories}
+                onToggle={(v) => toggleMulti("categories", v as ContactCategory)}
               />
 
               {/* 4. Status contact */}

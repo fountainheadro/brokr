@@ -19,6 +19,10 @@ import {
   getTimestampMs,
 } from "../../utils/homeWorkspaceUtils";
 import { resolveMatchingGroupCode } from "./svc_matching-extractor";
+import {
+  extractLeadAvailabilityDate,
+  parseAvailabilityIsoDate,
+} from "../../utils/availabilityDateUtils";
 import type {
   MatchingAttributeEvaluation,
   MatchingNearMissItem,
@@ -331,6 +335,23 @@ export function matchesMatchingItemFilters(
       (p) => (!hasPriceMin || p >= priceMinNum) && (!hasPriceMax || p <= priceMaxNum)
     );
     if (!matchesPrice) return false;
+  }
+
+  // 4b. Disponibilitate (dată exactă)
+  const filterDispIso = parseAvailabilityIsoDate(filters.disponibilitate);
+  if (filterDispIso) {
+    const dispAttr = findEvalAttr(evalAttrs, "_disponibilitate");
+    const candidateDates = new Set<string>(
+      [
+        parseAvailabilityIsoDate(dispAttr?.cerereValue),
+        parseAvailabilityIsoDate(dispAttr?.propertyValue),
+        cerereLead ? extractLeadAvailabilityDate(cerereLead) : "",
+        propertyLead ? extractLeadAvailabilityDate(propertyLead) : "",
+      ].filter(Boolean)
+    );
+    if (!candidateDates.has(filterDispIso)) {
+      return false;
+    }
   }
 
   // 5. Suprafață utilă (mp)

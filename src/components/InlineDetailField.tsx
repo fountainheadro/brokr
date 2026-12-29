@@ -12,7 +12,9 @@ export interface InlineDetailFieldProps {
   editValue?: string;
   isEditing: boolean;
   onChange?: (value: string) => void;
-  type?: "text" | "tel" | "email";
+  type?: "text" | "tel" | "email" | "date";
+  min?: string;
+  max?: string;
   placeholder?: string;
   emptyText?: string;
   options?: readonly string[];
@@ -38,6 +40,8 @@ export const InlineDetailField: React.FC<InlineDetailFieldProps> = ({
   isEditing,
   onChange,
   type = "text",
+  min,
+  max,
   placeholder,
   emptyText = "-",
   options,
@@ -231,6 +235,8 @@ export const InlineDetailField: React.FC<InlineDetailFieldProps> = ({
             <input
               ref={inputRef}
               type={type}
+              min={min}
+              max={max}
               list={datalistId}
               value={rawStringVal}
               onChange={(e) => onChange?.(e.target.value)}

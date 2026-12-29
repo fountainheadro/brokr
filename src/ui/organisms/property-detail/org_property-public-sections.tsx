@@ -1,7 +1,6 @@
 import React, { Suspense } from "react";
 import {
   BadgePercent,
-  Briefcase,
   Building2,
   Bus,
   Compass,
@@ -20,6 +19,7 @@ import { lazyWithRetry } from "../../../utils/lazyWithRetry";
 import { sanitizePublicMapEditorOverlayData } from "../../../core/geo/typ_h3-grid";
 import { normalizeLocationPublishMode } from "../../../utils/locationPrivacyUtils";
 import type { PublicShareLocationPayload } from "./org_property-public-map";
+import { formatAvailabilityDisplayDate } from "../../../utils/availabilityDateUtils";
 
 const OrgPropertyPublicMap = lazyWithRetry(() =>
   import("./org_property-public-map").then((m) => ({ default: m.OrgPropertyPublicMap }))
@@ -78,7 +78,7 @@ const formatMp = (val: string) => (val.trim() ? `${val.trim()} mp` : "-");
 
 /**
  * Public shared read-only property detail sections.
- * STRICT PRIVACY: Excludes Proprietar, Chiriaș dorit, Situație acte, Cumpărător dorit, and Note (non-public) / Alte informații.
+ * STRICT PRIVACY: Excludes Proprietar, Intermediere, Profil proprietar/locator, Situație acte, and Note.
  */
 export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps> = React.memo(
   ({
@@ -94,76 +94,116 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
       BUILDING_CATEGORY_OPTIONS.find((opt) => opt.value === syncedCriteria.buildingType)?.label ||
       syncedCriteria.buildingType;
 
+    const rawPubLoc = (lead as any)?.publicLocation as PublicShareLocationPayload | undefined;
+    const resolvedMode = normalizeLocationPublishMode(
+      rawPubLoc?.mode ??
+        (lead as any)?.locationPublishMode ??
+        syncedCriteria.locationPublishMode
+    );
+    const effectivePubLoc: PublicShareLocationPayload = rawPubLoc
+      ? { ...rawPubLoc, mode: resolvedMode }
+      : { mode: resolvedMode };
+    const mapEditorData = sanitizePublicMapEditorOverlayData(
+      (lead.extractedData as any)?.mapEditorPublicData
+    );
+    const zoneLabel =
+      syncedCriteria.zoneList.join(", ") ||
+      syncedCriteria.zona ||
+      lead.zone ||
+      mapEditorData?.zoneName ||
+      "";
+    const zoneTags =
+      syncedCriteria.zoneList.length > 0
+        ? syncedCriteria.zoneList
+        : zoneLabel
+          ? zoneLabel
+              .split(/,\s*/)
+              .map((z) => z.trim())
+              .filter(Boolean)
+          : [];
+    const cityLabel =
+      syncedCriteria.propertyCity ||
+      (lead as any)?.propertyCity ||
+      (lead as any)?.city ||
+      mapEditorData?.cityName ||
+      "";
+    const hasExplicitCoords =
+      typeof effectivePubLoc.lat === "number" &&
+      typeof effectivePubLoc.lng === "number" &&
+      Number.isFinite(effectivePubLoc.lat) &&
+      Number.isFinite(effectivePubLoc.lng) &&
+      (effectivePubLoc.lat !== 0 || effectivePubLoc.lng !== 0);
+    const canRenderMap =
+      effectivePubLoc.mode === "none"
+        ? hasExplicitCoords ||
+          Boolean(mapEditorData?.neighborhoodCenter) ||
+          Boolean(zoneLabel) ||
+          Boolean(cityLabel)
+        : hasExplicitCoords;
+
     return (
       <>
-        {/* 1. AGENT */}
-        <div
-          id="agent"
-          className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
-        >
-          <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
-            <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
-              <UserCheck size={16} />
-            </div>
-            <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">Agent</h2>
-          </div>
-          <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <ReadOnlyEntityTags
-              label="ID și nume agent"
-              items={
-                syncedCriteria.selectedAgent &&
-                (syncedCriteria.selectedAgent.name || syncedCriteria.selectedAgent.code)
-                  ? [
-                      {
-                        key:
-                          syncedCriteria.selectedAgent.id ||
-                          syncedCriteria.selectedAgent.code ||
-                          syncedCriteria.selectedAgent.name,
-                        code: syncedCriteria.selectedAgent.code || undefined,
-                        name:
-                          syncedCriteria.selectedAgent.name || syncedCriteria.selectedAgent.code,
-                      },
-                    ]
-                  : []
-              }
-            />
-            <PublicField label="Rol" value={syncedCriteria.selectedAgent?.role} />
-            <PublicField label="Telefon" value={syncedCriteria.selectedAgent?.phone} />
-            <PublicField label="Email" value={syncedCriteria.selectedAgent?.email} />
-          </div>
-        </div>
-
-        {/* 2 (VANZARI ONLY): INFORMAȚII INTERMEDIERE */}
-        {!isRent && (
+        {/* 1. INTRODUCERE + AGENT (2 columns) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
           <div
-            id="intermediere"
-            className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
+            id="introducere"
+            className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans h-full flex flex-col"
           >
             <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
               <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
-                <Briefcase size={16} />
+                <FileText size={16} />
               </div>
-              <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">Intermediere</h2>
+              <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">
+                Introducere
+              </h2>
             </div>
-            <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-[20px]">
-              <PublicField label="Tip intermediere" value={syncedCriteria.intermediereTip} />
-              <PublicField
-                label="Comision intermediere"
-                value={syncedCriteria.intermediereComision}
-              />
-              <PublicField
-                label="Contract reprezentare"
-                value={syncedCriteria.intermediereContract}
-              />
-              <PublicField
-                label="Observații intermediere"
-                value={syncedCriteria.intermediereObservatii}
-              />
+            <div className="p-5 flex-1">
+              <div className="text-[14px] sm:text-[12px] leading-relaxed font-normal text-gray-800 whitespace-pre-wrap break-words">
+                {publicIntroText || "-"}
+              </div>
             </div>
           </div>
-        )}
 
-        {/* 3. PREȚ ȘI CONDIȚII */}
+          <div
+            id="agent"
+            className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans h-full flex flex-col"
+          >
+            <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
+              <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
+                <UserCheck size={16} />
+              </div>
+              <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">
+                Agent
+              </h2>
+            </div>
+            <div className="p-5 flex-1 grid grid-cols-1 sm:grid-cols-2 gap-4 content-start">
+              <ReadOnlyEntityTags
+                label="ID și nume agent"
+                items={
+                  syncedCriteria.selectedAgent &&
+                  (syncedCriteria.selectedAgent.name || syncedCriteria.selectedAgent.code)
+                    ? [
+                        {
+                          key:
+                            syncedCriteria.selectedAgent.id ||
+                            syncedCriteria.selectedAgent.code ||
+                            syncedCriteria.selectedAgent.name,
+                          code: syncedCriteria.selectedAgent.code || undefined,
+                          name:
+                            syncedCriteria.selectedAgent.name || syncedCriteria.selectedAgent.code,
+                        },
+                      ]
+                    : []
+                }
+              />
+              <PublicField label="Rol" value={syncedCriteria.selectedAgent?.role} />
+              <PublicField label="Telefon" value={syncedCriteria.selectedAgent?.phone} />
+              <PublicField label="Email" value={syncedCriteria.selectedAgent?.email} />
+            </div>
+          </div>
+        </div>
+
+        {/* 2. PREȚ ȘI CONDIȚII */}
         <div
           id="pret-conditii"
           className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
@@ -188,7 +228,9 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
                 />
                 <PublicField
                   label="Disponibilitate"
-                  value={pretConditiiData?.["Disponibilitate"]?.trim()}
+                  value={formatAvailabilityDisplayDate(
+                    pretConditiiData?.["Disponibilitate"] || syncedCriteria.disponibilitate
+                  )}
                 />
                 <PublicField label="Avans" value={pretConditiiData?.["Avans"]?.trim()} />
                 <PublicField label="Garanție" value={pretConditiiData?.["Garanție"]?.trim()} />
@@ -211,7 +253,9 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
                 />
                 <PublicField
                   label="Disponibilitate"
-                  value={pretConditiiData?.["Disponibilitate"]?.trim()}
+                  value={formatAvailabilityDisplayDate(
+                    pretConditiiData?.["Disponibilitate"] || syncedCriteria.disponibilitate
+                  )}
                 />
                 <PublicField label="Comision" value={pretConditiiData?.["Comision"]?.trim()} />
               </>
@@ -219,25 +263,46 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
           </div>
         </div>
 
-        {/* 4. INTRODUCERE */}
+        {/* 3. LOCALIZARE (Oraș, Sector, Zonă + hartă publică) */}
         <div
-          id="introducere"
+          id="localizare-harta"
           className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
         >
           <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
             <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
-              <FileText size={16} />
+              <MapPin size={16} />
             </div>
-            <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">Introducere</h2>
+            <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">
+              Localizare
+            </h2>
           </div>
-          <div className="p-5">
-            <div className="text-[14px] sm:text-[12px] leading-relaxed font-normal text-gray-800 whitespace-pre-wrap break-words">
-              {publicIntroText || "-"}
+          <div className="p-5 space-y-5">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-[20px]">
+              <PublicField label="Oraș" value={cityLabel} />
+              <PublicField label="Sector" value={syncedCriteria.sector} />
+              <PublicTags label="Zonă" items={zoneTags} />
             </div>
+
+            {canRenderMap && (
+              <Suspense
+                fallback={
+                  <div className="h-[310px] rounded-lg border border-gray-200 bg-gray-50 flex items-center justify-center text-[13px] sm:text-xs text-gray-500">
+                    Se încarcă harta...
+                  </div>
+                }
+              >
+                <OrgPropertyPublicMap
+                  publicLocation={effectivePubLoc}
+                  zoneLabel={zoneLabel}
+                  cityLabel={cityLabel}
+                  mapEditorData={mapEditorData}
+                />
+              </Suspense>
+            )}
           </div>
         </div>
 
-        {/* 5. INFORMAȚII IMOBIL */}
+        {/* 4. INFORMAȚII IMOBIL */}
         <div
           id="apartament"
           className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
@@ -260,11 +325,7 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
               <PublicField label="Utilare" value={syncedCriteria.utilare} />
               <PublicField label="Tip parcare" value={syncedCriteria.tipParcare} />
               <PublicField label="Locuri parcare" value={syncedCriteria.numarLocuriParcare} />
-              <PublicField label="Oraș" value={syncedCriteria.propertyCity} />
-              <PublicField label="Sector" value={syncedCriteria.sector} />
             </div>
-
-            <PublicTags label="Zonă" items={syncedCriteria.zoneList} />
 
             <DashedAccordionDivider className="-mx-5 w-[calc(100%+2.5rem)]" />
 
@@ -296,7 +357,7 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
           </div>
         </div>
 
-        {/* 6. INFORMAȚII BLOC */}
+        {/* 5. INFORMAȚII BLOC */}
         <div
           id="bloc"
           className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
@@ -320,7 +381,7 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
           </div>
         </div>
 
-        {/* 7. CARTIER */}
+        {/* 6. CARTIER */}
         <div
           id="imprejurimi"
           className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
@@ -342,7 +403,7 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
           </div>
         </div>
 
-        {/* 8. TRANSPORT */}
+        {/* 7. TRANSPORT */}
         <div
           id="transport"
           className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
@@ -360,77 +421,6 @@ export const OrgPropertyPublicSections: React.FC<OrgPropertyPublicSectionsProps>
             <PublicTags label="Metrou" items={syncedCriteria.transportMetrou} />
           </div>
         </div>
-
-        {/* 8.5. LOCALIZARE (după Transport: locație exactă, zonă aproximativă H3 sau doar cartier centrat + straturi Map Editor dacă au fost importate) */}
-        {(() => {
-          const rawPubLoc = (lead as any)?.publicLocation as PublicShareLocationPayload | undefined;
-          const resolvedMode = normalizeLocationPublishMode(
-            rawPubLoc?.mode ??
-              (lead as any)?.locationPublishMode ??
-              syncedCriteria.locationPublishMode
-          );
-          const effectivePubLoc: PublicShareLocationPayload = rawPubLoc
-            ? { ...rawPubLoc, mode: resolvedMode }
-            : { mode: resolvedMode };
-          const mapEditorData = sanitizePublicMapEditorOverlayData(
-            (lead.extractedData as any)?.mapEditorPublicData
-          );
-          const zoneLabel =
-            syncedCriteria.zoneList.join(", ") ||
-            syncedCriteria.zona ||
-            lead.zone ||
-            mapEditorData?.zoneName ||
-            "";
-          const cityLabel =
-            syncedCriteria.propertyCity ||
-            (lead as any)?.propertyCity ||
-            (lead as any)?.city ||
-            mapEditorData?.cityName ||
-            "";
-          const hasExplicitCoords =
-            typeof effectivePubLoc.lat === "number" &&
-            typeof effectivePubLoc.lng === "number" &&
-            Number.isFinite(effectivePubLoc.lat) &&
-            Number.isFinite(effectivePubLoc.lng) &&
-            (effectivePubLoc.lat !== 0 || effectivePubLoc.lng !== 0);
-          const canRenderMap =
-            effectivePubLoc.mode === "none"
-              ? hasExplicitCoords ||
-                Boolean(mapEditorData?.neighborhoodCenter) ||
-                Boolean(zoneLabel) ||
-                Boolean(cityLabel)
-              : hasExplicitCoords;
-          if (!canRenderMap) return null;
-          return (
-            <div
-              id="localizare-harta"
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-xs scroll-mt-[6.5rem] font-sans"
-            >
-              <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center gap-3 select-none">
-                <div className="w-[44px] sm:w-8 h-[44px] sm:h-8 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center font-semibold">
-                  <MapPin size={16} />
-                </div>
-                <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy">Localizare</h2>
-              </div>
-              <div className="p-5">
-                <Suspense
-                  fallback={
-                    <div className="h-[310px] rounded-lg border border-gray-200 bg-gray-50 flex items-center justify-center text-[13px] sm:text-xs text-gray-500">
-                      Se încarcă harta...
-                    </div>
-                  }
-                >
-                  <OrgPropertyPublicMap
-                    publicLocation={effectivePubLoc}
-                    zoneLabel={zoneLabel}
-                    cityLabel={cityLabel}
-                    mapEditorData={mapEditorData}
-                  />
-                </Suspense>
-              </div>
-            </div>
-          );
-        })()}
       </>
     );
   }

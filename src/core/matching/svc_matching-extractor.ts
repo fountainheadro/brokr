@@ -688,6 +688,8 @@ export function buildPropertySummary(lead: Lead): MatchingWorkspacePropertySumma
 
   const contactId = resolveLeadPrimaryContactId(lead);
   const agentId = resolveLeadAgentId(lead);
+  const createdAt = serializeSummaryTimestamp(lead.createdAt);
+  const updatedAt = serializeSummaryTimestamp(lead.updatedAt) || createdAt;
 
   return {
     id: String(lead.id || code),
@@ -716,6 +718,28 @@ export function buildPropertySummary(lead: Lead): MatchingWorkspacePropertySumma
     floor,
     status: String(lead.status || "Disponibile"),
     coverThumbUrl,
+    ...(createdAt ? { createdAt } : {}),
+    ...(updatedAt ? { updatedAt } : {}),
   };
+}
+
+/**
+ * Computes the latest activity timestamp (epoch ms) for a Matching pair across
+ * its decision, Cerere, and Property timestamps (returns 0 if unavailable).
+ */
+export function computeMatchingItemActivityMs(item: {
+  decisionUpdatedAt?: string;
+  cerere?: { createdAt?: string; updatedAt?: string };
+  property?: { createdAt?: string; updatedAt?: string };
+}): number {
+  const parseMs = (raw?: string): number => {
+    if (!raw) return 0;
+    const ms = Date.parse(raw);
+    return Number.isFinite(ms) && ms > 0 ? ms : 0;
+  };
+  const decisionMs = parseMs(item.decisionUpdatedAt);
+  const cerereMs = Math.max(parseMs(item.cerere?.updatedAt), parseMs(item.cerere?.createdAt));
+  const propertyMs = Math.max(parseMs(item.property?.updatedAt), parseMs(item.property?.createdAt));
+  return Math.max(decisionMs, cerereMs, propertyMs);
 }
 

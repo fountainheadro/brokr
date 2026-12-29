@@ -153,6 +153,10 @@ export function buildLeadUpdatePatch(params: {
     chiriasDoritDurataMinima: state.chiriasDoritDurataMinima.trim(),
     contractDurata: state.chiriasDoritDurataMinima.trim() || state.contractDurata.trim(),
     chiriasDoritObservatii: state.chiriasDoritObservatii.trim(),
+    locatorProfilCategorie: state.locatorProfilCategorie.trim(),
+    locatorProfilImplicare: state.locatorProfilImplicare.trim(),
+    locatorProfilFlexibilitateNegociere: state.locatorProfilFlexibilitateNegociere.trim(),
+    locatorProfilObservatii: state.locatorProfilObservatii.trim(),
     ...(!isOwnerRecord
       ? { profil: [...state.chiriasDoritProfil], animal: state.chiriasDoritAnimale.trim() }
       : {}),
@@ -254,6 +258,10 @@ export function buildLeadUpdatePatch(params: {
 
   const nextPresentationSections = {
     ...existingPresentation,
+    pret_conditii: {
+      ...(existingPresentation.pret_conditii || {}),
+      "Disponibilitate": state.disponibilitate.trim() || "",
+    },
     agent: { ...(existingPresentation.agent || {}), "ID și nume agent": agentDisplay },
     intermediere: {
       ...(existingPresentation.intermediere || {}),
@@ -409,6 +417,10 @@ export function buildLeadUpdatePatch(params: {
         tipParcare: state.tipParcare || "",
         numarLocuriParcare: state.numarLocuriParcare || "",
       },
+      descriere: {
+        ...(existingCrm.descriere || {}),
+        disponibilitate: state.disponibilitate.trim(),
+      },
       criteriiFormular: { ...criteriiFormular },
     },
     presentationSections: nextPresentationSections,
@@ -508,6 +520,7 @@ export function buildLeadUpdatePatch(params: {
       : {}),
     lift: state.lift,
     rampeDizabilitati: state.rampeDizabilitati,
+    disponibilitate: state.disponibilitate.trim(),
     criteriiFormular,
     extractedData: nextExtractedData,
   };

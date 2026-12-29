@@ -2,6 +2,11 @@ import {
   matchesMultiLeadAgentFilter,
   type LeadAgentOption,
 } from "./leadAgentFilterUtils";
+import {
+  extractLeadAvailabilityDate,
+  formatAvailabilityDisplayDate,
+  parseAvailabilityIsoDate,
+} from "./availabilityDateUtils";
 
 export type PropertyFilterPageContext =
   | "Lead-uri"
@@ -22,6 +27,7 @@ export interface OlxLeadFilters {
   compartimentare: string[];
   priceMin: string;
   priceMax: string;
+  disponibilitate?: string;
   surfaceMin: string;
   surfaceMax: string;
   constructie: string[];
@@ -39,6 +45,7 @@ export const DEFAULT_OLX_LEAD_FILTERS: OlxLeadFilters = {
   compartimentare: [],
   priceMin: "",
   priceMax: "",
+  disponibilitate: "",
   surfaceMin: "",
   surfaceMax: "",
   constructie: [],
@@ -138,6 +145,7 @@ export function countActiveOlxFilters(filters: OlxLeadFilters): number {
   if (filters.rooms.length > 0) count++;
   if (filters.compartimentare.length > 0) count++;
   if (filters.priceMin.trim() || filters.priceMax.trim()) count++;
+  if (parseAvailabilityIsoDate(filters.disponibilitate)) count++;
   if (filters.surfaceMin.trim() || filters.surfaceMax.trim()) count++;
   if (filters.constructie.length > 0) count++;
   if (filters.floors.length > 0) count++;
@@ -156,6 +164,7 @@ export function getOlxFilterSignature(filters: OlxLeadFilters): string {
     compartimentare: [...filters.compartimentare].sort(),
     priceMin: filters.priceMin.trim(),
     priceMax: filters.priceMax.trim(),
+    disponibilitate: parseAvailabilityIsoDate(filters.disponibilitate),
     surfaceMin: filters.surfaceMin.trim(),
     surfaceMax: filters.surfaceMax.trim(),
     constructie: [...filters.constructie].sort(),
@@ -257,6 +266,15 @@ export function getActiveFilterTags(
       id: `price:${pMin}-${pMax}`,
       label,
       remove: (prev) => ({ ...prev, priceMin: "", priceMax: "" }),
+    });
+  }
+
+  const dispIso = parseAvailabilityIsoDate(filters.disponibilitate);
+  if (dispIso) {
+    tags.push({
+      id: `disponibilitate:${dispIso}`,
+      label: `Disponibilitate: ${formatAvailabilityDisplayDate(dispIso)}`,
+      remove: (prev) => ({ ...prev, disponibilitate: "" }),
     });
   }
 
@@ -722,6 +740,7 @@ export function matchesOlxLeadFilter(
         lead?.ownerName,
         lead?.ownerPhone,
         lead?.price,
+        formatAvailabilityDisplayDate(extractLeadAvailabilityDate(lead)),
         lead?.categoria,
         lead?.propertyId,
         lead?.id,
@@ -813,6 +832,13 @@ export function matchesOlxLeadFilter(
     if (!leadPrice) return false;
     if (!isNaN(priceMinNum) && priceMinNum > 0 && leadPrice < priceMinNum) return false;
     if (!isNaN(priceMaxNum) && priceMaxNum > 0 && leadPrice > priceMaxNum) return false;
+  }
+
+  // 6b. Disponibilitate (dată exactă)
+  const filterDispIso = parseAvailabilityIsoDate(filters.disponibilitate);
+  if (filterDispIso) {
+    const leadDispIso = extractLeadAvailabilityDate(lead);
+    if (!leadDispIso || leadDispIso !== filterDispIso) return false;
   }
 
   // 7. Suprafata minima / maxima (mp)

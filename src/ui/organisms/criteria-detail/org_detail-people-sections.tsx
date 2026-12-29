@@ -105,6 +105,8 @@ export interface DetailPeopleSectionsProps {
   savingSection: CriteriaSectionKey | null;
   isOwnerVariant: boolean;
   isLeadOrCerere: boolean;
+  isInchirieriLeadLayout?: boolean;
+  isInchirieriCerereLayout?: boolean;
   isVanzari: boolean;
   isInchirieri: boolean;
   persoanaTitle: string;
@@ -167,6 +169,8 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
     savingSection,
     isOwnerVariant,
     isLeadOrCerere,
+    isInchirieriLeadLayout = false,
+    isInchirieriCerereLayout = false,
     isVanzari,
     isInchirieri,
     persoanaTitle,
@@ -546,6 +550,8 @@ export const DetailPeopleSections: React.FC<DetailPeopleSectionsProps> = React.m
         savingSection={savingSection}
         isOwnerVariant={isOwnerVariant}
         isLeadOrCerere={isLeadOrCerere}
+        isInchirieriLeadLayout={isInchirieriLeadLayout}
+        isInchirieriCerereLayout={isInchirieriCerereLayout}
         isVanzari={isVanzari}
         isInchirieri={isInchirieri}
         cardShellClass={cardShellClass}

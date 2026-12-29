@@ -18,6 +18,11 @@ import {
 import { AtmFieldValidationMessage } from "../../atoms/common/atm_field-validation-message";
 import { AtmSwitch } from "../../atoms/common/atm_switch";
 import { extractDigitsOnlyPrice } from "../../../utils/propertyPresentationDerivation";
+import {
+  formatAvailabilityDisplayDate,
+  getTodayLocalIsoDate,
+  parseAvailabilityIsoDate,
+} from "../../../utils/availabilityDateUtils";
 
 function formatRomanianCharCount(count: number): string {
   if (count === 1) return "1 caracter";
@@ -77,6 +82,8 @@ export const OrgPropertyPretConditiiCard: React.FC<OrgPropertyPretConditiiCardPr
         fieldId?: string;
         validationIssues?: PortalFieldIssuesMap[keyof PortalFieldIssuesMap];
         numericOnly?: boolean;
+        inputType?: "text" | "date";
+        min?: string;
       }
     ) => {
       const originalVal = values?.[label] ?? fallbackVal;
@@ -87,19 +94,26 @@ export const OrgPropertyPretConditiiCard: React.FC<OrgPropertyPretConditiiCardPr
           : currentVal == null
             ? ""
             : String(currentVal).trim();
-      const isEmptyVal = valStr === "-" || valStr === "" || valStr === "N/A" || valStr === "null";
-      const resolvedEditValue = extra?.numericOnly
-        ? extractDigitsOnlyPrice(currentVal)
-        : !isEmptyVal && typeof currentVal === "string"
-          ? currentVal
-          : "";
+      const isDateField = extra?.inputType === "date";
+      const displayDateVal = isDateField ? formatAvailabilityDisplayDate(valStr) : "";
+      const isEmptyVal = isDateField
+        ? !displayDateVal
+        : valStr === "-" || valStr === "" || valStr === "N/A" || valStr === "null";
+      const resolvedEditValue = isDateField
+        ? parseAvailabilityIsoDate(currentVal)
+        : extra?.numericOnly
+          ? extractDigitsOnlyPrice(currentVal)
+          : !isEmptyVal && typeof currentVal === "string"
+            ? currentVal
+            : "";
+      const displayVal = isDateField ? displayDateVal : currentVal;
 
       return (
         <AttributeRow
           key={label}
           label={label}
-          value={isEmptyVal ? <span className="text-gray-400">-</span> : currentVal}
-          copyValue={!isEmptyVal && typeof currentVal === "string" ? currentVal : ""}
+          value={isEmptyVal ? <span className="text-gray-400">-</span> : displayVal}
+          copyValue={!isEmptyVal && typeof displayVal === "string" ? displayVal : ""}
           isEditing={isEditing}
           editValue={resolvedEditValue}
           onEditChange={(newVal) => onFieldChange(label, newVal)}
@@ -108,6 +122,8 @@ export const OrgPropertyPretConditiiCard: React.FC<OrgPropertyPretConditiiCardPr
           fieldId={extra?.fieldId}
           validationIssues={extra?.validationIssues}
           numericOnly={extra?.numericOnly}
+          inputType={extra?.inputType}
+          min={extra?.min}
         />
       );
     };
@@ -143,7 +159,10 @@ export const OrgPropertyPretConditiiCard: React.FC<OrgPropertyPretConditiiCardPr
                 validationIssues: fieldIssues?.price,
                 numericOnly: true,
               })}
-              {renderRow("Disponibilitate", "Imediată")}
+              {renderRow("Disponibilitate", "", false, undefined, {
+                inputType: "date",
+                min: getTodayLocalIsoDate(),
+              })}
               {renderRow("Avans", "1 luna")}
               {renderRow("Garanție", "1 luna")}
               {renderRow("Durată minimă contract", "12 luni", false, [
@@ -160,7 +179,10 @@ export const OrgPropertyPretConditiiCard: React.FC<OrgPropertyPretConditiiCardPr
               })}
               {renderRow("TVA", "Scutit de TVA / conform legislației în vigoare")}
               {renderRow("Situație juridică", "Fara probleme")}
-              {renderRow("Disponibilitate", "Imediată")}
+              {renderRow("Disponibilitate", "", false, undefined, {
+                inputType: "date",
+                min: getTodayLocalIsoDate(),
+              })}
               {renderRow("Comision", defaultCommission, true)}
             </>
           )}

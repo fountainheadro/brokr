@@ -78,6 +78,7 @@ function cloneOlxFilters(f: OlxLeadFilters): OlxLeadFilters {
   return {
     ...DEFAULT_OLX_LEAD_FILTERS,
     ...f,
+    disponibilitate: f.disponibilitate || "",
     categories: [...(f.categories || [])],
     rooms: [...(f.rooms || [])],
     compartimentare: [...(f.compartimentare || [])],

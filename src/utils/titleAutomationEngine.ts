@@ -4,6 +4,7 @@ import {
   normalizeTitleAutomationRule,
 } from "../core/automation/typ_title-automation";
 import { hasRealNeighborhoodArea } from "./zoneResolutionUtils";
+import { formatAvailabilityDisplayDate } from "./availabilityDateUtils";
 
 export interface TitleExtractionInput {
   transactionType?: string;
@@ -1667,11 +1668,13 @@ function extractDescriptionSpecs(
     pretDetalii?.comisionChirias,
     cf?.comision
   );
-  const disponibilitate = pickNonEmptyValue(
-    presPret?.["Disponibilitate"],
-    presActe?.["Disponibilitate"],
-    pretDetalii?.disponibilitate,
-    cf?.disponibilitate
+  const disponibilitate = formatAvailabilityDisplayDate(
+    pickNonEmptyValue(
+      presPret?.["Disponibilitate"],
+      presActe?.["Disponibilitate"],
+      pretDetalii?.disponibilitate,
+      cf?.disponibilitate
+    )
   );
 
   return {

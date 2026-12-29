@@ -20,6 +20,9 @@ export interface AttributeRowProps {
   fieldId?: string;
   validationIssues?: PortalValidationIssue[];
   numericOnly?: boolean;
+  inputType?: "text" | "date";
+  min?: string;
+  max?: string;
 }
 
 export const AttributeRow: React.FC<AttributeRowProps> = React.memo(
@@ -36,6 +39,9 @@ export const AttributeRow: React.FC<AttributeRowProps> = React.memo(
     fieldId,
     validationIssues,
     numericOnly = false,
+    inputType = "text",
+    min,
+    max,
   }) => {
     const [copied, setCopied] = useState(false);
     const [isFocused, setIsFocused] = useState(false);
@@ -55,7 +61,10 @@ export const AttributeRow: React.FC<AttributeRowProps> = React.memo(
 
     const rawEdit = editValue ?? (typeof value === "string" ? value : "");
     const displayStr = typeof value === "string" ? value : "";
-    const useMultiline = !numericOnly && (multiline || rawEdit.length > 52 || displayStr.length > 52);
+    const useMultiline =
+      !numericOnly &&
+      inputType !== "date" &&
+      (multiline || rawEdit.length > 52 || displayStr.length > 52);
 
     let matchedValue = rawEdit;
     if (options && options.length > 0) {
@@ -167,9 +176,11 @@ export const AttributeRow: React.FC<AttributeRowProps> = React.memo(
           ) : (
             <input
               ref={inputRef}
-              type="text"
-              inputMode={numericOnly ? "numeric" : undefined}
-              pattern={numericOnly ? "[0-9]*" : undefined}
+              type={inputType}
+              min={min}
+              max={max}
+              inputMode={numericOnly && inputType === "text" ? "numeric" : undefined}
+              pattern={numericOnly && inputType === "text" ? "[0-9]*" : undefined}
               value={editValue ?? (typeof value === "string" ? value : "")}
               onChange={(e) => {
                 const next = numericOnly ? e.target.value.replace(/\D+/g, "") : e.target.value;

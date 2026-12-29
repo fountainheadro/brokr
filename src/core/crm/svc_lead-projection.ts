@@ -31,6 +31,7 @@ import {
   normalizeSequentialEntityCode,
   normalizeStaffCode,
 } from "../../utils/entityIdFormat";
+import { extractLeadAvailabilityDate } from "../../utils/availabilityDateUtils";
 
 export const LEAD_SUMMARY_COLLECTION = "leads_summary";
 export const SHARED_LEADS_SUMMARY_COLLECTION = "platform_shared_leads_summary";
@@ -82,6 +83,7 @@ export interface LeadSummary {
   constructieBuckets: string[];
   zoneList?: string[];
   clientProfile?: string;
+  disponibilitate?: string;
   minBudget?: string;
   maxBudget?: string;
   contactId?: string;
@@ -1060,6 +1062,8 @@ export function projectLeadToSummary(
     ""
   );
 
+  const disponibilitate = extractLeadAvailabilityDate(canonical);
+
   const summary: LeadSummary = {
     id,
     ...(tenantId && !isSharedLead ? { tenantId } : {}),
@@ -1077,6 +1081,7 @@ export function projectLeadToSummary(
     zone,
     ...(zoneList.length > 0 ? { zoneList } : {}),
     ...(clientProfile ? { clientProfile } : {}),
+    ...(disponibilitate ? { disponibilitate } : {}),
     ...(minBudget ? { minBudget } : {}),
     ...(maxBudget ? { maxBudget } : {}),
     ...(contactId ? { contactId } : {}),
@@ -1243,6 +1248,7 @@ export function computeSummaryParityChecksum(summary: LeadSummary): string {
     summary.ownerPhone || "",
     summary.agent || "",
     summary.clientProfile || "",
+    summary.disponibilitate || "",
     summary.minBudget || "",
     summary.maxBudget || "",
     summary.contactId || "",

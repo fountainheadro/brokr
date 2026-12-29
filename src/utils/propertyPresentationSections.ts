@@ -153,7 +153,12 @@ export function buildInitialPresentationSections(params: {
       "Disponibilitate":
         savedPretCond["Disponibilitate"] ??
         saved.acte?.["Disponibilitate"] ??
-        (pickNonEmpty(cfGeneral?.disponibilitate, pretDetalii?.disponibilitate) || "Imediată"),
+        pickNonEmpty(
+          (lead as any)?.disponibilitate,
+          cfGeneral?.disponibilitate,
+          pretDetalii?.disponibilitate,
+          crmData?.descriere?.disponibilitate
+        ),
       "Finanțare":
         savedPretCond["Finanțare"] ??
         saved.acte?.["Finanțare"] ??
@@ -316,7 +321,15 @@ export function buildInitialPresentationSections(params: {
     },
     acte: {
       "Situație juridică": saved.acte?.["Situație juridică"] || "Fara probleme",
-      "Disponibilitate": saved.acte?.["Disponibilitate"] || "Imediată",
+      "Disponibilitate":
+        saved.acte?.["Disponibilitate"] ??
+        savedPretCond["Disponibilitate"] ??
+        pickNonEmpty(
+          (lead as any)?.disponibilitate,
+          cfGeneral?.disponibilitate,
+          pretDetalii?.disponibilitate,
+          crmData?.descriere?.disponibilitate
+        ),
       "Finanțare": saved.acte?.["Finanțare"] || "Credit bancar / fonduri proprii",
       "Condiții contractuale":
         saved.acte?.["Condiții contractuale"] || saved.acte?.["Contract"] || "12 luni",

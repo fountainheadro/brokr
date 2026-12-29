@@ -6,7 +6,6 @@ import {
   Bus,
   Camera,
   Compass,
-  FileCheck2,
   FileText,
   Globe,
   Home,
@@ -20,7 +19,6 @@ import { publishPublicShareSnapshot } from "../services/publicShareService";
 import { copyTextToClipboard } from "../utils/clipboardUtils";
 import { printCurrentDocumentPage } from "../utils/pdfPrintHelper";
 import { getPublicShareUrl } from "../utils/shareUtils";
-import { normalizeLocationPublishMode } from "../utils/locationPrivacyUtils";
 
 export interface PropertyNavSection {
   id: string;
@@ -30,14 +28,14 @@ export interface PropertyNavSection {
 
 const PUBLIC_NAV_BASE: PropertyNavSection[] = [
   { id: "photos", label: "Poze", icon: Camera },
+  { id: "introducere", label: "Introducere", icon: FileText },
   { id: "agent", label: "Agent", icon: UserCheck },
   { id: "pret-conditii", label: "Preț și condiții", icon: BadgePercent },
-  { id: "introducere", label: "Introducere", icon: FileText },
+  { id: "localizare-harta", label: "Localizare", icon: MapPin },
   { id: "apartament", label: "Apartament", icon: Home },
   { id: "bloc", label: "Bloc", icon: Building2 },
   { id: "imprejurimi", label: "Cartier", icon: Compass },
   { id: "transport", label: "Transport", icon: Bus },
-  { id: "localizare-harta", label: "Localizare", icon: MapPin },
 ];
 
 export interface UsePropertyDetailNavigationParams {
@@ -70,72 +68,35 @@ export function usePropertyDetailNavigation({
   displayTitle,
   formattedPrice,
 }: UsePropertyDetailNavigationParams) {
-  const visiblePublicNavSections: PropertyNavSection[] = useMemo(() => {
-    const rawPubLoc = (lead as any)?.publicLocation;
-    const resolvedMode = normalizeLocationPublishMode(
-      rawPubLoc?.mode ??
-        (lead as any)?.locationPublishMode ??
-        lead.criteriiFormular?.locationPublishMode
-    );
-    const hasExplicitCoords =
-      typeof rawPubLoc?.lat === "number" &&
-      typeof rawPubLoc?.lng === "number" &&
-      Number.isFinite(rawPubLoc.lat) &&
-      Number.isFinite(rawPubLoc.lng) &&
-      (rawPubLoc.lat !== 0 || rawPubLoc.lng !== 0);
-    const hasNeighborhoodLabel = Boolean(
-      lead.zone ||
-        lead.criteriiFormular?.zona ||
-        (Array.isArray(lead.criteriiFormular?.zoneList) && lead.criteriiFormular.zoneList.length > 0) ||
-        lead.criteriiFormular?.propertyCity ||
-        (lead as any)?.propertyCity ||
-        (lead as any)?.city ||
-        (lead.extractedData as any)?.mapEditorPublicData?.neighborhoodCenter
-    );
-    const hasPublicMap =
-      resolvedMode === "none" ? hasExplicitCoords || hasNeighborhoodLabel : hasExplicitCoords;
-
-    const base = PUBLIC_NAV_BASE.filter(
-      (sect) => sect.id !== "localizare-harta" || hasPublicMap
-    ).map((sect) =>
-      sect.id === "apartament"
-        ? { ...sect, label: internalSectionTitles.imobilTitle }
-        : sect
-    );
-    if (!internalIsRent) {
-      return [
-        base[0],
-        base[1],
-        { id: "intermediere", label: "Intermediere", icon: Briefcase },
-        ...base.slice(2),
-      ];
-    }
-    return base;
-  }, [internalSectionTitles.imobilTitle, internalIsRent, lead]);
+  const visiblePublicNavSections: PropertyNavSection[] = useMemo(
+    () =>
+      PUBLIC_NAV_BASE.map((sect) =>
+        sect.id === "apartament"
+          ? { ...sect, label: internalSectionTitles.imobilTitle }
+          : sect
+      ),
+    [internalSectionTitles.imobilTitle]
+  );
 
   const internalNavSections: PropertyNavSection[] = useMemo(() => {
-    const topSections: PropertyNavSection[] = [
+    return [
       { id: "sec-agent", label: internalSectionTitles.agentTitle, icon: UserCheck },
       { id: "sec-intermediere", label: "Intermediere", icon: Briefcase },
       { id: "sec-persoana", label: internalSectionTitles.persoanaTitle, icon: User },
-      internalIsRent
-        ? { id: "sec-chirias-dorit", label: "Profil chiriaș", icon: UserCheck }
-        : { id: "sec-cumparator-dorit", label: "Profil cumpărător", icon: UserCheck },
-      ...(!internalIsRent
-        ? [{ id: "sec-situatie-acte", label: "Situație acte", icon: FileCheck2 }]
-        : []),
-    ];
-    return [
-      ...topSections,
+      {
+        id: "sec-profil-locator",
+        label: internalIsRent ? "Profil locator" : "Profil proprietar",
+        icon: UserCheck,
+      },
       { id: "sec-pret-conditii", label: "Preț și condiții", icon: BadgePercent },
-      { id: "sec-alte-informatii", label: "Note (non-public)", icon: FileText },
-      { id: "sec-introducere", label: "Introducere", icon: FileText },
+      { id: "sec-alte-informatii", label: "Note", icon: FileText },
       { id: "sec-imobil", label: internalSectionTitles.imobilTitle, icon: Home },
       { id: "sec-bloc", label: internalSectionTitles.blocTitle, icon: Building2 },
       { id: "sec-imprejurimi", label: internalSectionTitles.imprejurimiTitle, icon: Compass },
       { id: "sec-transport", label: internalSectionTitles.transportTitle, icon: Bus },
-      { id: "sec-localizare", label: "Localizare", icon: MapPin },
       { id: "sec-publicare", label: "Publicare", icon: Globe },
+      { id: "sec-localizare", label: "Localizare", icon: MapPin },
+      { id: "sec-introducere", label: "Introducere", icon: FileText },
       { id: "sec-imagini", label: "Galerie media", icon: Camera },
     ];
   }, [

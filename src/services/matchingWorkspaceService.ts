@@ -1,7 +1,9 @@
 import { getActiveCrmTenantId } from "../core/crm/svc_crm-client";
+import { computeMatchingItemActivityMs } from "../core/matching/svc_matching-extractor";
 import type {
   MatchingDecisionRecord,
   MatchingDiagnosticsPayload,
+  MatchingNewMatchMeta,
   MatchingScope,
   MatchingWorkflowStatus,
   MatchingWorkspacePayload,
@@ -63,6 +65,9 @@ export interface MatchingSidebarCounts {
   total: number;
   rentNewMatchKeys: string[];
   saleNewMatchKeys: string[];
+  rentNewMatches?: MatchingNewMatchMeta[];
+  saleNewMatches?: MatchingNewMatchMeta[];
+  loaded?: boolean;
 }
 
 export interface UpdateMatchingDecisionInput {
@@ -84,8 +89,44 @@ interface CountsCacheEntry {
 type CountsListener = (tenantId: string, counts: MatchingSidebarCounts) => void;
 
 let countsCache: CountsCacheEntry | null = null;
+const lastKnownCountsByTenant = new Map<string, MatchingSidebarCounts>();
 let inFlightCounts: { tenantId: string; promise: Promise<MatchingSidebarCounts> } | null = null;
 const countsListeners = new Set<CountsListener>();
+
+function createEmptyCounts(): MatchingSidebarCounts {
+  return {
+    rent: 0,
+    sale: 0,
+    total: 0,
+    rentNewMatchKeys: [],
+    saleNewMatchKeys: [],
+    rentNewMatches: [],
+    saleNewMatches: [],
+    loaded: false,
+  };
+}
+
+function normalizeNewMatchMetaList(
+  rawMatches: unknown,
+  fallbackKeys: string[]
+): MatchingNewMatchMeta[] {
+  if (Array.isArray(rawMatches)) {
+    return rawMatches
+      .map((item) => {
+        if (!item || typeof item !== "object") return null;
+        const rec = item as { matchKey?: unknown; activityAtMs?: unknown };
+        const matchKey = String(rec.matchKey || "").trim();
+        if (!matchKey) return null;
+        const ts = Number(rec.activityAtMs);
+        return {
+          matchKey,
+          activityAtMs: Number.isFinite(ts) && ts > 0 ? ts : 0,
+        };
+      })
+      .filter((item): item is MatchingNewMatchMeta => item !== null);
+  }
+  return fallbackKeys.map((matchKey) => ({ matchKey, activityAtMs: 0 }));
+}
 
 function resolveEffectiveTenantId(explicitTenantId?: string): string {
   return (explicitTenantId || getActiveCrmTenantId() || "").trim();
@@ -97,6 +138,7 @@ function emitCountsUpdate(tenantId: string, counts: MatchingSidebarCounts): void
     cachedAt: Date.now(),
     counts,
   };
+  lastKnownCountsByTenant.set(tenantId, counts);
   for (const listener of countsListeners) {
     try {
       listener(tenantId, counts);
@@ -113,18 +155,25 @@ function syncCountsFromWorkspacePayload(
 ): void {
   if (!tenantId) return;
   const prev =
-    countsCache && countsCache.tenantId === tenantId
-      ? countsCache.counts
-      : { rent: 0, sale: 0, total: 0, rentNewMatchKeys: [], saleNewMatchKeys: [] };
-  const scopeNewKeys = payload.matches
+    (countsCache && countsCache.tenantId === tenantId ? countsCache.counts : null) ||
+    lastKnownCountsByTenant.get(tenantId) ||
+    createEmptyCounts();
+  const scopeNewMatches: MatchingNewMatchMeta[] = payload.matches
     .filter((m) => m.workflowStatus === "Noi")
-    .map((m) => m.matchKey);
+    .map((m) => ({
+      matchKey: m.matchKey,
+      activityAtMs: computeMatchingItemActivityMs(m),
+    }));
+  const scopeNewKeys = scopeNewMatches.map((m) => m.matchKey);
   const next: MatchingSidebarCounts = {
     rent: scope === "rent" ? payload.matches.length : prev.rent,
     sale: scope === "sale" ? payload.matches.length : prev.sale,
     total: 0,
     rentNewMatchKeys: scope === "rent" ? scopeNewKeys : prev.rentNewMatchKeys,
     saleNewMatchKeys: scope === "sale" ? scopeNewKeys : prev.saleNewMatchKeys,
+    rentNewMatches: scope === "rent" ? scopeNewMatches : prev.rentNewMatches || [],
+    saleNewMatches: scope === "sale" ? scopeNewMatches : prev.saleNewMatches || [],
+    loaded: true,
   };
   next.total = next.rent + next.sale;
   emitCountsUpdate(tenantId, next);
@@ -147,12 +196,22 @@ export const matchingWorkspaceService = {
     countsCache = null;
   },
 
+  syncFromWorkspacePayload(
+    explicitTenantId: string | undefined,
+    scope: MatchingScope,
+    payload: MatchingWorkspacePayload
+  ): void {
+    const tenantId = resolveEffectiveTenantId(explicitTenantId);
+    if (!tenantId) return;
+    syncCountsFromWorkspacePayload(tenantId, scope, payload);
+  },
+
   async fetchCounts(
     options: { tenantId?: string; force?: boolean; signal?: AbortSignal } = {}
   ): Promise<MatchingSidebarCounts> {
     const tenantId = resolveEffectiveTenantId(options.tenantId);
     if (!tenantId) {
-      return { rent: 0, sale: 0, total: 0, rentNewMatchKeys: [], saleNewMatchKeys: [] };
+      return createEmptyCounts();
     }
 
     if (
@@ -166,13 +225,9 @@ export const matchingWorkspaceService = {
 
     if (options.signal?.aborted) {
       return (
-        (countsCache && countsCache.tenantId === tenantId ? countsCache.counts : null) || {
-          rent: 0,
-          sale: 0,
-          total: 0,
-          rentNewMatchKeys: [],
-          saleNewMatchKeys: [],
-        }
+        (countsCache && countsCache.tenantId === tenantId ? countsCache.counts : null) ||
+        lastKnownCountsByTenant.get(tenantId) ||
+        createEmptyCounts()
       );
     }
 
@@ -200,16 +255,21 @@ export const matchingWorkspaceService = {
           emitCountsUpdate(tenantId, clientCounts);
           return clientCounts;
         }
+        const rentNewMatchKeys = Array.isArray(data.rentNewMatchKeys)
+          ? data.rentNewMatchKeys.map((k) => String(k))
+          : [];
+        const saleNewMatchKeys = Array.isArray(data.saleNewMatchKeys)
+          ? data.saleNewMatchKeys.map((k) => String(k))
+          : [];
         const normalized: MatchingSidebarCounts = {
           rent: Number.isFinite(data.rent) ? Math.max(0, Math.floor(data.rent)) : 0,
           sale: Number.isFinite(data.sale) ? Math.max(0, Math.floor(data.sale)) : 0,
           total: 0,
-          rentNewMatchKeys: Array.isArray(data.rentNewMatchKeys)
-            ? data.rentNewMatchKeys.map((k) => String(k))
-            : [],
-          saleNewMatchKeys: Array.isArray(data.saleNewMatchKeys)
-            ? data.saleNewMatchKeys.map((k) => String(k))
-            : [],
+          rentNewMatchKeys,
+          saleNewMatchKeys,
+          rentNewMatches: normalizeNewMatchMetaList(data.rentNewMatches, rentNewMatchKeys),
+          saleNewMatches: normalizeNewMatchMetaList(data.saleNewMatches, saleNewMatchKeys),
+          loaded: true,
         };
         normalized.total = normalized.rent + normalized.sale;
         emitCountsUpdate(tenantId, normalized);

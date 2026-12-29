@@ -50,7 +50,6 @@ export const LEAD_STATUS_META: Record<string, { label: string; color: string }> 
   Calificat: { label: "Calificat", color: "#38D171" },
   Convertit: { label: "Convertit", color: "#16A34A" },
   Pierdut: { label: "Pierdut", color: "#DC2626" },
-  Inactiv: { label: "Inactiv", color: "#94A3B8" },
   Sterse: { label: "Șterse", color: "#64748B" },
 };
 
@@ -61,7 +60,6 @@ export const CERERE_STATUS_META: Record<string, { label: string; color: string }
   Vizionare: { label: "Vizionare", color: "#2EC065" },
   Convertit: { label: "Convertit", color: "#16A34A" },
   Pierdut: { label: "Pierdut", color: "#DC2626" },
-  Inactiv: { label: "Inactiv", color: "#94A3B8" },
   Sterse: { label: "Șterse", color: "#64748B" },
 };
 
@@ -324,9 +322,8 @@ export function normalizeLeadPipelineStatus(rawStatus: unknown): string {
   if (norm === "inlucru" || norm === "in lucru" || norm === "contactat") return "InLucru";
   if (norm === "calificat" || norm === "calificate") return "Calificat";
   if (norm === "convertit" || norm === "convertite") return "Convertit";
-  if (norm === "pierdut" || norm === "pierdute") return "Pierdut";
-  if (norm === "inactiv" || norm === "inactive") {
-    return "Inactiv";
+  if (norm === "pierdut" || norm === "pierdute" || norm === "inactiv" || norm === "inactive") {
+    return "Pierdut";
   }
   if (norm === "sterse" || norm === "deleted" || norm === "arhiva" || norm === "arhivate") {
     return "Sterse";
@@ -341,9 +338,8 @@ export function normalizeCererePipelineStatus(rawStatus: unknown): string {
   if (norm === "calificat" || norm === "calificate") return "Calificat";
   if (norm === "vizionare" || norm === "vizionari") return "Vizionare";
   if (norm === "convertit" || norm === "convertite") return "Convertit";
-  if (norm === "pierdut" || norm === "pierdute") return "Pierdut";
-  if (norm === "inactiv" || norm === "inactive") {
-    return "Inactiv";
+  if (norm === "pierdut" || norm === "pierdute" || norm === "inactiv" || norm === "inactive") {
+    return "Pierdut";
   }
   if (norm === "sterse" || norm === "deleted" || norm === "arhiva" || norm === "arhivate") {
     return "Sterse";

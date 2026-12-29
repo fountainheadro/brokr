@@ -10,6 +10,11 @@ import { InlineDetailField } from "../../../components/InlineDetailField";
 import { CHIRIAS_DORIT_DURATA_OPTIONS } from "../../../components/DomainExtraSections";
 import { AutoResizeTextarea } from "../../../components/AutoResizeTextarea";
 import type { PortalFieldIssuesMap } from "../../../core/portals/cfg_portal-field-targets";
+import {
+  formatAvailabilityDisplayDate,
+  getTodayLocalIsoDate,
+  parseAvailabilityIsoDate,
+} from "../../../utils/availabilityDateUtils";
 
 export interface DetailPretConditiiSectionProps {
   activeState: PropertyCriteriaFormState;
@@ -85,11 +90,11 @@ export const DetailPretConditiiSection: React.FC<DetailPretConditiiSectionProps>
           />
           <InlineDetailField
             label="Disponibilitate"
-            type="text"
+            type="date"
+            min={getTodayLocalIsoDate()}
             isEditing={isEditing}
-            value={activeState.disponibilitate || "-"}
-            editValue={draft.disponibilitate}
-            placeholder="ex. Imediată"
+            value={formatAvailabilityDisplayDate(activeState.disponibilitate) || "-"}
+            editValue={parseAvailabilityIsoDate(draft.disponibilitate)}
             onChange={(v) => setField("disponibilitate", v)}
           />
         </div>

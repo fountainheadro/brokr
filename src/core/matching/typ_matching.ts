@@ -306,6 +306,14 @@ export interface MatchingWorkspacePropertySummary {
   floor: string;
   status: string;
   coverThumbUrl: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface MatchingNewMatchMeta {
+  matchKey: string;
+  /** Epoch ms of the latest underlying cerere/property/decision activity that formed this match. */
+  activityAtMs: number;
 }
 
 export interface MatchingWorkspaceMatchItem {

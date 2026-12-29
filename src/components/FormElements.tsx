@@ -9,7 +9,7 @@ export const FormLabel = ({ children }: { children: React.ReactNode }) => (
   </label>
 );
 
-export const FormInput = ({ value: initialValue, placeholder, unit, type = "text", onChange, onBlur, onFocus }: { value?: string, placeholder?: string, unit?: string, type?: string, onChange?: (val: string) => void, onBlur?: (val: string) => void, onFocus?: () => void }) => {
+export const FormInput = ({ value: initialValue, placeholder, unit, type = "text", min, max, onChange, onBlur, onFocus }: { value?: string, placeholder?: string, unit?: string, type?: string, min?: string, max?: string, onChange?: (val: string) => void, onBlur?: (val: string) => void, onFocus?: () => void }) => {
   const [value, setValue] = React.useState(initialValue || "");
 
   React.useEffect(() => {
@@ -26,6 +26,8 @@ export const FormInput = ({ value: initialValue, placeholder, unit, type = "text
     <div className="relative w-full">
       <input
         type={type}
+        min={min}
+        max={max}
         value={value}
         onChange={handleChange}
         onBlur={() => onBlur?.(value)}

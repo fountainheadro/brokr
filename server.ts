@@ -5,77 +5,6 @@ import path from "path";
 import { fileURLToPath } from "url";
 import fs from "fs";
 
-// Core lifecycle, observability, security & tenancy
-import { assertProductionEnvironment } from "./src/core/env/svc_production-config";
-import {
-  ServerLifecycleController,
-  registerHealthRoutes,
-  attachGracefulShutdown,
-} from "./src/core/runtime/svc_server-lifecycle";
-import { PersistentStoreService } from "./src/core/database/svc_persistent-store";
-import { resolveEffectiveRootDomain } from "./src/core/tenancy/svc_tenant-resolution";
-import { BillingManager } from "./src/core/subscription/svc_billing-manager";
-import { TelemetryCollectorService } from "./src/core/telemetry/svc_telemetry-collector";
-import { PortalPublishingOrchestrator } from "./src/core/portals/svc_portal-orchestrator";
-import { logger } from "./src/core/logger/logger";
-
-// Middleware
-import { mwAuthentication } from "./server/middleware/mw_authentication";
-import { mwPlatformAuthorization } from "./server/middleware/mw_platform-authorization";
-import { requireTenantContext } from "./server/middleware/mw_tenant-context";
-import { requireModule, requireQuota } from "./server/middleware/mw_entitlement";
-import { requireWorkerOidc } from "./server/middleware/mw_worker-oidc";
-import { createRateLimiter } from "./server/middleware/mw_rate-limiter";
-import { mwObservability } from "./server/middleware/mw_observability";
-import { DailyQuotaTracker } from "./server/monitoring/svc_daily-quota-tracker";
-import { ProductionObservabilityService } from "./server/monitoring/svc_production-observability";
-
-// Feature Routers
-import { aiCallRouter, setupWebSocket } from "./server/ai-call/router";
-import { setupBackgroundNotifications, registerNotificationRoutes } from "./server/background-notifications";
-import { internalWorkersRouter, workerAdminRouter } from "./server/workers/rtr_internal-workers";
-import { portalsRouter } from "./server/portals/rtr_portals";
-import { mapsRouter } from "./server/maps/rtr_maps";
-import { tenantRouter } from "./server/tenant/rtr_tenant";
-import { platformRouter } from "./server/platform/rtr_platform";
-import { previewRouter } from "./server/preview/rtr_preview";
-import { migrationRouter } from "./server/migration/rtr_migration";
-import { storageRouter } from "./server/storage/rtr_storage";
-import { crmRouter } from "./server/crm/rtr_crm";
-import { automationRouter } from "./server/automation/rtr_automation";
-import { matchingRouter } from "./server/matching/rtr_matching";
-import { contractsAuthRouter, contractsPublicRouter } from "./server/contracts/rtr_contracts";
-import { onboardingRouter } from "./server/onboarding/rtr_onboarding";
-import { dashboardRouter } from "./server/dashboard/rtr_dashboard";
-import { agencyNewsRouter, publicNewsRouter } from "./server/news/rtr_news";
-import { academyRouter } from "./server/academy/rtr_academy";
-import { whatsappWebhookRouter, whatsappTenantRouter } from "./server/whatsapp/rtr_whatsapp";
-
-// Extracted Domain Route Handlers (Wave 1 Modularization)
-import {
-  handleExtractBasic,
-  handleExtractData,
-  handleGenerateAiText,
-} from "./server/ai/hdl_extraction-routes";
-import {
-  createUploadsThumbnailMiddleware,
-  handleProxyImage,
-  handleUploadPhoto,
-} from "./server/media/hdl_upload-and-proxy";
-import {
-  createEnhanceCoverAiHandler,
-  createPollCoverBatchAiHandler,
-  createSubmitCoverBatchAiHandler,
-} from "./server/media/hdl_cover-ai-enhance";
-import { createRemoveGalleryWatermarksHandler } from "./server/media/hdl_remove-watermarks";
-import { createPublicShareHandlers } from "./server/public-share/hdl_public-share-routes";
-import { handleParseListingHtml } from "./server/scraping/svc_listing-parser";
-import { handleCrawl, handleCrawlBasic } from "./server/scraping/hdl_crawl-single";
-import { handleCrawlOlxLeads } from "./server/scraping/hdl_crawl-olx-leads";
-import { handleCrawlStoriaLeads } from "./server/scraping/hdl_crawl-storia-leads";
-import { handleCrawlPubli24Leads } from "./server/scraping/hdl_crawl-publi24-leads";
-import { closeOlxPhoneBrowser } from "./server/utils/utl_olx-phone-extractor";
-
 // ESM/CJS compatibility for paths
 const getDirname = () => {
   try {
@@ -144,49 +73,9 @@ async function startServer() {
           ? envPort
           : defaultAppPort;
 
-  const lifecycle = new ServerLifecycleController("brokr-core-api");
-
   // Trust exactly 1 reverse proxy hop by default (Cloud Run Google Frontend) so req.ip cannot be spoofed via leftmost X-Forwarded-For
   const parsedTrustProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? 1);
   app.set("trust proxy", Number.isFinite(parsedTrustProxyHops) && parsedTrustProxyHops >= 0 ? parsedTrustProxyHops : 1);
-
-  // Validate required environment configuration (fails fast in production if critical secrets are missing)
-  assertProductionEnvironment();
-
-  // Helper to reliably construct absolute canonical public URLs for SSR and OpenGraph tags
-  function getBaseUrl(req: express.Request): string {
-    const forwardedProto = req.headers["x-forwarded-proto"];
-    const proto =
-      typeof forwardedProto === "string"
-        ? forwardedProto.split(",")[0].trim()
-        : req.secure
-          ? "https"
-          : req.protocol || "https";
-
-    const rawHost =
-      req.headers["x-forwarded-host"] ||
-      req.get("host") ||
-      resolveEffectiveRootDomain();
-    const cleanHost = (Array.isArray(rawHost) ? rawHost[0] : rawHost).trim();
-
-    const isLocal = cleanHost.includes("localhost") || cleanHost.includes("127.0.0.1");
-    const finalProto = isLocal ? proto : "https";
-    return `${finalProto}://${cleanHost}`;
-  }
-
-  function getEffectiveIndexPath(): { path: string; isDist: boolean } {
-    const distCandidates = [
-      path.join(process.cwd(), "dist", "index.html"),
-      path.join(__dirname, "dist", "index.html"),
-      path.resolve("./dist/index.html"),
-    ];
-    for (const distCandidate of distCandidates) {
-      if (fs.existsSync(distCandidate)) {
-        return { path: distCandidate, isDist: true };
-      }
-    }
-    return { path: path.join(process.cwd(), "index.html"), isDist: false };
-  }
 
   // Initialize Vite dev server asynchronously AFTER port 3000 binds so startup probes never wait on Vite/esbuild bootstrap
   let vite: any = null;
@@ -234,9 +123,6 @@ async function startServer() {
     return viteInitPromise;
   };
 
-  // Operational observability & latency telemetry
-  app.use(mwObservability);
-
   // HTTP gzip/deflate compression for HTML, JS, CSS, and JSON payloads (automatically skips images/WebP)
   app.use(
     compression({
@@ -247,6 +133,231 @@ async function startServer() {
       },
     })
   );
+
+  // Fast liveness probe responds immediately even during cold backend module loading
+  let backendReady = false;
+  let resolveBackendReady!: () => void;
+  let rejectBackendReady!: (err: unknown) => void;
+  const backendReadyPromise = new Promise<void>((resolve, reject) => {
+    resolveBackendReady = resolve;
+    rejectBackendReady = reject;
+  });
+
+  app.get("/api/health", (req, res, next) => {
+    if (backendReady) return next();
+    res.setHeader("Cache-Control", "no-store");
+    res.status(200).json({ status: "ok", timestamp: new Date().toISOString() });
+  });
+  app.get("/api/livez", (req, res, next) => {
+    if (backendReady) return next();
+    res.setHeader("Cache-Control", "no-store");
+    res.status(200).json({ status: "ok", timestamp: new Date().toISOString() });
+  });
+
+  // While backend routers finish cold-loading in the background:
+  // - Dev SPA requests (/, /src/*, /@vite/*, etc.) go straight to Vite immediately.
+  // - Backend/SSR requests (/api/*, /internal/*, /uploads/*, /share/*, /p/*) seamlessly await backendReadyPromise.
+  app.use(async (req, res, next) => {
+    if (backendReady) return next();
+    const p = req.path;
+    const needsBackend =
+      p.startsWith("/api") ||
+      p.startsWith("/internal") ||
+      p.startsWith("/uploads") ||
+      p.startsWith("/share/") ||
+      p.startsWith("/p/");
+    if (!needsBackend && !isProduction) {
+      try {
+        const viteServer = await ensureVite();
+        if (viteServer) {
+          viteServer.middlewares(req, res, next);
+          return;
+        }
+      } catch (err) {
+        return next(err);
+      }
+    }
+    try {
+      await backendReadyPromise;
+      return next();
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  // Bind port IMMEDIATELY (before loading heavy backend modules) so dev server & Cloud Run readiness probes never time out
+  const server = app.listen(PORT, "0.0.0.0", () => {
+    httpServerRef = server;
+    console.log(`Server running on http://localhost:${PORT}`);
+    if (!isProduction) {
+      setImmediate(() => {
+        void ensureVite().catch((err) => {
+          console.error("[Server] Vite dev middleware initialization failed:", err);
+        });
+      });
+    }
+  });
+  httpServerRef = server;
+
+  server.keepAliveTimeout = 65_000;
+  server.headersTimeout = 66_000;
+  server.requestTimeout = 300_000;
+
+  server.on("clientError", (err: NodeJS.ErrnoException, socket) => {
+    if (err?.code === "ECONNRESET" || !socket.writable) {
+      return;
+    }
+    try {
+      socket.end("HTTP/1.1 400 Bad Request\r\n\r\n");
+    } catch {
+      // ignore closed socket
+    }
+  });
+
+  // Load backend modules concurrently right after port binding (runs in parallel with Vite warmup in dev)
+  const [
+    { assertProductionEnvironment },
+    { ServerLifecycleController, registerHealthRoutes, attachGracefulShutdown },
+    { PersistentStoreService },
+    { resolveEffectiveRootDomain },
+    { BillingManager },
+    { TelemetryCollectorService },
+    { PortalPublishingOrchestrator },
+    { logger },
+    { mwAuthentication },
+    { mwPlatformAuthorization },
+    { requireTenantContext },
+    { requireModule, requireQuota },
+    { requireWorkerOidc },
+    { createRateLimiter },
+    { mwObservability },
+    { DailyQuotaTracker },
+    { ProductionObservabilityService },
+    { aiCallRouter, setupWebSocket },
+    { setupBackgroundNotifications, registerNotificationRoutes },
+    { internalWorkersRouter, workerAdminRouter },
+    { portalsRouter },
+    { mapsRouter },
+    { tenantRouter },
+    { platformRouter },
+    { previewRouter },
+    { migrationRouter },
+    { storageRouter },
+    { crmRouter },
+    { automationRouter },
+    { matchingRouter },
+    { contractsAuthRouter, contractsPublicRouter },
+    { onboardingRouter },
+    { dashboardRouter },
+    { agencyNewsRouter, publicNewsRouter },
+    { academyRouter },
+    { whatsappWebhookRouter, whatsappTenantRouter },
+    { handleExtractBasic, handleExtractData, handleGenerateAiText },
+    { createUploadsThumbnailMiddleware, handleProxyImage, handleUploadPhoto },
+    { createEnhanceCoverAiHandler, createPollCoverBatchAiHandler, createSubmitCoverBatchAiHandler },
+    { createRemoveGalleryWatermarksHandler },
+    { createPublicShareHandlers },
+    { handleParseListingHtml },
+    { handleCrawl, handleCrawlBasic },
+    { handleCrawlOlxLeads },
+    { handleCrawlStoriaLeads },
+    { handleCrawlPubli24Leads },
+    { closeOlxPhoneBrowser },
+  ] = await Promise.all([
+    import("./src/core/env/svc_production-config"),
+    import("./src/core/runtime/svc_server-lifecycle"),
+    import("./src/core/database/svc_persistent-store"),
+    import("./src/core/tenancy/svc_tenant-resolution"),
+    import("./src/core/subscription/svc_billing-manager"),
+    import("./src/core/telemetry/svc_telemetry-collector"),
+    import("./src/core/portals/svc_portal-orchestrator"),
+    import("./src/core/logger/logger"),
+    import("./server/middleware/mw_authentication"),
+    import("./server/middleware/mw_platform-authorization"),
+    import("./server/middleware/mw_tenant-context"),
+    import("./server/middleware/mw_entitlement"),
+    import("./server/middleware/mw_worker-oidc"),
+    import("./server/middleware/mw_rate-limiter"),
+    import("./server/middleware/mw_observability"),
+    import("./server/monitoring/svc_daily-quota-tracker"),
+    import("./server/monitoring/svc_production-observability"),
+    import("./server/ai-call/router"),
+    import("./server/background-notifications"),
+    import("./server/workers/rtr_internal-workers"),
+    import("./server/portals/rtr_portals"),
+    import("./server/maps/rtr_maps"),
+    import("./server/tenant/rtr_tenant"),
+    import("./server/platform/rtr_platform"),
+    import("./server/preview/rtr_preview"),
+    import("./server/migration/rtr_migration"),
+    import("./server/storage/rtr_storage"),
+    import("./server/crm/rtr_crm"),
+    import("./server/automation/rtr_automation"),
+    import("./server/matching/rtr_matching"),
+    import("./server/contracts/rtr_contracts"),
+    import("./server/onboarding/rtr_onboarding"),
+    import("./server/dashboard/rtr_dashboard"),
+    import("./server/news/rtr_news"),
+    import("./server/academy/rtr_academy"),
+    import("./server/whatsapp/rtr_whatsapp"),
+    import("./server/ai/hdl_extraction-routes"),
+    import("./server/media/hdl_upload-and-proxy"),
+    import("./server/media/hdl_cover-ai-enhance"),
+    import("./server/media/hdl_remove-watermarks"),
+    import("./server/public-share/hdl_public-share-routes"),
+    import("./server/scraping/svc_listing-parser"),
+    import("./server/scraping/hdl_crawl-single"),
+    import("./server/scraping/hdl_crawl-olx-leads"),
+    import("./server/scraping/hdl_crawl-storia-leads"),
+    import("./server/scraping/hdl_crawl-publi24-leads"),
+    import("./server/utils/utl_olx-phone-extractor"),
+  ]).catch((err) => {
+    rejectBackendReady(err);
+    throw err;
+  });
+
+  const lifecycle = new ServerLifecycleController("brokr-core-api");
+
+  // Validate required environment configuration (fails fast in production if critical secrets are missing)
+  assertProductionEnvironment();
+
+  // Helper to reliably construct absolute canonical public URLs for SSR and OpenGraph tags
+  function getBaseUrl(req: express.Request): string {
+    const forwardedProto = req.headers["x-forwarded-proto"];
+    const proto =
+      typeof forwardedProto === "string"
+        ? forwardedProto.split(",")[0].trim()
+        : req.secure
+          ? "https"
+          : req.protocol || "https";
+
+    const rawHost =
+      req.headers["x-forwarded-host"] ||
+      req.get("host") ||
+      resolveEffectiveRootDomain();
+    const cleanHost = (Array.isArray(rawHost) ? rawHost[0] : rawHost).trim();
+
+    const isLocal = cleanHost.includes("localhost") || cleanHost.includes("127.0.0.1");
+    const finalProto = isLocal ? proto : "https";
+    return `${finalProto}://${cleanHost}`;
+  }
+
+  function getEffectiveIndexPath(): { path: string; isDist: boolean } {
+    const distCandidates = [
+      path.join(process.cwd(), "dist", "index.html"),
+      path.join(__dirname, "dist", "index.html"),
+      path.resolve("./dist/index.html"),
+    ];
+    for (const distCandidate of distCandidates) {
+      if (fs.existsSync(distCandidate)) {
+        return { path: distCandidate, isDist: true };
+      }
+    }
+    return { path: path.join(process.cwd(), "index.html"), isDist: false };
+  }
+
+  // Operational observability & latency telemetry
+  app.use(mwObservability);
 
   // Global Logging Middleware (logs API endpoints and main routes, skips internal module requests)
   app.use((req, _res, next) => {
@@ -669,35 +780,10 @@ async function startServer() {
     });
   }
 
-  // Bind port immediately so dev server & Cloud Run readiness probes never time out
-  const server = app.listen(PORT, "0.0.0.0", () => {
-    httpServerRef = server;
-    lifecycle.markReady();
-    console.log(`Server running on http://localhost:${PORT}`);
-    if (!isProduction) {
-      setImmediate(() => {
-        void ensureVite().catch((err) => {
-          console.error("[Server] Vite dev middleware initialization failed:", err);
-        });
-      });
-    }
-  });
-  httpServerRef = server;
-
-  server.keepAliveTimeout = 65_000;
-  server.headersTimeout = 66_000;
-  server.requestTimeout = 300_000;
-
-  server.on("clientError", (err: NodeJS.ErrnoException, socket) => {
-    if (err?.code === "ECONNRESET" || !socket.writable) {
-      return;
-    }
-    try {
-      socket.end("HTTP/1.1 400 Bad Request\r\n\r\n");
-    } catch {
-      // ignore closed socket
-    }
-  });
+  // Mark full backend route stack & lifecycle ready and release any queued requests
+  lifecycle.markReady();
+  backendReady = true;
+  resolveBackendReady();
 
   // Warm core Firestore collections concurrently in the background without blocking startup
   void PersistentStoreService.hydrateFromFirestore([
@@ -777,14 +863,13 @@ async function startServer() {
         : []),
     ],
   });
-}
-
-process.on("unhandledRejection", (reason) => {
-  logger.error("Unhandled promise rejection caught by process guard", reason, {
-    module: "server",
-    action: "unhandled_rejection",
+  process.on("unhandledRejection", (reason) => {
+    logger.error("Unhandled promise rejection caught by process guard", reason, {
+      module: "server",
+      action: "unhandled_rejection",
+    });
   });
-});
+}
 
 startServer().catch((err) => {
   console.error("Fatal server startup error:", err);

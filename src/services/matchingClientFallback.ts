@@ -27,6 +27,7 @@ import {
 import {
   buildCerereSummary,
   buildPropertySummary,
+  computeMatchingItemActivityMs,
   countFilledSnapshotAttributes,
   extractMatchingSnapshotFromLead,
   resolveLeadMatchingScope,
@@ -37,6 +38,7 @@ import {
   type MatchingDiagnosticsPayload,
   type MatchingEntitySnapshot,
   type MatchingNearMissItem,
+  type MatchingNewMatchMeta,
   type MatchingScope,
   type MatchingScopeConfigRecord,
   type MatchingWorkflowStatus,
@@ -402,10 +404,22 @@ export async function fetchMatchingCountsFromClientFirestore(
   total: number;
   rentNewMatchKeys: string[];
   saleNewMatchKeys: string[];
+  rentNewMatches: MatchingNewMatchMeta[];
+  saleNewMatches: MatchingNewMatchMeta[];
+  loaded: boolean;
 }> {
   const cleanTenant = String(tenantId || "").trim();
   if (!auth.currentUser || !cleanTenant) {
-    return { rent: 0, sale: 0, total: 0, rentNewMatchKeys: [], saleNewMatchKeys: [] };
+    return {
+      rent: 0,
+      sale: 0,
+      total: 0,
+      rentNewMatchKeys: [],
+      saleNewMatchKeys: [],
+      rentNewMatches: [],
+      saleNewMatches: [],
+      loaded: false,
+    };
   }
 
   const [rawLeads, rentConfig, saleConfig, rentDecisions, saleDecisions] = await Promise.all([
@@ -452,12 +466,24 @@ export async function fetchMatchingCountsFromClientFirestore(
         })
       : null;
 
-  const rentNewMatchKeys = rentPayload
-    ? rentPayload.matches.filter((m) => m.workflowStatus === "Noi").map((m) => m.matchKey)
+  const rentNewMatches: MatchingNewMatchMeta[] = rentPayload
+    ? rentPayload.matches
+        .filter((m) => m.workflowStatus === "Noi")
+        .map((m) => ({
+          matchKey: m.matchKey,
+          activityAtMs: computeMatchingItemActivityMs(m),
+        }))
     : [];
-  const saleNewMatchKeys = salePayload
-    ? salePayload.matches.filter((m) => m.workflowStatus === "Noi").map((m) => m.matchKey)
+  const saleNewMatches: MatchingNewMatchMeta[] = salePayload
+    ? salePayload.matches
+        .filter((m) => m.workflowStatus === "Noi")
+        .map((m) => ({
+          matchKey: m.matchKey,
+          activityAtMs: computeMatchingItemActivityMs(m),
+        }))
     : [];
+  const rentNewMatchKeys = rentNewMatches.map((m) => m.matchKey);
+  const saleNewMatchKeys = saleNewMatches.map((m) => m.matchKey);
   const rent = rentPayload ? rentPayload.matches.length : 0;
   const sale = salePayload ? salePayload.matches.length : 0;
 
@@ -467,6 +493,9 @@ export async function fetchMatchingCountsFromClientFirestore(
     total: rent + sale,
     rentNewMatchKeys,
     saleNewMatchKeys,
+    rentNewMatches,
+    saleNewMatches,
+    loaded: true,
   };
 }
 

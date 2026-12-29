@@ -9,7 +9,8 @@ import { isValidMatchingScope } from "../../src/core/matching/cfg_matching-catal
 import { MatchingConfigRepository } from "../../src/core/matching/repo_matching-config";
 import { isValidMatchingWorkflowStatus } from "../../src/core/matching/repo_matching-decisions";
 import { MatchingWorkspaceService } from "../../src/core/matching/svc_matching-workspace";
-import type { MatchingScope } from "../../src/core/matching/typ_matching";
+import { computeMatchingItemActivityMs } from "../../src/core/matching/svc_matching-extractor";
+import type { MatchingNewMatchMeta, MatchingScope } from "../../src/core/matching/typ_matching";
 
 export const matchingRouter = Router();
 
@@ -103,30 +104,44 @@ matchingRouter.get("/counts", async (req: Request, res: Response) => {
       ) {
         clientFallbackRequired = true;
       }
-      return { count: 0, newKeys: [] as string[] };
+      return { count: 0, newKeys: [] as string[], newMatches: [] as MatchingNewMatchMeta[] };
+    };
+
+    const summarizeScopePayload = (
+      payload: Awaited<ReturnType<typeof MatchingWorkspaceService.getWorkspacePayloadAsync>>
+    ) => {
+      const newMatches: MatchingNewMatchMeta[] = payload.matches
+        .filter((m) => m.workflowStatus === "Noi")
+        .map((m) => ({
+          matchKey: m.matchKey,
+          activityAtMs: computeMatchingItemActivityMs(m),
+        }));
+      return {
+        count: payload.matches.length,
+        newKeys: newMatches.map((m) => m.matchKey),
+        newMatches,
+      };
     };
 
     const [rentSummary, saleSummary] = await Promise.all([
       canRent
         ? MatchingWorkspaceService.getWorkspacePayloadAsync(tenantId, "rent")
-            .then((payload) => ({
-              count: payload.matches.length,
-              newKeys: payload.matches
-                .filter((m) => m.workflowStatus === "Noi")
-                .map((m) => m.matchKey),
-            }))
+            .then(summarizeScopePayload)
             .catch(handleCountsScopeError)
-        : Promise.resolve({ count: 0, newKeys: [] as string[] }),
+        : Promise.resolve({
+            count: 0,
+            newKeys: [] as string[],
+            newMatches: [] as MatchingNewMatchMeta[],
+          }),
       canSale
         ? MatchingWorkspaceService.getWorkspacePayloadAsync(tenantId, "sale")
-            .then((payload) => ({
-              count: payload.matches.length,
-              newKeys: payload.matches
-                .filter((m) => m.workflowStatus === "Noi")
-                .map((m) => m.matchKey),
-            }))
+            .then(summarizeScopePayload)
             .catch(handleCountsScopeError)
-        : Promise.resolve({ count: 0, newKeys: [] as string[] }),
+        : Promise.resolve({
+            count: 0,
+            newKeys: [] as string[],
+            newMatches: [] as MatchingNewMatchMeta[],
+          }),
     ]);
 
     res.json(
@@ -136,6 +151,8 @@ matchingRouter.get("/counts", async (req: Request, res: Response) => {
         total: rentSummary.count + saleSummary.count,
         rentNewMatchKeys: rentSummary.newKeys,
         saleNewMatchKeys: saleSummary.newKeys,
+        rentNewMatches: rentSummary.newMatches,
+        saleNewMatches: saleSummary.newMatches,
         ...(clientFallbackRequired
           ? {
               clientFallbackRequired: true,

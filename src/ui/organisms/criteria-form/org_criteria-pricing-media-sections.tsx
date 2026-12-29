@@ -8,6 +8,10 @@ import { AccordionSection } from "../../molecules/common/mol_criteria-form-contr
 import { CHIRIAS_DORIT_DURATA_OPTIONS } from "../../../components/DomainExtraSections";
 import { AutoResizeTextarea } from "../../../components/AutoResizeTextarea";
 import { OrgPropertyPublishingSection } from "../portals/org_property-publishing-section";
+import {
+  getTodayLocalIsoDate,
+  parseAvailabilityIsoDate,
+} from "../../../utils/availabilityDateUtils";
 
 export interface CriteriaPricingIntroSectionsProps {
   state: PropertyCriteriaFormState;
@@ -16,6 +20,7 @@ export interface CriteriaPricingIntroSectionsProps {
   isOwnerVariant: boolean;
   isPropertyInternal: boolean;
   hideComision?: boolean;
+  hideIntroducere?: boolean;
   inputClass: string;
   selectClass: string;
   isSectionOpen: (key: string) => boolean;
@@ -26,6 +31,49 @@ export interface CriteriaPricingIntroSectionsProps {
   ) => void;
 }
 
+export const CriteriaIntroducereSection: React.FC<{
+  state: PropertyCriteriaFormState;
+  disabled: boolean;
+  inputClass: string;
+  isSectionOpen: (key: string) => boolean;
+  toggleSection: (key: string) => void;
+  setField: <K extends keyof PropertyCriteriaFormState>(
+    key: K,
+    value: PropertyCriteriaFormState[K]
+  ) => void;
+}> = React.memo(({ state, disabled, inputClass, isSectionOpen, toggleSection, setField }) => (
+  <AccordionSection
+    title="Introducere"
+    isOpen={isSectionOpen("introducere")}
+    onToggle={() => toggleSection("introducere")}
+  >
+    <div>
+      <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+        Titlu proprietate
+      </label>
+      <input
+        type="text"
+        value={state.propertyTitle}
+        onChange={(e) => setField("propertyTitle", e.target.value)}
+        placeholder={getBuildingTypeFormLabels(state.buildingType).titlePlaceholder}
+        className={inputClass}
+      />
+    </div>
+    <div>
+      <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+        Descriere
+      </label>
+      <AutoResizeTextarea
+        sizeVariant="sm"
+        value={state.requirements}
+        onChange={(e) => setField("requirements", e.target.value)}
+        placeholder="Descrierea proprietății..."
+        disabled={disabled}
+      />
+    </div>
+  </AccordionSection>
+));
+
 export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSectionsProps> = React.memo(
   ({
     state,
@@ -34,6 +82,7 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
     isOwnerVariant,
     isPropertyInternal,
     hideComision = false,
+    hideIntroducere = false,
     inputClass,
     selectClass,
     isSectionOpen,
@@ -65,10 +114,11 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
               Disponibilitate
             </label>
             <input
-              type="text"
-              value={state.disponibilitate}
+              type="date"
+              min={getTodayLocalIsoDate()}
+              value={parseAvailabilityIsoDate(state.disponibilitate)}
               onChange={(e) => setField("disponibilitate", e.target.value)}
-              placeholder="ex. Imediată"
+              disabled={disabled}
               className={inputClass}
             />
           </div>
@@ -213,37 +263,15 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
         )}
       </AccordionSection>
 
-      {isPropertyInternal && (
-        <AccordionSection
-          title="Introducere"
-          isOpen={isSectionOpen("introducere")}
-          onToggle={() => toggleSection("introducere")}
-        >
-          <div>
-            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
-              Titlu proprietate
-            </label>
-            <input
-              type="text"
-              value={state.propertyTitle}
-              onChange={(e) => setField("propertyTitle", e.target.value)}
-              placeholder={getBuildingTypeFormLabels(state.buildingType).titlePlaceholder}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
-              Descriere
-            </label>
-            <AutoResizeTextarea
-              sizeVariant="sm"
-              value={state.requirements}
-              onChange={(e) => setField("requirements", e.target.value)}
-              placeholder="Descrierea proprietății..."
-              disabled={disabled}
-            />
-          </div>
-        </AccordionSection>
+      {isPropertyInternal && !hideIntroducere && (
+        <CriteriaIntroducereSection
+          state={state}
+          disabled={disabled}
+          inputClass={inputClass}
+          isSectionOpen={isSectionOpen}
+          toggleSection={toggleSection}
+          setField={setField}
+        />
       )}
     </>
   )
@@ -256,7 +284,10 @@ export interface CriteriaNotesMediaSectionsProps {
   publishingPortalOptions?: Record<string, Record<string, boolean>>;
   disabled: boolean;
   isPropertyInternal: boolean;
+  hideNotes?: boolean;
+  notesTitle?: string;
   afterNotesSlot?: React.ReactNode;
+  afterPublishingSlot?: React.ReactNode;
   isSectionOpen: (key: string) => boolean;
   toggleSection: (key: string) => void;
   onChangeNotes: (next: string) => void;
@@ -273,7 +304,10 @@ export const CriteriaNotesMediaSections: React.FC<CriteriaNotesMediaSectionsProp
     publishingPortalOptions = {},
     disabled,
     isPropertyInternal,
+    hideNotes = false,
+    notesTitle,
     afterNotesSlot,
+    afterPublishingSlot,
     isSectionOpen,
     toggleSection,
     onChangeNotes,
@@ -315,24 +349,26 @@ export const CriteriaNotesMediaSections: React.FC<CriteriaNotesMediaSectionsProp
 
     return (
       <>
-        <AccordionSection
-          title={isPropertyInternal ? "Note (non-public)" : "Alte informații"}
-          isOpen={isSectionOpen("alteInformatii")}
-          onToggle={() => toggleSection("alteInformatii")}
-        >
-          <div>
-            <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
-              Note și observații
-            </label>
-            <AutoResizeTextarea
-              sizeVariant="sm"
-              value={notes}
-              onChange={(e) => onChangeNotes(e.target.value)}
-              placeholder="Note și observații suplimentare..."
-              disabled={disabled}
-            />
-          </div>
-        </AccordionSection>
+        {!hideNotes && (
+          <AccordionSection
+            title={notesTitle ?? (isPropertyInternal ? "Note" : "Alte informații")}
+            isOpen={isSectionOpen("alteInformatii")}
+            onToggle={() => toggleSection("alteInformatii")}
+          >
+            <div>
+              <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">
+                Note și observații
+              </label>
+              <AutoResizeTextarea
+                sizeVariant="sm"
+                value={notes}
+                onChange={(e) => onChangeNotes(e.target.value)}
+                placeholder="Note și observații suplimentare..."
+                disabled={disabled}
+              />
+            </div>
+          </AccordionSection>
+        )}
 
         {afterNotesSlot}
 
@@ -359,6 +395,8 @@ export const CriteriaNotesMediaSections: React.FC<CriteriaNotesMediaSectionsProp
             />
           </AccordionSection>
         )}
+
+        {afterPublishingSlot}
 
         {isPropertyInternal && (
           <AccordionSection

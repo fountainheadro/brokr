@@ -116,7 +116,6 @@ export type LeadPipelineStatus =
   | 'Calificat'
   | 'Convertit'
   | 'Pierdut'
-  | 'Inactiv'
   | 'Sterse';
 
 export type CererePipelineStatus =
@@ -126,7 +125,6 @@ export type CererePipelineStatus =
   | 'Vizionare'
   | 'Convertit'
   | 'Pierdut'
-  | 'Inactiv'
   | 'Sterse';
 
 export {
@@ -135,9 +133,11 @@ export {
   CERERE_PIPELINE_STATUSES,
 };
 
-const LEAD_PIPELINE_STATUS_SET = new Set<string>(
-  LEAD_PIPELINE_STATUSES.map((s) => s.id).filter((id) => id !== 'Sterse')
-);
+const LEAD_PIPELINE_STATUS_SET = new Set<string>([
+  ...LEAD_PIPELINE_STATUSES.map((s) => s.id).filter((id) => id !== 'Sterse'),
+  'Inactiv',
+  'Inactive',
+]);
 
 const LEGACY_PROPERTY_PORTFOLIO_STATUSES = new Set<string>([
   'Portofoliu',
@@ -281,8 +281,7 @@ export const getLeadPipelineStatus = (l?: Partial<Lead> | null): LeadPipelineSta
   if (status === 'Calificat' || status === 'Calificata' || status === 'Calificate') return 'Calificat';
   if (status === 'InLucru' || status === 'În lucru' || status === 'In lucru') return 'InLucru';
   if (status === 'Convertit' || status === 'Convertite') return 'Convertit';
-  if (status === 'Pierdut' || status === 'Pierdute') return 'Pierdut';
-  if (status === 'Inactiv' || status === 'Inactive') return 'Inactiv';
+  if (status === 'Pierdut' || status === 'Pierdute' || status === 'Inactiv' || status === 'Inactive') return 'Pierdut';
   return 'Nou';
 };
 
@@ -446,6 +445,13 @@ export interface PropertyCriteriaData {
   chiriasDoritFumatori?: string;
   chiriasDoritDurataMinima?: string;
   chiriasDoritObservatii?: string;
+  // Profil locator (Închirieri -> Lead-uri Locatori)
+  locatorProfilCategorie?: string;
+  locatorProfilRezidenta?: string;
+  locatorProfilImplicare?: string;
+  locatorProfilMotivInchiriere?: string;
+  locatorProfilFlexibilitateNegociere?: string;
+  locatorProfilObservatii?: string;
   // Profil cumpărător (Vânzări -> Proprietăți / Intern)
   cumparatorDoritTipFinantare?: string;
   cumparatorDoritSumaCash?: string;
@@ -566,6 +572,7 @@ export interface Lead {
   stareInterior?: string;
   lift?: string;
   rampeDizabilitati?: string;
+  disponibilitate?: string;
   gradina?: string;
   balcoaneTeraseLogii?: string[];
   utilitati?: string[];

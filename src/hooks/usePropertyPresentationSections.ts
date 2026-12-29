@@ -23,6 +23,10 @@ import {
   buildPresentationLocalPatch,
   buildPresentationSectionUpdate,
 } from "../utils/propertySectionPatchBuilder";
+import {
+  isTodayOrFutureIsoDate,
+  parseAvailabilityIsoDate,
+} from "../utils/availabilityDateUtils";
 import { resolvePublicDisplayDescription } from "../utils/publicContentUtils";
 
 export interface UsePropertyPresentationSectionsParams {
@@ -222,6 +226,17 @@ export function usePropertyPresentationSections({
   const handleSaveSection = useCallback(
     async (sectionId: string) => {
       const updatedSec = { ...(draftSectionData[sectionId] || sectionData[sectionId]) };
+      if (sectionId === "pret_conditii") {
+        const nextDisp = String(updatedSec["Disponibilitate"] ?? "").trim();
+        const prevDisp = String(sectionData.pret_conditii?.["Disponibilitate"] ?? "").trim();
+        if (nextDisp && nextDisp !== prevDisp && !isTodayOrFutureIsoDate(nextDisp)) {
+          toast.error("Disponibilitatea trebuie să fie azi sau o dată viitoare.");
+          return;
+        }
+        if (nextDisp && parseAvailabilityIsoDate(nextDisp)) {
+          updatedSec["Disponibilitate"] = parseAvailabilityIsoDate(nextDisp);
+        }
+      }
       const cachedTitleRule = automationSettingsService.getCachedTitleRule(tenantId);
 
       const { nextSectionData, updates, autoRebuiltTitle, autoSyncedDescription } =

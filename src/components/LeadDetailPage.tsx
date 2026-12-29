@@ -7,6 +7,8 @@ import {
   Lead,
   getLeadRole,
   getRecordTransactionSection,
+  isCerereRecord,
+  isDeletedCerereRecord,
   isRecordInSterseStatus,
 } from "../services/leadsService";
 import type { BuildingCategoryType } from "../core/crm/cfg_property-criteria";
@@ -71,6 +73,9 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
   const isPropertyLead = leadRole === "Proprietar";
   const txSection = getRecordTransactionSection(lead);
   const isRent = txSection === "Inchiriere";
+  const isCerere = isCerereRecord(lead) || isDeletedCerereRecord(lead);
+  const isInchirieriLead = isRent && !isCerere;
+  const isInchirieriCerere = isRent && isCerere;
   const criteriaRole: "Chirias" | "Cumparator" = isRent ? "Chirias" : "Cumparator";
   const resolvedVariant = isPropertyLead ? "ownerLead" : "client";
 
@@ -99,6 +104,47 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
   );
 
   const navSections = useMemo(() => {
+    if (isInchirieriLead) {
+      if (isPropertyLead) {
+        return [
+          { id: "sec-agent", label: sectionTitles.agentTitle },
+          { id: "sec-intermediere", label: "Intermediere" },
+          { id: "sec-persoana", label: sectionTitles.persoanaTitle },
+          { id: "sec-profil-locator", label: "Profil locator" },
+          { id: "sec-chirias-dorit", label: "Interesat de (profil chiriaș)" },
+          { id: "sec-pret-conditii", label: "Preț și condiții" },
+          { id: "sec-alte-informatii", label: "Note" },
+        ];
+      }
+      return [
+        { id: "sec-agent", label: sectionTitles.agentTitle },
+        { id: "sec-intermediere", label: "Intermediere" },
+        { id: "sec-persoana", label: sectionTitles.persoanaTitle },
+        { id: "sec-chirias-dorit", label: "Profil chiriaș" },
+        { id: "sec-interesat-de", label: "Interesat de" },
+        { id: "sec-pret-conditii", label: "Preț și condiții" },
+        { id: "sec-alte-informatii", label: "Note" },
+      ];
+    }
+
+    if (isInchirieriCerere) {
+      return [
+        { id: "sec-agent", label: sectionTitles.agentTitle },
+        { id: "sec-intermediere", label: "Intermediere" },
+        { id: "sec-persoana", label: sectionTitles.persoanaTitle },
+        isPropertyLead
+          ? { id: "sec-profil-locator", label: "Profil locator" }
+          : { id: "sec-chirias-dorit", label: "Profil chiriaș" },
+        { id: "sec-pret-conditii", label: "Preț și condiții" },
+        { id: "sec-alte-informatii", label: "Note" },
+        { id: "sec-imobil", label: sectionTitles.imobilTitle },
+        { id: "sec-bloc", label: sectionTitles.blocTitle },
+        { id: "sec-imprejurimi", label: sectionTitles.imprejurimiTitle },
+        { id: "sec-transport", label: sectionTitles.transportTitle },
+        { id: "sec-localizare", label: "Localizare" },
+      ];
+    }
+
     const topSections = [
       { id: "sec-agent", label: sectionTitles.agentTitle },
       { id: "sec-intermediere", label: "Intermediere" },
@@ -121,6 +167,8 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
       ...(isPropertyLead ? [{ id: "sec-localizare", label: "Localizare" }] : []),
     ];
   }, [
+    isInchirieriLead,
+    isInchirieriCerere,
     isRent,
     isPropertyLead,
     sectionTitles.persoanaTitle,
@@ -203,6 +251,8 @@ export const LeadDetailPage: React.FC<LeadDetailPageProps> = ({
             mode="lead"
             detailVariant={resolvedVariant}
             isClientLeadLayout={!isPropertyLead}
+            isInchirieriLeadLayout={isInchirieriLead}
+            isInchirieriCerereLayout={isInchirieriCerere}
             showAdditionalSections
             onUpdateLead={onUpdateLead}
             onBuildingTypeDisplayChange={setBuildingType}

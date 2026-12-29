@@ -166,6 +166,8 @@ export function buildPresentationSectionUpdate({
       updates["extractedData.crmData.criteriiFormular.situatieJuridica"] = updatedSec["Situație juridică"];
     }
     if (updatedSec["Disponibilitate"] !== undefined) {
+      updates["disponibilitate"] = updatedSec["Disponibilitate"];
+      updates["extractedData.crmData.descriere.disponibilitate"] = updatedSec["Disponibilitate"];
       updates["criteriiFormular.disponibilitate"] = updatedSec["Disponibilitate"];
       updates["extractedData.crmData.criteriiFormular.disponibilitate"] = updatedSec["Disponibilitate"];
     }
@@ -373,12 +375,17 @@ export function buildPresentationLocalPatch(params: {
       presentationSections: nextSectionData,
       crmData: {
         ...(lead.extractedData?.crmData || {}),
-        ...(autoRebuiltTitle || autoSyncedDescription !== null
+        ...(autoRebuiltTitle ||
+        autoSyncedDescription !== null ||
+        updatedSec["Disponibilitate"] !== undefined
           ? {
               descriere: {
                 ...(lead.extractedData?.crmData?.descriere || {}),
                 ...(autoRebuiltTitle ? { titlu: autoRebuiltTitle } : {}),
                 ...(autoSyncedDescription !== null ? { continut: autoSyncedDescription } : {}),
+                ...(updatedSec["Disponibilitate"] !== undefined
+                  ? { disponibilitate: updatedSec["Disponibilitate"] }
+                  : {}),
               },
             }
           : {}),
@@ -436,6 +443,9 @@ export function buildPresentationLocalPatch(params: {
     }
     return {
       ...(nextPrice ? { price: nextPrice } : {}),
+      ...(updatedSec["Disponibilitate"] !== undefined
+        ? { disponibilitate: updatedSec["Disponibilitate"] }
+        : {}),
       ...(autoRebuiltTitle ? { title: autoRebuiltTitle } : {}),
       ...(autoSyncedDescription !== null ? { requirements: autoSyncedDescription } : {}),
       criteriiFormular: mergedCriteriiFormular as Lead["criteriiFormular"],

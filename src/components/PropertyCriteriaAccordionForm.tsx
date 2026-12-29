@@ -18,6 +18,7 @@ import {
 import { useCriteriaFormHandlers } from "../hooks/useCriteriaFormHandlers";
 import { CriteriaPeopleSections } from "../ui/organisms/criteria-form/org_criteria-people-sections";
 import {
+  CriteriaIntroducereSection,
   CriteriaPricingIntroSections,
   CriteriaNotesMediaSections,
 } from "../ui/organisms/criteria-form/org_criteria-pricing-media-sections";
@@ -87,6 +88,8 @@ interface PropertyCriteriaAccordionFormProps {
   hidePersonAdvanced?: boolean;
   showAdditionalSections?: boolean;
   hideComision?: boolean;
+  isInchirieriLeadLayout?: boolean;
+  isInchirieriCerereLayout?: boolean;
 }
 
 const SELECT_CLASS =
@@ -108,6 +111,8 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
   hideInteresati = false,
   hidePersonAdvanced = false,
   hideComision = false,
+  isInchirieriLeadLayout = false,
+  isInchirieriCerereLayout = false,
 }) => {
   const resolvedVariant: FormLayoutVariant =
     formVariant || (mode === "property" ? "propertyInternal" : "client");
@@ -154,6 +159,8 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
         isOwnerVariant={isOwnerVariant}
         isPropertyInternal={isPropertyInternal}
         isPropertyMode={isPropertyMode}
+        isInchirieriLeadLayout={isInchirieriLeadLayout}
+        isInchirieriCerereLayout={isInchirieriCerereLayout}
         hideInteresati={hideInteresati}
         hidePersonAdvanced={hidePersonAdvanced}
         personAccordionTitle={personAccordionTitle}
@@ -182,6 +189,7 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
         isOwnerVariant={isOwnerVariant}
         isPropertyInternal={isPropertyInternal}
         hideComision={hideComision}
+        hideIntroducere={isPropertyInternal}
         inputClass={INPUT_CLASS}
         selectClass={SELECT_CLASS}
         isSectionOpen={handlers.isSectionOpen}
@@ -189,91 +197,255 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
         setField={handlers.setField}
       />
 
-      <CriteriaImobilSection
-        state={state}
-        disabled={disabled}
-        isPropertyMode={isPropertyMode}
-        propertyAccordionTitle={propertyAccordionTitle}
-        detectedCity={detectedCity}
-        cityProfile={cityProfile}
-        inputClass={INPUT_CLASS}
-        selectClass={SELECT_CLASS}
-        isSectionOpen={handlers.isSectionOpen}
-        toggleSection={handlers.toggleSection}
-        setField={handlers.setField}
-        onBuildingTypeChange={handlers.handleBuildingTypeChange}
-        onPropertyCityChange={handlers.handlePropertyCityChange}
-        onZonesChange={handlers.handleZonesChange}
-      />
+      {isPropertyInternal ? (
+        <>
+          <CriteriaNotesMediaSections
+            notes={state.notes}
+            manualPhotos={state.manualPhotos}
+            selectedPublishingPortals={state.selectedPublishingPortals}
+            publishingPortalOptions={state.publishingPortalOptions}
+            disabled={disabled}
+            isPropertyInternal={false}
+            notesTitle="Note"
+            isSectionOpen={handlers.isSectionOpen}
+            toggleSection={handlers.toggleSection}
+            onChangeNotes={handlers.handleChangeNotes}
+            onChangePhotos={handlers.handleChangePhotos}
+          />
 
-      <CriteriaLocationSections
-        state={state}
-        disabled={disabled}
-        isPropertyMode={isPropertyMode}
-        propertyAccordionTitle={propertyAccordionTitle}
-        cityProfile={cityProfile}
-        inputClass={INPUT_CLASS}
-        selectClass={SELECT_CLASS}
-        isSectionOpen={handlers.isSectionOpen}
-        toggleSection={handlers.toggleSection}
-        setField={handlers.setField}
-        onBlocListChange={handlers.handleBlocListChange}
-      />
+          <CriteriaImobilSection
+            state={state}
+            disabled={disabled}
+            isPropertyMode={isPropertyMode}
+            propertyAccordionTitle={propertyAccordionTitle}
+            detectedCity={detectedCity}
+            cityProfile={cityProfile}
+            inputClass={INPUT_CLASS}
+            selectClass={SELECT_CLASS}
+            isSectionOpen={handlers.isSectionOpen}
+            toggleSection={handlers.toggleSection}
+            setField={handlers.setField}
+            onBuildingTypeChange={handlers.handleBuildingTypeChange}
+            onPropertyCityChange={handlers.handlePropertyCityChange}
+            onZonesChange={handlers.handleZonesChange}
+          />
 
-      <CriteriaNotesMediaSections
-        notes={state.notes}
-        manualPhotos={state.manualPhotos}
-        selectedPublishingPortals={state.selectedPublishingPortals}
-        publishingPortalOptions={state.publishingPortalOptions}
-        disabled={disabled}
-        isPropertyInternal={isPropertyInternal}
-        afterNotesSlot={
-          isPropertyMode ? (
-            <CriteriaLocalizareSection
-              state={state}
-              disabled={disabled}
-              detectedCity={detectedCity}
-              cityProfile={cityProfile}
-              inputClass={INPUT_CLASS}
-              selectClass={SELECT_CLASS}
-              isSectionOpen={handlers.isSectionOpen}
-              toggleSection={handlers.toggleSection}
-              setField={handlers.setField}
-              onPropertyCityChange={handlers.handlePropertyCityChange}
-              onZonesChange={handlers.handleZonesChange}
-              onLocationPinResolved={handlers.handleLocationPinResolved}
-              onApplyH3Data={handlers.handleApplyH3ToListing}
-              onApproxAreaChange={handlers.handleApproxAreaChange}
-              onClearLocationPin={handlers.handleClearLocationPin}
-            />
-          ) : undefined
-        }
-        isSectionOpen={handlers.isSectionOpen}
-        toggleSection={handlers.toggleSection}
-        onChangeNotes={handlers.handleChangeNotes}
-        onChangePhotos={handlers.handleChangePhotos}
-        onTogglePublishingPortal={(providerId, selected) => {
-          onChange((prev) => {
-            const current = prev.selectedPublishingPortals || [];
-            const next = selected
-              ? Array.from(new Set([...current, providerId]))
-              : current.filter((id) => id !== providerId);
-            return { ...prev, selectedPublishingPortals: next };
-          });
-        }}
-        onChangePublishingPortalOption={(providerId, optionKey, value) => {
-          onChange((prev) => ({
-            ...prev,
-            publishingPortalOptions: {
-              ...(prev.publishingPortalOptions || {}),
-              [providerId]: {
-                ...((prev.publishingPortalOptions || {})[providerId] || {}),
-                [optionKey]: value,
-              },
-            },
-          }));
-        }}
-      />
+          <CriteriaLocationSections
+            state={state}
+            disabled={disabled}
+            isPropertyMode={isPropertyMode}
+            propertyAccordionTitle={propertyAccordionTitle}
+            cityProfile={cityProfile}
+            inputClass={INPUT_CLASS}
+            selectClass={SELECT_CLASS}
+            isSectionOpen={handlers.isSectionOpen}
+            toggleSection={handlers.toggleSection}
+            setField={handlers.setField}
+            onBlocListChange={handlers.handleBlocListChange}
+          />
+
+          <CriteriaNotesMediaSections
+            notes={state.notes}
+            manualPhotos={state.manualPhotos}
+            selectedPublishingPortals={state.selectedPublishingPortals}
+            publishingPortalOptions={state.publishingPortalOptions}
+            disabled={disabled}
+            isPropertyInternal
+            hideNotes
+            afterPublishingSlot={
+              <>
+                <CriteriaLocalizareSection
+                  state={state}
+                  disabled={disabled}
+                  detectedCity={detectedCity}
+                  cityProfile={cityProfile}
+                  inputClass={INPUT_CLASS}
+                  selectClass={SELECT_CLASS}
+                  isSectionOpen={handlers.isSectionOpen}
+                  toggleSection={handlers.toggleSection}
+                  setField={handlers.setField}
+                  onPropertyCityChange={handlers.handlePropertyCityChange}
+                  onZonesChange={handlers.handleZonesChange}
+                  onLocationPinResolved={handlers.handleLocationPinResolved}
+                  onApplyH3Data={handlers.handleApplyH3ToListing}
+                  onApproxAreaChange={handlers.handleApproxAreaChange}
+                  onClearLocationPin={handlers.handleClearLocationPin}
+                />
+                <CriteriaIntroducereSection
+                  state={state}
+                  disabled={disabled}
+                  inputClass={INPUT_CLASS}
+                  isSectionOpen={handlers.isSectionOpen}
+                  toggleSection={handlers.toggleSection}
+                  setField={handlers.setField}
+                />
+              </>
+            }
+            isSectionOpen={handlers.isSectionOpen}
+            toggleSection={handlers.toggleSection}
+            onChangeNotes={handlers.handleChangeNotes}
+            onChangePhotos={handlers.handleChangePhotos}
+            onTogglePublishingPortal={(providerId, selected) => {
+              onChange((prev) => {
+                const current = prev.selectedPublishingPortals || [];
+                const next = selected
+                  ? Array.from(new Set([...current, providerId]))
+                  : current.filter((id) => id !== providerId);
+                return { ...prev, selectedPublishingPortals: next };
+              });
+            }}
+            onChangePublishingPortalOption={(providerId, optionKey, value) => {
+              onChange((prev) => ({
+                ...prev,
+                publishingPortalOptions: {
+                  ...(prev.publishingPortalOptions || {}),
+                  [providerId]: {
+                    ...((prev.publishingPortalOptions || {})[providerId] || {}),
+                    [optionKey]: value,
+                  },
+                },
+              }));
+            }}
+          />
+        </>
+      ) : isInchirieriCerereLayout ? (
+        <>
+          <CriteriaNotesMediaSections
+            notes={state.notes}
+            manualPhotos={state.manualPhotos}
+            selectedPublishingPortals={state.selectedPublishingPortals}
+            publishingPortalOptions={state.publishingPortalOptions}
+            disabled={disabled}
+            isPropertyInternal={false}
+            notesTitle="Note"
+            isSectionOpen={handlers.isSectionOpen}
+            toggleSection={handlers.toggleSection}
+            onChangeNotes={handlers.handleChangeNotes}
+            onChangePhotos={handlers.handleChangePhotos}
+          />
+
+          <CriteriaImobilSection
+            state={state}
+            disabled={disabled}
+            isPropertyMode={isPropertyMode}
+            propertyAccordionTitle={propertyAccordionTitle}
+            detectedCity={detectedCity}
+            cityProfile={cityProfile}
+            inputClass={INPUT_CLASS}
+            selectClass={SELECT_CLASS}
+            isSectionOpen={handlers.isSectionOpen}
+            toggleSection={handlers.toggleSection}
+            setField={handlers.setField}
+            onBuildingTypeChange={handlers.handleBuildingTypeChange}
+            onPropertyCityChange={handlers.handlePropertyCityChange}
+            onZonesChange={handlers.handleZonesChange}
+          />
+
+          <CriteriaLocationSections
+            state={state}
+            disabled={disabled}
+            isPropertyMode={isPropertyMode}
+            propertyAccordionTitle={propertyAccordionTitle}
+            cityProfile={cityProfile}
+            inputClass={INPUT_CLASS}
+            selectClass={SELECT_CLASS}
+            isSectionOpen={handlers.isSectionOpen}
+            toggleSection={handlers.toggleSection}
+            setField={handlers.setField}
+            onBlocListChange={handlers.handleBlocListChange}
+          />
+
+          <CriteriaLocalizareSection
+            state={state}
+            disabled={disabled}
+            detectedCity={detectedCity}
+            cityProfile={cityProfile}
+            inputClass={INPUT_CLASS}
+            selectClass={SELECT_CLASS}
+            isSectionOpen={handlers.isSectionOpen}
+            toggleSection={handlers.toggleSection}
+            setField={handlers.setField}
+            onPropertyCityChange={handlers.handlePropertyCityChange}
+            onZonesChange={handlers.handleZonesChange}
+            onLocationPinResolved={handlers.handleLocationPinResolved}
+            onApplyH3Data={handlers.handleApplyH3ToListing}
+            onApproxAreaChange={handlers.handleApproxAreaChange}
+            onClearLocationPin={handlers.handleClearLocationPin}
+          />
+        </>
+      ) : (
+        <>
+          {!isInchirieriLeadLayout && (
+            <>
+              <CriteriaImobilSection
+                state={state}
+                disabled={disabled}
+                isPropertyMode={isPropertyMode}
+                propertyAccordionTitle={propertyAccordionTitle}
+                detectedCity={detectedCity}
+                cityProfile={cityProfile}
+                inputClass={INPUT_CLASS}
+                selectClass={SELECT_CLASS}
+                isSectionOpen={handlers.isSectionOpen}
+                toggleSection={handlers.toggleSection}
+                setField={handlers.setField}
+                onBuildingTypeChange={handlers.handleBuildingTypeChange}
+                onPropertyCityChange={handlers.handlePropertyCityChange}
+                onZonesChange={handlers.handleZonesChange}
+              />
+
+              <CriteriaLocationSections
+                state={state}
+                disabled={disabled}
+                isPropertyMode={isPropertyMode}
+                propertyAccordionTitle={propertyAccordionTitle}
+                cityProfile={cityProfile}
+                inputClass={INPUT_CLASS}
+                selectClass={SELECT_CLASS}
+                isSectionOpen={handlers.isSectionOpen}
+                toggleSection={handlers.toggleSection}
+                setField={handlers.setField}
+                onBlocListChange={handlers.handleBlocListChange}
+              />
+            </>
+          )}
+
+          <CriteriaNotesMediaSections
+            notes={state.notes}
+            manualPhotos={state.manualPhotos}
+            selectedPublishingPortals={state.selectedPublishingPortals}
+            publishingPortalOptions={state.publishingPortalOptions}
+            disabled={disabled}
+            isPropertyInternal={false}
+            notesTitle={isInchirieriLeadLayout ? "Note" : undefined}
+            afterNotesSlot={
+              !isInchirieriLeadLayout && isPropertyMode ? (
+                <CriteriaLocalizareSection
+                  state={state}
+                  disabled={disabled}
+                  detectedCity={detectedCity}
+                  cityProfile={cityProfile}
+                  inputClass={INPUT_CLASS}
+                  selectClass={SELECT_CLASS}
+                  isSectionOpen={handlers.isSectionOpen}
+                  toggleSection={handlers.toggleSection}
+                  setField={handlers.setField}
+                  onPropertyCityChange={handlers.handlePropertyCityChange}
+                  onZonesChange={handlers.handleZonesChange}
+                  onLocationPinResolved={handlers.handleLocationPinResolved}
+                  onApplyH3Data={handlers.handleApplyH3ToListing}
+                  onApproxAreaChange={handlers.handleApproxAreaChange}
+                  onClearLocationPin={handlers.handleClearLocationPin}
+                />
+              ) : undefined
+            }
+            isSectionOpen={handlers.isSectionOpen}
+            toggleSection={handlers.toggleSection}
+            onChangeNotes={handlers.handleChangeNotes}
+            onChangePhotos={handlers.handleChangePhotos}
+          />
+        </>
+      )}
     </div>
   );
 };

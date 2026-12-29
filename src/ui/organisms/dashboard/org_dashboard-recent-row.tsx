@@ -26,7 +26,6 @@ const STATUS_LABELS: Record<string, string> = {
   Vizionare: "Vizionare",
   Convertit: "Convertit",
   Pierdut: "Pierdut",
-  Inactiv: "Inactiv",
   Disponibile: "Disponibile",
   Prospectare: "Prospectare",
   Portofoliu: "Portofoliu",

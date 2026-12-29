@@ -12,7 +12,11 @@ import {
   Percent,
   RotateCcw,
 } from "lucide-react";
-import { Contact, contactsService } from "../services/contactsService";
+import {
+  Contact,
+  contactsService,
+  normalizeContactCategory,
+} from "../services/contactsService";
 import type { Lead } from "../services/leadsService";
 import type { StaffMember } from "../services/staffService";
 import { downloadVCard } from "../lib/vcard";
@@ -97,7 +101,15 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [sortState, setSortState] = useState<
     TableSortState<
-      "id" | "name" | "contactType" | "personType" | "phone" | "email" | "propertyId" | "commission"
+      | "id"
+      | "name"
+      | "contactType"
+      | "category"
+      | "personType"
+      | "phone"
+      | "email"
+      | "propertyId"
+      | "commission"
     > | null
   >(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -207,6 +219,12 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
             getContactTypeDisplayLabel(b.contact, leadTransactionByKey),
             direction
           );
+        case "category":
+          return compareTableValues(
+            normalizeContactCategory(a.contact.category),
+            normalizeContactCategory(b.contact.category),
+            direction
+          );
         case "personType":
           return compareTableValues(
             a.contact.personType === "juridica" ? "Juridică" : "Fizică",
@@ -240,7 +258,18 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
   }, [contacts, filters, selectedType, sortState, leadTransactionByKey]);
 
   const handleSort = useCallback(
-    (key: "id" | "name" | "contactType" | "personType" | "phone" | "email" | "propertyId" | "commission") => {
+    (
+      key:
+        | "id"
+        | "name"
+        | "contactType"
+        | "category"
+        | "personType"
+        | "phone"
+        | "email"
+        | "propertyId"
+        | "commission"
+    ) => {
       setSortState((prev) => toggleTableSort(prev, key));
     },
     []
@@ -405,6 +434,7 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                   <AtmSortableTh label="ID" sortKey="id" activeSort={sortState} onSort={handleSort} compact />
                   <AtmSortableTh label="Nume și Prenume" sortKey="name" activeSort={sortState} onSort={handleSort} />
                   <AtmSortableTh label="Tip Contact" sortKey="contactType" activeSort={sortState} onSort={handleSort} compact />
+                  <AtmSortableTh label="Categorie" sortKey="category" activeSort={sortState} onSort={handleSort} compact />
                   <AtmSortableTh label="Tip Persoană" sortKey="personType" activeSort={sortState} onSort={handleSort} compact />
                   <AtmSortableTh label="Telefon" sortKey="phone" activeSort={sortState} onSort={handleSort} compact />
                   <AtmSortableTh label="Email" sortKey="email" activeSort={sortState} onSort={handleSort} />
@@ -415,7 +445,7 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
               </thead>
               <VirtualizedTbody
                 items={filteredContacts}
-                colSpan={9}
+                colSpan={10}
                 scrollContainerRef={scrollContainerRef}
                 estimateRowHeight={52}
                 getItemKey={(contact, idx) => contact.id || `contact-${idx}`}
@@ -473,6 +503,24 @@ export const ContactsView: React.FC<ContactsViewProps> = React.memo(({
                       {/* Tip Contact */}
                       <td className="py-3 px-4 font-normal text-gray-700 whitespace-nowrap w-[1%]">
                         {getContactTypeDisplayLabel(contact, leadTransactionByKey)}
+                      </td>
+
+                      {/* Categorie */}
+                      <td className="py-3 px-4 whitespace-nowrap w-[1%]">
+                        {(() => {
+                          const categoryLabel = normalizeContactCategory(contact.category);
+                          return (
+                            <span
+                              className={
+                                categoryLabel === "Normal"
+                                  ? "font-normal text-gray-600"
+                                  : "font-medium text-brand-navy"
+                              }
+                            >
+                              {categoryLabel}
+                            </span>
+                          );
+                        })()}
                       </td>
 
                       {/* Tip Persoană */}

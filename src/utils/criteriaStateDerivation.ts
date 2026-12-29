@@ -250,8 +250,10 @@ export function derivePropertyCriteriaStateFromLead(
       cleanVal(savedPresentation?.pret_conditii?.["Finanțare"]),
     disponibilitate:
       cleanVal(cf?.disponibilitate) ||
+      cleanVal((lead as any)?.disponibilitate) ||
       cleanVal(savedPresentation?.pret_conditii?.["Disponibilitate"]) ||
-      cleanVal(pretDetaliiCrm?.disponibilitate),
+      cleanVal(pretDetaliiCrm?.disponibilitate) ||
+      cleanVal((crm as any)?.descriere?.disponibilitate),
     avans:
       cleanVal(cf?.avans) ||
       cleanVal(savedPresentation?.pret_conditii?.["Avans"]) ||

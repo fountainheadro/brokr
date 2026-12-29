@@ -157,6 +157,12 @@ function sanitizeExtractedDataForPublicShare(
       delete cloned.crmData.criteriiFormular.chiriasDoritAnimale;
       delete cloned.crmData.criteriiFormular.chiriasDoritFumatori;
       delete cloned.crmData.criteriiFormular.chiriasDoritObservatii;
+      delete cloned.crmData.criteriiFormular.locatorProfilCategorie;
+      delete cloned.crmData.criteriiFormular.locatorProfilRezidenta;
+      delete cloned.crmData.criteriiFormular.locatorProfilImplicare;
+      delete cloned.crmData.criteriiFormular.locatorProfilMotivInchiriere;
+      delete cloned.crmData.criteriiFormular.locatorProfilFlexibilitateNegociere;
+      delete cloned.crmData.criteriiFormular.locatorProfilObservatii;
       delete cloned.crmData.criteriiFormular.cumparatorDoritTipFinantare;
       delete cloned.crmData.criteriiFormular.cumparatorDoritSumaCash;
       delete cloned.crmData.criteriiFormular.cumparatorDoritSumaCredit;

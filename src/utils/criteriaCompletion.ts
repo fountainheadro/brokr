@@ -49,10 +49,18 @@ export function computeCriteriaSectionCompletion(
     isOwnerVariant: boolean;
     isInchirieri: boolean;
     isLeadOrCerere?: boolean;
+    isInchirieriLeadLayout?: boolean;
     hideComision?: boolean;
   }
 ): Record<string, number> {
-  const { isOwnerVariant, isInchirieri, isLeadOrCerere = false, hideComision = false } = options;
+  const {
+    isOwnerVariant,
+    isInchirieri,
+    isLeadOrCerere = false,
+    isInchirieriLeadLayout = false,
+    hideComision = false,
+  } = options;
+  const useClientChiriasProfile = isLeadOrCerere && !(isInchirieriLeadLayout && isOwnerVariant);
 
   return {
     "sec-persoana": pct([isFilled(activeState.selectedContacts)]),
@@ -63,6 +71,12 @@ export function computeCriteriaSectionCompletion(
       isFilled(activeState.intermediereContract),
       isFilled(activeState.intermediereObservatii),
     ]),
+    "sec-profil-locator": pct([
+      isFilled(activeState.locatorProfilCategorie),
+      isFilled(activeState.locatorProfilImplicare),
+      isFilled(activeState.locatorProfilFlexibilitateNegociere),
+      isFilled(activeState.locatorProfilObservatii),
+    ]),
     "sec-situatie-acte": pct([
       isFilled(activeState.acteTipProprietate),
       isFilled(activeState.acteCadastruIntabulare),
@@ -71,7 +85,7 @@ export function computeCriteriaSectionCompletion(
       isFilled(activeState.acteObservatii),
     ]),
     "sec-chirias-dorit": pct(
-      isLeadOrCerere
+      useClientChiriasProfile
         ? [
             isFilled(activeState.chiriasDoritProfil),
             isFilled(activeState.chiriasDoritAnimale),

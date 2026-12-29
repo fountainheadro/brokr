@@ -36,6 +36,10 @@ import {
   type RecentSearchScope,
   type RecentSearchEntityType,
 } from "../utils/recentSearchUtils";
+import {
+  getTodayLocalIsoDate,
+  parseAvailabilityIsoDate,
+} from "../utils/availabilityDateUtils";
 
 interface OlxLeadFilterFormProps {
   filters: OlxLeadFilters;
@@ -65,7 +69,7 @@ const LOCAL_STATUS_LABELS: Record<string, string> = {
   Calificat: "Calificate",
   Convertit: "Convertite",
   Pierdut: "Pierdute",
-  Inactiv: "Inactive",
+  Inactiv: "Pierdute",
   Noi: "Noi",
   ListaMea: "Noi",
   Noua: "Disponibile",
@@ -756,6 +760,31 @@ export const OlxLeadFilterForm: React.FC<OlxLeadFilterFormProps> = ({
               className={`${singleColumn ? "w-full" : "w-1/2"} h-[44px] sm:h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors`}
             />
           </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="block text-[14px] sm:text-[12px] font-semibold text-brand-navy">
+              Disponibilitate
+            </span>
+            {filters.disponibilitate && (
+              <button
+                type="button"
+                onClick={() => onChange({ ...filters, disponibilitate: "" })}
+                className="text-[12px] sm:text-[11px] font-medium text-gray-500 hover:text-brand-navy transition-colors cursor-pointer"
+              >
+                Șterge
+              </button>
+            )}
+          </div>
+          <input
+            type="date"
+            min={getTodayLocalIsoDate()}
+            value={parseAvailabilityIsoDate(filters.disponibilitate)}
+            onChange={(e) => onChange({ ...filters, disponibilitate: e.target.value })}
+            aria-label="Disponibilitate"
+            className="w-full h-[44px] sm:h-8 px-2.5 text-[14px] sm:text-[12px] font-normal bg-gray-50 border border-gray-200 rounded-md placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-brand-navy transition-colors"
+          />
         </div>
 
         <div className="space-y-1.5">

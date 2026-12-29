@@ -232,6 +232,7 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
       if (cached) {
         setPayload(cached);
         setIsLoading(false);
+        matchingWorkspaceService.syncFromWorkspacePayload(tenantId, scope, cached);
       } else {
         setIsLoading(true);
       }
@@ -400,11 +401,14 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
                   }
                 : item
             );
-            return {
+            const nextPayload: MatchingWorkspacePayload = {
               ...prev,
               matches: nextMatches,
               countsByTab: computeCountsByTab(nextMatches),
             };
+            matchingWorkspacePayloadCache.set(payloadCacheKey, nextPayload);
+            matchingWorkspaceService.syncFromWorkspacePayload(tenantId, scope, nextPayload);
+            return nextPayload;
           });
           toast.success(`Potrivirea ${match.property.code} a fost mutată în „${nextStatus}”.`);
         } catch (err) {
@@ -415,7 +419,7 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
           setUpdatingMatchKey(null);
         }
       },
-      [scope, tenantId]
+      [scope, tenantId, payloadCacheKey]
     );
 
     const handleCreateTestPair = useCallback(

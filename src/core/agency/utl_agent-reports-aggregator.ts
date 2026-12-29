@@ -130,7 +130,6 @@ const REPORT_LEAD_STATUS_IDS = [
   "Calificat",
   "Convertit",
   "Pierdut",
-  "Inactiv",
   "Sterse",
 ] as const;
 
@@ -141,7 +140,6 @@ const REPORT_CERERE_STATUS_IDS = [
   "Vizionare",
   "Convertit",
   "Pierdut",
-  "Inactiv",
   "Sterse",
 ] as const;
 
@@ -161,7 +159,6 @@ const REPORT_LEAD_STATUS_META: Record<string, { label: string; color: string }> 
   Calificat: { label: "Calificat", color: "#38D171" },
   Convertit: { label: "Convertit", color: "#16A34A" },
   Pierdut: { label: "Pierdut", color: "#DC2626" },
-  Inactiv: { label: "Inactiv", color: "#94A3B8" },
   Sterse: { label: "Șterse", color: "#64748B" },
 };
 
@@ -172,7 +169,6 @@ const REPORT_CERERE_STATUS_META: Record<string, { label: string; color: string }
   Vizionare: { label: "Vizionare", color: "#2EC065" },
   Convertit: { label: "Convertit", color: "#16A34A" },
   Pierdut: { label: "Pierdut", color: "#DC2626" },
-  Inactiv: { label: "Inactiv", color: "#94A3B8" },
   Sterse: { label: "Șterse", color: "#64748B" },
 };
 
@@ -749,8 +745,9 @@ function normalizeLeadBucketStatus(rawStatus: unknown, mappedStatus: string): st
   if (norm === "inlucru" || norm === "in lucru" || norm === "contactat") return "InLucru";
   if (norm === "calificat" || norm === "calificate") return "Calificat";
   if (norm === "convertit" || norm === "convertite" || norm === "converted") return "Convertit";
-  if (norm === "pierdut" || norm === "pierdute") return "Pierdut";
-  if (norm === "inactiv" || norm === "inactive") return "Inactiv";
+  if (norm === "pierdut" || norm === "pierdute" || norm === "inactiv" || norm === "inactive") {
+    return "Pierdut";
+  }
   if (norm === "sterse" || norm === "deleted" || norm === "arhiva" || norm === "arhivate") {
     return "Sterse";
   }

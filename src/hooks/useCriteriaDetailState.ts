@@ -32,6 +32,10 @@ import type {
 } from "../core/geo/typ_h3-grid";
 import { clampApproximateRadius } from "../utils/locationPrivacyUtils";
 import {
+  isTodayOrFutureIsoDate,
+  parseAvailabilityIsoDate,
+} from "../utils/availabilityDateUtils";
+import {
   applyH3ExtrasToLeadPatch,
   applyH3ResolutionToCriteriaState,
 } from "../utils/mapEditorPropertyAutofill";
@@ -175,6 +179,7 @@ export interface UseCriteriaDetailStateParams {
   mode: "lead" | "property";
   detailVariant?: CriteriaDetailVariant;
   isClientLeadLayout: boolean;
+  isInchirieriLeadLayout?: boolean;
   contacts: Contact[];
   staffMembers: StaffMember[];
   properties: Lead[];
@@ -191,6 +196,7 @@ export function useCriteriaDetailState({
   mode,
   detailVariant,
   isClientLeadLayout,
+  isInchirieriLeadLayout = false,
   contacts,
   staffMembers,
   properties,
@@ -317,9 +323,10 @@ export function useCriteriaDetailState({
         isOwnerVariant,
         isInchirieri,
         isLeadOrCerere: mode === "lead",
+        isInchirieriLeadLayout,
         hideComision: isCerere,
       }),
-    [activeState, isOwnerVariant, isInchirieri, mode, isCerere]
+    [activeState, isOwnerVariant, isInchirieri, mode, isInchirieriLeadLayout, isCerere]
   );
 
   const lastCompletionSignatureRef = useRef<string>("");
@@ -755,6 +762,26 @@ export function useCriteriaDetailState({
       ) {
         toast.error("Agentul este obligatoriu.");
         return;
+      }
+
+      if (section === "pretConditii") {
+        const nextDisp = draft.disponibilitate.trim();
+        const prevDisp = String(
+          lead.criteriiFormular?.disponibilitate ||
+            (lead as any).disponibilitate ||
+            (lead.extractedData as any)?.presentationSections?.pret_conditii?.["Disponibilitate"] ||
+            ""
+        ).trim();
+        if (nextDisp && nextDisp !== prevDisp && !isTodayOrFutureIsoDate(nextDisp)) {
+          toast.error("Disponibilitatea trebuie să fie azi sau o dată viitoare.");
+          return;
+        }
+        if (nextDisp && parseAvailabilityIsoDate(nextDisp)) {
+          effectiveDraft = {
+            ...effectiveDraft,
+            disponibilitate: parseAvailabilityIsoDate(nextDisp),
+          };
+        }
       }
 
       let primaryContactSyncedExplicitly = false;

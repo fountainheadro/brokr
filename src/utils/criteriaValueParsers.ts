@@ -9,6 +9,7 @@ export type CriteriaSectionKey =
   | "persoana"
   | "agent"
   | "intermediere"
+  | "profilLocator"
   | "situatieActe"
   | "chiriasDorit"
   | "cumparatorDorit"

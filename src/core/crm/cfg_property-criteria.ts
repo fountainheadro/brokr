@@ -471,6 +471,10 @@ export interface PropertyCriteriaFormState {
   chiriasDoritFumatori: string;
   chiriasDoritDurataMinima: string;
   chiriasDoritObservatii: string;
+  locatorProfilCategorie: string;
+  locatorProfilImplicare: string;
+  locatorProfilFlexibilitateNegociere: string;
+  locatorProfilObservatii: string;
   cumparatorDoritTipFinantare: string;
   cumparatorDoritSumaCash: string;
   cumparatorDoritSumaCredit: string;
@@ -618,6 +622,10 @@ export function createInitialPropertyCriteriaState(): PropertyCriteriaFormState 
     chiriasDoritFumatori: "",
     chiriasDoritDurataMinima: "",
     chiriasDoritObservatii: "",
+    locatorProfilCategorie: "",
+    locatorProfilImplicare: "",
+    locatorProfilFlexibilitateNegociere: "",
+    locatorProfilObservatii: "",
     cumparatorDoritTipFinantare: "",
     cumparatorDoritSumaCash: "",
     cumparatorDoritSumaCredit: "",

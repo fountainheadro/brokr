@@ -288,6 +288,10 @@ export function buildLeadPayloadFromCriteria(params: {
     chiriasDoritDurataMinima: state.chiriasDoritDurataMinima.trim(),
     contractDurata: state.chiriasDoritDurataMinima.trim() || state.contractDurata.trim(),
     chiriasDoritObservatii: state.chiriasDoritObservatii.trim(),
+    locatorProfilCategorie: state.locatorProfilCategorie.trim(),
+    locatorProfilImplicare: state.locatorProfilImplicare.trim(),
+    locatorProfilFlexibilitateNegociere: state.locatorProfilFlexibilitateNegociere.trim(),
+    locatorProfilObservatii: state.locatorProfilObservatii.trim(),
     ...(!isProperty && role === "Chirias" ? { profil: [...state.chiriasDoritProfil] } : {}),
     cumparatorDoritTipFinantare: state.cumparatorDoritTipFinantare,
     cumparatorDoritSumaCash: state.cumparatorDoritSumaCash.trim(),
@@ -432,6 +436,7 @@ export function buildLeadPayloadFromCriteria(params: {
     ...(state.metodaIncalzire ? { modIncalzire: state.metodaIncalzire } : {}),
     ...(state.lift ? { lift: state.lift } : {}),
     ...(state.rampeDizabilitati ? { rampeDizabilitati: state.rampeDizabilitati } : {}),
+    ...(state.disponibilitate.trim() ? { disponibilitate: state.disponibilitate.trim() } : {}),
     criteriiFormular,
     notes: state.notes.trim(),
     extractedData: {
@@ -466,7 +471,11 @@ export function buildLeadPayloadFromCriteria(params: {
             zona: [...state.zoneList],
           },
         },
-        descriere: { titlu: title, continut: state.requirements.trim() },
+        descriere: {
+          titlu: title,
+          continut: state.requirements.trim(),
+          ...(state.disponibilitate.trim() ? { disponibilitate: state.disponibilitate.trim() } : {}),
+        },
         caracteristici: {
           detalii: {
             ...(roomsStr ? { camere: roomsStr } : {}),

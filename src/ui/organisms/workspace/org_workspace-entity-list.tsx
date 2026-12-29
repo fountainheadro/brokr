@@ -300,10 +300,6 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
             title: "Niciun lead pierdut momentan",
             description: `Lead-urile ${txContext} marcate ca pierdute vor fi arhivate în această secțiune.`,
           },
-          Inactiv: {
-            title: "Niciun lead inactiv momentan",
-            description: `Lead-urile ${txContext} inactive sau puse pe pauză vor apărea aici.`,
-          },
           Sterse: {
             title: "Niciun lead șters",
             description: `Lead-urile ${txContext} mutate în Șterse vor apărea aici și pot fi restaurate sau șterse definitiv din pagina de detalii.`,
@@ -347,10 +343,6 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
           Pierdut: {
             title: "Nicio cerere pierdută",
             description: `Cererile ${txContext} marcate ca pierdute vor fi păstrate în această secțiune.`,
-          },
-          Inactiv: {
-            title: "Nicio cerere inactivă",
-            description: `Cererile ${txContext} inactive sau suspendate temporar vor apărea aici.`,
           },
           Sterse: {
             title: "Nicio cerere ștearsă",
