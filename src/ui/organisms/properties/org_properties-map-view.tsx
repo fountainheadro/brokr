@@ -16,6 +16,12 @@ import {
 import { leadsService, type Lead } from "../../../services/leadsService";
 import { DEFAULT_ROMANIA_CENTER } from "../../../core/matching/cfg_matching-geo";
 import {
+  MAP_CONTROL_ICON_BTN_CLASS,
+  MAP_CONTROL_ICON_SIZE,
+  MolMapZoomControls,
+  getMapControlResponsiveBtnClass,
+} from "../../molecules/common/mol_map-overlay-controls";
+import {
   buildH3TierCentroids,
   buildPropertyMapResolveRequest,
   getInternalPinTierDisplayLabel,
@@ -487,7 +493,7 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
         const map = L.map(mapContainerRef.current, {
           center: [DEFAULT_ROMANIA_CENTER.lat, DEFAULT_ROMANIA_CENTER.lng],
           zoom: 12,
-          zoomControl: true,
+          zoomControl: false,
           attributionControl: false,
           scrollWheelZoom: true,
         });
@@ -713,55 +719,64 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
             </div>
           )}
 
+          {/* Top-Left Zoom Controls (Lucide icons, unified style) */}
+          {mapReady && (
+            <MolMapZoomControls
+              onZoomIn={() => mapInstanceRef.current?.zoomIn()}
+              onZoomOut={() => mapInstanceRef.current?.zoomOut()}
+              className="top-2.5 left-2.5 z-[400]"
+            />
+          )}
+
           {/* Top-Right Controls: Stradal / Satelit, Fit Bounds, Fullscreen */}
-          <div className="absolute top-2.5 right-2.5 z-[400] flex items-center gap-1.5 pointer-events-auto">
-            <div className="inline-flex rounded-lg bg-white/95 backdrop-blur-sm border border-gray-200 shadow-sm p-0.5">
-              <button
-                type="button"
-                onClick={() => setBaseLayer("street")}
-                className={`h-6 px-2 rounded-md text-[13px] sm:text-[10.5px] font-medium inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
-                  baseLayer === "street"
-                    ? "bg-brand-navy text-white"
-                    : "text-gray-600 hover:text-brand-navy"
-                }`}
-                title="Hartă stradală"
-              >
-                <MapIcon size={11} />
-                <span className="hidden sm:inline">Stradal</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setBaseLayer("satellite")}
-                className={`h-6 px-2 rounded-md text-[13px] sm:text-[10.5px] font-medium inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
-                  baseLayer === "satellite"
-                    ? "bg-brand-navy text-white"
-                    : "text-gray-600 hover:text-brand-navy"
-                }`}
-                title="Vedere satelit"
-              >
-                <Satellite size={11} />
-                <span className="hidden sm:inline">Satelit</span>
-              </button>
-            </div>
+          <div
+            onMouseDown={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
+            className="absolute top-2.5 right-2.5 z-[400] flex items-center gap-1.5 pointer-events-auto"
+          >
+            <button
+              type="button"
+              onClick={() => setBaseLayer("street")}
+              className={getMapControlResponsiveBtnClass(baseLayer === "street")}
+              title="Hartă stradală"
+              aria-label="Hartă stradală"
+            >
+              <MapIcon size={MAP_CONTROL_ICON_SIZE} />
+              <span className="hidden sm:inline">Stradal</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setBaseLayer("satellite")}
+              className={getMapControlResponsiveBtnClass(baseLayer === "satellite")}
+              title="Vedere satelit"
+              aria-label="Vedere satelit"
+            >
+              <Satellite size={MAP_CONTROL_ICON_SIZE} />
+              <span className="hidden sm:inline">Satelit</span>
+            </button>
 
             <button
               type="button"
               onClick={fitAllPins}
-              className="h-[40px] sm:h-7 w-[40px] sm:w-7 rounded-lg bg-white/95 border border-gray-200 shadow-sm flex items-center justify-center text-brand-navy hover:bg-white transition-colors cursor-pointer"
+              className={MAP_CONTROL_ICON_BTN_CLASS}
               title="Încadrează toți pinii pe hartă"
               aria-label="Încadrează toți pinii"
             >
-              <Crosshair size={13} />
+              <Crosshair size={MAP_CONTROL_ICON_SIZE} />
             </button>
 
             <button
               type="button"
               onClick={toggleFullscreen}
-              className="h-[40px] sm:h-7 w-[40px] sm:w-7 rounded-lg bg-white/95 border border-gray-200 shadow-sm flex items-center justify-center text-brand-navy hover:bg-white transition-colors cursor-pointer"
+              className={MAP_CONTROL_ICON_BTN_CLASS}
               title={isFullscreen ? "Ieși din ecran complet" : "Ecran complet"}
               aria-label={isFullscreen ? "Ieși din ecran complet" : "Ecran complet"}
             >
-              {isFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+              {isFullscreen ? (
+                <Minimize2 size={MAP_CONTROL_ICON_SIZE} />
+              ) : (
+                <Maximize2 size={MAP_CONTROL_ICON_SIZE} />
+              )}
             </button>
           </div>
 

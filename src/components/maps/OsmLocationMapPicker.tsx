@@ -20,6 +20,12 @@ import {
 } from "lucide-react";
 import type * as LeafletNS from "leaflet";
 import { DEFAULT_MAP_CENTER } from "../../utils/propertyFormHelpers";
+import {
+  MAP_CONTROL_ICON_BTN_CLASS,
+  MAP_CONTROL_ICON_SIZE,
+  MolMapZoomControls,
+  getMapControlResponsiveBtnClass,
+} from "../../ui/molecules/common/mol_map-overlay-controls";
 import { getActiveBrandColors } from "../../core/tenancy/svc_brand-theme";
 import {
   enrichLocationWithH3,
@@ -416,7 +422,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
         const map = L.map(mapContainerRef.current, {
           center: [initialLat, initialLng],
           zoom: initialZoom,
-          zoomControl: true,
+          zoomControl: false,
           attributionControl: false,
           scrollWheelZoom: false,
         });
@@ -1176,50 +1182,53 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
             </div>
           )}
 
+          {/* Top-left floating zoom controls (Lucide icons, unified style) */}
+          {mapReady && (
+            <MolMapZoomControls
+              onZoomIn={() => mapInstanceRef.current?.zoomIn()}
+              onZoomOut={() => mapInstanceRef.current?.zoomOut()}
+              className="top-2.5 left-2.5 z-[450]"
+            />
+          )}
+
           {/* Top-right floating map controls: Street/Satellite toggle, Center Pin, GPS Locate, Fullscreen */}
           {mapReady && (
             <div
               data-map-ui="true"
+              onMouseDown={(e) => e.stopPropagation()}
+              onDoubleClick={(e) => e.stopPropagation()}
               className="absolute top-2.5 right-2.5 z-[450] flex items-center gap-1.5"
             >
-              <div className="inline-flex items-center rounded-md bg-white/95 border border-gray-200/90 shadow-sm p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setBaseLayer("street")}
-                  className={`h-6 px-2 rounded text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
-                    baseLayer === "street"
-                      ? "bg-brand-navy text-white"
-                      : "text-brand-navy hover:bg-gray-100"
-                  }`}
-                  title="Vedere hartă rutieră"
-                >
-                  <MapIcon size={11} />
-                  <span>Hartă</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBaseLayer("satellite")}
-                  className={`h-6 px-2 rounded text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
-                    baseLayer === "satellite"
-                      ? "bg-brand-navy text-white"
-                      : "text-brand-navy hover:bg-gray-100"
-                  }`}
-                  title="Vedere satelit cu etichete străzi"
-                >
-                  <Satellite size={11} />
-                  <span>Satelit</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setBaseLayer("street")}
+                className={getMapControlResponsiveBtnClass(baseLayer === "street")}
+                title="Vedere hartă rutieră"
+                aria-label="Vedere hartă rutieră"
+              >
+                <MapIcon size={MAP_CONTROL_ICON_SIZE} />
+                <span className="hidden sm:inline">Hartă</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setBaseLayer("satellite")}
+                className={getMapControlResponsiveBtnClass(baseLayer === "satellite")}
+                title="Vedere satelit cu etichete străzi"
+                aria-label="Vedere satelit cu etichete străzi"
+              >
+                <Satellite size={MAP_CONTROL_ICON_SIZE} />
+                <span className="hidden sm:inline">Satelit</span>
+              </button>
 
               {hasExactPin && (
                 <button
                   type="button"
                   onClick={handleCenterOnPin}
-                  className="h-[40px] sm:h-7 w-[40px] sm:w-7 rounded-md bg-white/95 border border-gray-200/90 shadow-sm text-brand-navy hover:bg-gray-50 hover:text-brand-gold inline-flex items-center justify-center transition-colors cursor-pointer"
+                  className={MAP_CONTROL_ICON_BTN_CLASS}
                   title="Centrează pe pinul proprietății"
                   aria-label="Centrează pe pinul proprietății"
                 >
-                  <Crosshair size={13} />
+                  <Crosshair size={MAP_CONTROL_ICON_SIZE} />
                 </button>
               )}
 
@@ -1227,7 +1236,7 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
                 type="button"
                 onClick={handleLocateCurrentGps}
                 disabled={isLocatingGps}
-                className="h-[40px] sm:h-7 w-[40px] sm:w-7 rounded-md bg-white/95 border border-gray-200/90 shadow-sm text-brand-navy hover:bg-gray-50 hover:text-brand-gold inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60"
+                className={MAP_CONTROL_ICON_BTN_CLASS}
                 title={
                   readOnly
                     ? "Localizare exactă GPS (poziția mea)"
@@ -1236,20 +1245,24 @@ export const OsmLocationMapPicker: React.FC<OsmLocationMapPickerProps> = React.m
                 aria-label="Localizare exactă GPS"
               >
                 {isLocatingGps ? (
-                  <Loader2 size={13} className="animate-spin text-brand-gold" />
+                  <Loader2 size={MAP_CONTROL_ICON_SIZE} className="animate-spin text-brand-gold" />
                 ) : (
-                  <LocateFixed size={13} />
+                  <LocateFixed size={MAP_CONTROL_ICON_SIZE} />
                 )}
               </button>
 
               <button
                 type="button"
                 onClick={() => setIsFullscreen((prev) => !prev)}
-                className="h-[40px] sm:h-7 w-[40px] sm:w-7 rounded-md bg-white/95 border border-gray-200/90 shadow-sm text-brand-navy hover:bg-gray-50 hover:text-brand-gold inline-flex items-center justify-center transition-colors cursor-pointer"
+                className={MAP_CONTROL_ICON_BTN_CLASS}
                 title={isFullscreen ? "Ieșire ecran complet (Esc)" : "Vizualizare ecran complet"}
                 aria-label={isFullscreen ? "Ieșire ecran complet" : "Vizualizare ecran complet"}
               >
-                {isFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+                {isFullscreen ? (
+                  <Minimize2 size={MAP_CONTROL_ICON_SIZE} />
+                ) : (
+                  <Maximize2 size={MAP_CONTROL_ICON_SIZE} />
+                )}
               </button>
             </div>
           )}

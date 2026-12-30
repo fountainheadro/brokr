@@ -18,7 +18,6 @@ import {
   MessagesSquare,
   NotepadTextDashed,
   PanelLeftClose,
-  Radar,
   Rows4,
   Signature,
   Tag,
@@ -100,13 +99,11 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({
   activeTransactionSection = "Inchiriere",
   activeMatchingSection = "Inchiriere",
-  activeMarketRadarSection = "Inchiriere",
   activeCalendarViewMode = "month",
   activeSubItem,
   activeContractSubTab = "Toate",
   onSelectSection,
   onSelectMatching,
-  onSelectMarketRadar,
   onSelectCalendarView,
   onSelectItem,
   onSelectContractSubTab,
@@ -143,9 +140,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     canAccessCrmSection(currentRole, "Matching") &&
     hasModule("mod_matching") &&
     (canSeeMatchingRentals || canSeeMatchingSales);
-  const canSeeRadarPiata =
-    canAccessCrmSection(currentRole, "Radar piata") &&
-    (canSeeMatchingRentals || canSeeMatchingSales);
   const canSeeCalendar = canAccessCrmSection(currentRole, "Calendar") && hasModule("mod_calendar");
   const canSeeContracte = canAccessCrmSection(currentRole, "Contracte") && hasModule("mod_documents");
   const canSeeContacte = canAccessCrmSection(currentRole, "Contacte") && hasModule("mod_contacts");
@@ -177,7 +171,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     inchirieri: boolean;
     vanzari: boolean;
     matching: boolean;
-    radarPiata: boolean;
     calendar: boolean;
     contracte: boolean;
     comunicare: boolean;
@@ -188,7 +181,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       inchirieri: false,
       vanzari: false,
       matching: false,
-      radarPiata: false,
       calendar: false,
       contracte: false,
       comunicare: false,
@@ -203,7 +195,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         inchirieri: Boolean(parsed.inchirieri),
         vanzari: Boolean(parsed.vanzari),
         matching: Boolean(parsed.matching),
-        radarPiata: Boolean(parsed.radarPiata),
         calendar: Boolean(parsed.calendar),
         contracte: Boolean(parsed.contracte),
         comunicare: Boolean(parsed.comunicare),
@@ -320,18 +311,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   };
 
-  const handleMarketRadarClick = (tx: TransactionSection) => {
-    closeMobileIfOpen();
-    if (location.pathname !== "/") {
-      navigate("/");
-    }
-    if (onSelectMarketRadar) {
-      onSelectMarketRadar(tx);
-    } else {
-      handleItemClick("Radar piata");
-    }
-  };
-
   const handleCalendarViewClick = (mode: CalendarNavViewMode) => {
     closeMobileIfOpen();
     if (location.pathname !== "/") {
@@ -416,7 +395,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const isVanzariActive =
     normalizedActiveEntity !== null && activeTransactionSection === "Vanzare";
   const isMatchingActive = activeSubItem === "Matching" && location.pathname !== "/calendar";
-  const isRadarPiataActive = activeSubItem === "Radar piata" && location.pathname !== "/calendar";
   const isCalendarActive = activeSubItem === "Calendar" || location.pathname === "/calendar";
   const isContacteActive =
     (activeSubItem === "Contacte" || activeSubItem === "Clienți") &&
@@ -484,26 +462,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const matchingTotal =
     (canSeeMatchingRentals ? matchingRentCount : 0) +
     (canSeeMatchingSales ? matchingSaleCount : 0);
-
-  const radarPiataSubItems: Array<{
-    tx: TransactionSection;
-    label: string;
-    icon: React.ReactNode;
-    visible: boolean;
-  }> = [
-    {
-      tx: "Inchiriere" as TransactionSection,
-      label: "Închirieri",
-      icon: <KeyRound size={14} />,
-      visible: canSeeMatchingRentals,
-    },
-    {
-      tx: "Vanzare" as TransactionSection,
-      label: "Vânzări",
-      icon: <Tag size={14} />,
-      visible: canSeeMatchingSales,
-    },
-  ].filter((item) => item.visible);
 
   const buildEntitySubItems = (
     tx: TransactionSection
@@ -804,96 +762,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             >
                               {sub.count}
                             </span>
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Radar piata (Închirieri, Vânzări) */}
-            {canSeeRadarPiata && (
-              <div>
-                <div
-                  className={`w-full h-[56px] sm:h-12 rounded-none flex items-center transition-colors select-none font-sans ${
-                    isRadarPiataActive
-                      ? "bg-gray-100/70 text-brand-navy font-semibold border-l-4 border-l-transparent"
-                      : "text-gray-700 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (collapsedGroups.radarPiata) {
-                        updateCollapsedGroups((prev) => ({ ...prev, radarPiata: false }));
-                      }
-                      const targetTx = radarPiataSubItems.some(
-                        (s) => s.tx === activeMarketRadarSection
-                      )
-                        ? activeMarketRadarSection
-                        : defaultMatchingTx;
-                      handleMarketRadarClick(targetTx);
-                    }}
-                    className="flex-1 h-full pl-5 pr-1 flex items-center justify-between gap-2 min-w-0 cursor-pointer text-left focus:outline-none"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className={isRadarPiataActive ? "text-brand-gold" : "text-gray-500"}>
-                        <Radar size={18} />
-                      </span>
-                      <span className="text-[15px] sm:text-[13px] font-sans font-medium truncate">
-                        Radar piata
-                      </span>
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateCollapsedGroups((prev) => ({
-                        ...prev,
-                        radarPiata: !prev.radarPiata,
-                      }))
-                    }
-                    className="w-6 h-6 mr-3 flex items-center justify-center rounded text-gray-400 hover:text-gray-700 hover:bg-gray-200/70 transition-colors cursor-pointer shrink-0 focus:outline-none"
-                    title={
-                      collapsedGroups.radarPiata ? "Extinde Radar piata" : "Restrânge Radar piata"
-                    }
-                    aria-label={
-                      collapsedGroups.radarPiata ? "Extinde Radar piata" : "Restrânge Radar piata"
-                    }
-                    aria-expanded={!collapsedGroups.radarPiata}
-                  >
-                    <ChevronDown
-                      size={14}
-                      className={`transition-transform duration-150 ${
-                        collapsedGroups.radarPiata ? "-rotate-90" : ""
-                      }`}
-                    />
-                  </button>
-                </div>
-
-                {!collapsedGroups.radarPiata && (
-                  <div className="bg-gray-50/40 border-t border-gray-100/80">
-                    {radarPiataSubItems.map((sub) => {
-                      const isSubActive =
-                        isRadarPiataActive && activeMarketRadarSection === sub.tx;
-                      return (
-                        <button
-                          key={`radar-piata-${sub.tx}`}
-                          type="button"
-                          onClick={() => handleMarketRadarClick(sub.tx)}
-                          className={`w-full h-[48px] sm:h-9 pl-10 pr-[40px] flex items-center justify-between transition-colors cursor-pointer select-none text-left font-sans focus:outline-none ${
-                            isSubActive
-                              ? "bg-white text-brand-navy font-semibold border-l-4 border-l-brand-gold"
-                              : "text-gray-600 hover:bg-gray-100/70 hover:text-brand-navy border-l-4 border-l-transparent font-normal"
-                          }`}
-                        >
-                          <span className="flex items-center gap-2 min-w-0">
-                            <span className={isSubActive ? "text-brand-gold" : "text-gray-400"}>
-                              {sub.icon}
-                            </span>
-                            <span className="text-[14px] sm:text-[12px] truncate">{sub.label}</span>
                           </span>
                         </button>
                       );
@@ -1287,7 +1155,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
         </div>
 
-        {/* Main navigation container: Închirieri, Vânzări, Matching, Radar piata, Calendar, Documente, Contacte, Academie */}
+        {/* Main navigation container: Închirieri, Vânzări, Matching, Calendar, Documente, Contacte, Academie */}
         <div className="flex-1 overflow-y-auto no-scrollbar p-0 divide-y divide-gray-100 font-sans">
           {!isCollapsed ? (
             expandedMenuItems
@@ -1358,27 +1226,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {unseenIndicators?.matchingAny && (
                   <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-brand-gold animate-pulse" />
                 )}
-              </button>
-            )}
-            {canSeeRadarPiata && (
-              <button
-                type="button"
-                onClick={() => {
-                  const targetTx = radarPiataSubItems.some(
-                    (s) => s.tx === activeMarketRadarSection
-                  )
-                    ? activeMarketRadarSection
-                    : defaultMatchingTx;
-                  handleMarketRadarClick(targetTx);
-                }}
-                className={`w-full h-[56px] sm:h-12 border-b border-gray-100 pr-[4px] flex items-center justify-center transition-colors cursor-pointer select-none ${
-                  isRadarPiataActive
-                    ? "bg-gray-100 text-brand-navy border-l-4 border-l-brand-gold"
-                    : "text-gray-500 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-l-transparent"
-                }`}
-                title="Radar piata"
-              >
-                <Radar size={18} />
               </button>
             )}
             {canSeeCalendar && (

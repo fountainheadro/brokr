@@ -2,6 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Bus, Compass, Loader2, Map as MapIcon, MapPin, Satellite, ShieldCheck } from "lucide-react";
 import { getActiveBrandColors } from "../../../core/tenancy/svc_brand-theme";
 import {
+  MAP_CONTROL_ICON_SIZE,
+  MolMapZoomControls,
+  getMapControlResponsiveBtnClass,
+} from "../../molecules/common/mol_map-overlay-controls";
+import {
   CARTIER_CATEGORY_META,
   TRANSPORT_CATEGORY_META,
   getCityCenterCoords,
@@ -210,7 +215,7 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
           zoom: initialZoom,
           scrollWheelZoom: false,
           attributionControl: false,
-          zoomControl: true,
+          zoomControl: false,
         });
         mapRef.current = map;
 
@@ -473,32 +478,37 @@ export const OrgPropertyPublicMap: React.FC<OrgPropertyPublicMapProps> = React.m
             </div>
           )}
           {mapReady && (
-            <div className="absolute top-2.5 right-2.5 z-[400] flex items-center rounded-md bg-white/95 border border-gray-200/90 shadow-sm p-0.5">
+            <MolMapZoomControls
+              onZoomIn={() => mapRef.current?.zoomIn()}
+              onZoomOut={() => mapRef.current?.zoomOut()}
+              className="top-2.5 left-2.5 z-[400]"
+            />
+          )}
+          {mapReady && (
+            <div
+              onMouseDown={(e) => e.stopPropagation()}
+              onDoubleClick={(e) => e.stopPropagation()}
+              className="absolute top-2.5 right-2.5 z-[400] flex items-center gap-1.5"
+            >
               <button
                 type="button"
                 onClick={() => setMapStyle("street")}
-                className={`h-[36px] px-3 sm:h-6 sm:px-2 rounded text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
-                  mapStyle === "street"
-                    ? "bg-brand-navy text-white"
-                    : "text-brand-navy hover:bg-gray-100"
-                }`}
+                className={getMapControlResponsiveBtnClass(mapStyle === "street")}
                 title="Vedere hartă rutieră"
+                aria-label="Vedere hartă rutieră"
               >
-                <MapIcon size={11} />
-                <span>Hartă</span>
+                <MapIcon size={MAP_CONTROL_ICON_SIZE} />
+                <span className="hidden sm:inline">Hartă</span>
               </button>
               <button
                 type="button"
                 onClick={() => setMapStyle("satellite")}
-                className={`h-[36px] px-3 sm:h-6 sm:px-2 rounded text-[13px] sm:text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
-                  mapStyle === "satellite"
-                    ? "bg-brand-navy text-white"
-                    : "text-brand-navy hover:bg-gray-100"
-                }`}
+                className={getMapControlResponsiveBtnClass(mapStyle === "satellite")}
                 title="Vedere satelit cu etichete străzi"
+                aria-label="Vedere satelit cu etichete străzi"
               >
-                <Satellite size={11} />
-                <span>Satelit</span>
+                <Satellite size={MAP_CONTROL_ICON_SIZE} />
+                <span className="hidden sm:inline">Satelit</span>
               </button>
             </div>
           )}

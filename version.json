@@ -2,10 +2,36 @@
   "scheme": "option-b-weighted-semantic-3level",
   "major": 0,
   "minor": 76,
-  "patch": 139,
-  "aiInputsCount": 651,
-  "builtAt": "2026-12-30T00:11:34.416Z",
+  "patch": 265,
+  "aiInputsCount": 653,
+  "builtAt": "2026-12-30T01:00:43.009Z",
   "history": [
+    {
+      "version": "0.76.265",
+      "aiInputsCount": 653,
+      "builtAt": "2026-12-30T01:00:43.009Z",
+      "bumpType": "patch",
+      "updateType": "modification",
+      "pointsAdded": 106,
+      "filesAdded": 1,
+      "filesModified": 5,
+      "filesDeleted": 0,
+      "linesChanged": 4204,
+      "summary": "Unificare dimensiuni, aspect și iconițe Lucide pentru toate butoanele de pe hărți (inclusiv zoom +/-) pe mobil și desktop"
+    },
+    {
+      "version": "0.76.159",
+      "aiInputsCount": 652,
+      "builtAt": "2026-12-30T00:34:16.271Z",
+      "bumpType": "patch",
+      "updateType": "removal",
+      "pointsAdded": 20,
+      "filesAdded": 0,
+      "filesModified": 1,
+      "filesDeleted": 0,
+      "linesChanged": 1208,
+      "summary": "Eliminare item Radar piata din meniul principal"
+    },
     {
       "version": "0.76.139",
       "aiInputsCount": 651,
@@ -369,32 +395,6 @@
       "filesDeleted": 0,
       "linesChanged": 0,
       "summary": "Analiză potențial comercial CRM imobiliar vs Immoflux și CRM REBS"
-    },
-    {
-      "version": "0.71.932",
-      "aiInputsCount": 623,
-      "builtAt": "2026-12-27T01:42:26.274Z",
-      "bumpType": "patch",
-      "updateType": "modification",
-      "pointsAdded": 6,
-      "filesAdded": 0,
-      "filesModified": 4,
-      "filesDeleted": 0,
-      "linesChanged": 72,
-      "summary": "Aliniere înălțime bară statusuri/tab-uri în paginile de detalii la înălțimea elementului părinte din meniul principal (56px mobil / h-12 desktop)"
-    },
-    {
-      "version": "0.71.926",
-      "aiInputsCount": 622,
-      "builtAt": "2026-12-27T01:02:53.702Z",
-      "bumpType": "patch",
-      "updateType": "modification",
-      "pointsAdded": 250,
-      "filesAdded": 0,
-      "filesModified": 172,
-      "filesDeleted": 0,
-      "linesChanged": 5032,
-      "summary": "Uniformizare proporțională pe mobil (<640px) pentru antete detalii (64px / buton înapoi 64x64), bare de taburi/status/acțiuni (56px), butoane/controale (44px/40px) și pagina publică"
     }
   ]
 }

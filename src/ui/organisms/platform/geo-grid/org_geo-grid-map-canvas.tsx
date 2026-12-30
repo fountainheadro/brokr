@@ -5,17 +5,26 @@ import {
   Eraser,
   Hand,
   Image as ImageIcon,
-  Layers,
   Loader2,
   Lock,
   Map as MapIcon,
   MapPin,
   Pentagon,
   PlusCircle,
+  Satellite,
   Search,
   Undo2,
   X,
 } from "lucide-react";
+import {
+  MAP_CONTROL_ACTIVE_SURFACE,
+  MAP_CONTROL_DEFAULT_SURFACE,
+  MAP_CONTROL_ICON_BTN_CLASS,
+  MAP_CONTROL_ICON_SIZE,
+  MolMapZoomControls,
+  getMapControlLabeledBtnClass,
+  getMapControlResponsiveBtnClass,
+} from "../../../molecules/common/mol_map-overlay-controls";
 import {
   ADMIN_LAYER_META,
   CARTIER_CATEGORY_META,
@@ -273,7 +282,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
           center: [cityCenter.lat, cityCenter.lng],
           zoom: 13,
           preferCanvas: true,
-          zoomControl: true,
+          zoomControl: false,
         });
         mapRef.current = map;
 
@@ -1228,26 +1237,30 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
     return (
       <div className="relative w-full h-full min-h-[580px] rounded-xl overflow-hidden border border-gray-200 bg-gray-100">
         {/* Top Floating Toolbar */}
-        <div className="absolute top-3 left-3 right-3 z-[450] flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div
+          onMouseDown={(e) => e.stopPropagation()}
+          onDoubleClick={(e) => e.stopPropagation()}
+          className="absolute top-2.5 left-2.5 right-2.5 z-[450] flex flex-wrap items-center justify-between gap-1.5 pointer-events-none"
+        >
           {/* Tools — Transport & POI allow pan/add-point/test-pin; Risc seismic allows pan/test-pin */}
-          <div className="pointer-events-auto flex items-center gap-1 bg-white/95 backdrop-blur-xs border border-gray-200 rounded-lg p-1 shadow-sm">
+          <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
             {(activeGroup === "risc_seismic" || activeGroup === "regim_inaltime"
               ? [
-                  { id: "pan" as const, icon: <Hand size={14} />, label: "Navigare" },
-                  { id: "test-pin" as const, icon: <MapPin size={14} />, label: "Test Pin" },
+                  { id: "pan" as const, icon: <Hand size={MAP_CONTROL_ICON_SIZE} />, label: "Navigare" },
+                  { id: "test-pin" as const, icon: <MapPin size={MAP_CONTROL_ICON_SIZE} />, label: "Test Pin" },
                 ]
               : activeGroup === "transport" || activeGroup === "poi"
                 ? [
-                    { id: "pan" as const, icon: <Hand size={14} />, label: "Navigare" },
-                    { id: "add-point" as const, icon: <PlusCircle size={14} />, label: "Adaugă punct" },
-                    { id: "test-pin" as const, icon: <MapPin size={14} />, label: "Test Pin" },
+                    { id: "pan" as const, icon: <Hand size={MAP_CONTROL_ICON_SIZE} />, label: "Navigare" },
+                    { id: "add-point" as const, icon: <PlusCircle size={MAP_CONTROL_ICON_SIZE} />, label: "Adaugă punct" },
+                    { id: "test-pin" as const, icon: <MapPin size={MAP_CONTROL_ICON_SIZE} />, label: "Test Pin" },
                   ]
                 : [
-                    { id: "pan" as const, icon: <Hand size={14} />, label: "Navigare" },
-                    { id: "brush" as const, icon: <Brush size={14} />, label: "Pensulă" },
-                    { id: "polygon" as const, icon: <Pentagon size={14} />, label: "Poligon" },
-                    { id: "eraser" as const, icon: <Eraser size={14} />, label: "Radieră" },
-                    { id: "test-pin" as const, icon: <MapPin size={14} />, label: "Test Pin" },
+                    { id: "pan" as const, icon: <Hand size={MAP_CONTROL_ICON_SIZE} />, label: "Navigare" },
+                    { id: "brush" as const, icon: <Brush size={MAP_CONTROL_ICON_SIZE} />, label: "Pensulă" },
+                    { id: "polygon" as const, icon: <Pentagon size={MAP_CONTROL_ICON_SIZE} />, label: "Poligon" },
+                    { id: "eraser" as const, icon: <Eraser size={MAP_CONTROL_ICON_SIZE} />, label: "Radieră" },
+                    { id: "test-pin" as const, icon: <MapPin size={MAP_CONTROL_ICON_SIZE} />, label: "Test Pin" },
                   ]
             ).map((tool) => (
               <button
@@ -1255,12 +1268,9 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
                 type="button"
                 aria-label={tool.label}
                 aria-pressed={activeTool === tool.id}
+                title={tool.label}
                 onClick={() => onToolChange(tool.id)}
-                className={`h-[40px] sm:h-7 px-2.5 rounded-md text-[13px] sm:text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  activeTool === tool.id
-                    ? "bg-brand-navy text-white shadow-2xs"
-                    : "text-gray-700 hover:bg-gray-100"
-                }`}
+                className={getMapControlResponsiveBtnClass(activeTool === tool.id)}
               >
                 {tool.icon}
                 <span className="hidden sm:inline">{tool.label}</span>
@@ -1272,7 +1282,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
               activeGroup !== "risc_seismic" &&
               activeGroup !== "regim_inaltime" &&
               (activeTool === "brush" || activeTool === "eraser") && (
-                <div className="flex items-center gap-0.5 pl-1.5 ml-1 border-l border-gray-200">
+                <div className="flex items-center gap-1.5">
                   {(activeTool === "eraser" ? [0, 1, 2, 3, 9, 18] : [0, 1, 2, 3]).map((k) => (
                     <button
                       key={k}
@@ -1280,10 +1290,10 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
                       aria-pressed={brushRadius === k}
                       onClick={() => onBrushRadiusChange(k)}
                       title={`Rază ${activeTool === "eraser" ? "radieră" : "pensulă"} k=${k}`}
-                      className={`h-6 px-1.5 rounded text-[12px] sm:text-[10px] font-semibold cursor-pointer ${
+                      className={`h-[48px] sm:h-9 px-3 sm:px-2.5 rounded-lg border shadow-sm inline-flex items-center justify-center font-sans text-[14px] sm:text-[12px] leading-none transition-colors cursor-pointer select-none shrink-0 focus:outline-none ${
                         brushRadius === k
-                          ? "bg-brand-gold text-brand-navy"
-                          : "text-gray-600 hover:bg-gray-100"
+                          ? "bg-brand-gold border-brand-gold text-brand-navy font-semibold"
+                          : MAP_CONTROL_DEFAULT_SURFACE
                       }`}
                     >
                       k={k}
@@ -1298,16 +1308,16 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
               onClick={onUndo}
               title="Anulează ultima acțiune (Undo)"
               aria-label="Anulează ultima acțiune"
-              className="h-[40px] sm:h-7 px-2 ml-1 border-l border-gray-200 text-gray-600 hover:text-brand-navy disabled:opacity-35 cursor-pointer"
+              className={MAP_CONTROL_ICON_BTN_CLASS}
             >
-              <Undo2 size={14} />
+              <Undo2 size={MAP_CONTROL_ICON_SIZE} />
             </button>
           </div>
 
           {/* Search & Satellite Toggle */}
-          <div className="pointer-events-auto flex items-center gap-1.5">
+          <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
             <div className="relative">
-              <div className="flex items-center bg-white/95 backdrop-blur-xs border border-gray-200 rounded-lg shadow-sm overflow-hidden">
+              <div className="flex items-center h-[48px] sm:h-9 bg-white/95 backdrop-blur-xs border border-gray-200/90 rounded-lg shadow-sm overflow-hidden">
                 <input
                   type="text"
                   aria-label="Caută stradă sau cartier pe hartă"
@@ -1315,15 +1325,20 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
                   onChange={(e) => setSearchText(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleSearch()}
                   placeholder="Caută stradă / cartier..."
-                  className="h-[44px] sm:h-8 w-44 sm:w-52 px-2.5 text-[13px] sm:text-xs text-gray-800 bg-transparent focus:outline-none"
+                  className="h-full w-44 sm:w-52 px-3 text-[14px] sm:text-[12px] font-sans text-brand-navy placeholder:text-gray-400 bg-transparent focus:outline-none"
                 />
                 <button
                   type="button"
                   aria-label="Caută pe hartă"
+                  title="Caută pe hartă"
                   onClick={handleSearch}
-                  className="h-[44px] sm:h-8 px-2.5 text-gray-500 hover:text-brand-navy cursor-pointer"
+                  className="h-full w-[48px] sm:w-9 inline-flex items-center justify-center text-brand-navy hover:bg-gray-50 hover:text-brand-gold transition-colors cursor-pointer shrink-0 focus:outline-none"
                 >
-                  {isSearching ? <Loader2 size={13} className="animate-spin" /> : <Search size={13} />}
+                  {isSearching ? (
+                    <Loader2 size={MAP_CONTROL_ICON_SIZE} className="animate-spin text-brand-gold" />
+                  ) : (
+                    <Search size={MAP_CONTROL_ICON_SIZE} />
+                  )}
                 </button>
               </div>
               {searchResults.length > 0 && (
@@ -1333,7 +1348,7 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
                       key={idx}
                       type="button"
                       onClick={() => handleJumpToSuggestion(s)}
-                      className="w-full text-left px-3 py-2 text-[13px] sm:text-[11px] text-gray-700 hover:bg-gray-50 border-b border-gray-100 last:border-b-0 cursor-pointer"
+                      className="w-full text-left px-3 py-2 text-[14px] sm:text-[12px] font-sans text-gray-700 hover:bg-gray-50 border-b border-gray-100 last:border-b-0 cursor-pointer"
                     >
                       {s.label}
                     </button>
@@ -1349,18 +1364,23 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
                   setShowRefImagePanel((v) => !v);
                   setShowAdminOverlayPanel(false);
                 }}
-                className={`h-[44px] sm:h-8 px-2.5 border rounded-lg shadow-sm text-[13px] sm:text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                className={`h-[48px] sm:h-9 w-[48px] sm:w-auto sm:px-3 rounded-lg border shadow-sm inline-flex items-center justify-center gap-2 font-sans text-[14px] sm:text-[12px] leading-none whitespace-nowrap transition-colors cursor-pointer select-none shrink-0 focus:outline-none ${
                   refImage
                     ? refImage.locked
-                      ? "bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100"
-                      : "bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100"
+                      ? "bg-emerald-50 border-emerald-300 text-emerald-800 font-semibold hover:bg-emerald-100"
+                      : "bg-amber-50 border-amber-300 text-amber-900 font-semibold hover:bg-amber-100"
                     : showRefImagePanel
-                      ? "bg-brand-navy text-white border-brand-navy"
-                      : "bg-white/95 backdrop-blur-xs border-gray-200 text-gray-700 hover:text-brand-navy"
+                      ? MAP_CONTROL_ACTIVE_SURFACE
+                      : MAP_CONTROL_DEFAULT_SURFACE
                 }`}
                 title="Suprapune o imagine de referință între hartă și celulele H3 Res 10"
+                aria-label="Imagine de referință"
               >
-                {refImage?.locked ? <Lock size={12} /> : <ImageIcon size={13} />}
+                {refImage?.locked ? (
+                  <Lock size={MAP_CONTROL_ICON_SIZE} />
+                ) : (
+                  <ImageIcon size={MAP_CONTROL_ICON_SIZE} />
+                )}
                 <span className="hidden sm:inline">
                   {refImage ? `Imagine (${refImage.opacityPct}%)` : "Imagine"}
                 </span>
@@ -1390,18 +1410,19 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
                     setShowAdminOverlayPanel((v) => !v);
                     setShowRefImagePanel(false);
                   }}
-                  className={`h-[44px] sm:h-8 px-2.5 border rounded-lg shadow-sm text-[13px] sm:text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  className={`h-[48px] sm:h-9 w-[48px] sm:w-auto sm:px-3 rounded-lg border shadow-sm inline-flex items-center justify-center gap-2 font-sans text-[14px] sm:text-[12px] leading-none whitespace-nowrap transition-colors cursor-pointer select-none shrink-0 focus:outline-none ${
                     adminOverlay.sourceLayer
                       ? adminOverlay.visible
-                        ? "bg-gray-900 border-gray-900 text-white hover:bg-gray-800"
-                        : "bg-gray-100 border-gray-300 text-gray-700 hover:bg-gray-200"
+                        ? MAP_CONTROL_ACTIVE_SURFACE
+                        : "bg-gray-100 border-gray-300 text-brand-navy font-medium hover:bg-gray-200"
                       : showAdminOverlayPanel
-                        ? "bg-brand-navy text-white border-brand-navy"
-                        : "bg-white/95 backdrop-blur-xs border-gray-200 text-gray-700 hover:text-brand-navy"
+                        ? MAP_CONTROL_ACTIVE_SURFACE
+                        : MAP_CONTROL_DEFAULT_SURFACE
                   }`}
                   title="Suprapune un alt strat administrativ (Oraș, Sector, Cartier, Zonă) în negru peste harta activă"
+                  aria-label="Suprapunere strat administrativ"
                 >
-                  <MapIcon size={13} />
+                  <MapIcon size={MAP_CONTROL_ICON_SIZE} />
                   <span className="hidden sm:inline">
                     {adminOverlay.sourceLayer
                       ? `${ADMIN_LABEL_MAP[adminOverlay.sourceLayer]} (${adminOverlay.opacityPct}%)`
@@ -1441,18 +1462,36 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
             <button
               type="button"
               aria-label={mapStyle === "street" ? "Comută la vedere satelit" : "Comută la vedere hartă"}
+              title={mapStyle === "street" ? "Comută la vedere satelit" : "Comută la vedere hartă"}
               onClick={() => setMapStyle((s) => (s === "street" ? "satellite" : "street"))}
-              className="h-[44px] sm:h-8 px-2.5 bg-white/95 backdrop-blur-xs border border-gray-200 rounded-lg shadow-sm text-[13px] sm:text-[11px] font-semibold text-gray-700 hover:text-brand-navy flex items-center gap-1.5 cursor-pointer"
+              className={getMapControlResponsiveBtnClass(mapStyle === "satellite")}
             >
-              <Layers size={13} />
-              <span>{mapStyle === "street" ? "Satelit" : "Hartă"}</span>
+              {mapStyle === "street" ? (
+                <Satellite size={MAP_CONTROL_ICON_SIZE} />
+              ) : (
+                <MapIcon size={MAP_CONTROL_ICON_SIZE} />
+              )}
+              <span className="hidden sm:inline">{mapStyle === "street" ? "Satelit" : "Hartă"}</span>
             </button>
           </div>
         </div>
 
+        {/* Bottom-Right Floating Zoom Controls (Lucide icons, unified style) */}
+        {mapReady && (
+          <MolMapZoomControls
+            onZoomIn={() => mapRef.current?.zoomIn()}
+            onZoomOut={() => mapRef.current?.zoomOut()}
+            className="bottom-3 right-3 z-[450]"
+          />
+        )}
+
         {/* Polygon Confirmation Bar */}
         {activeTool === "polygon" && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[450] bg-brand-navy text-white px-3.5 py-2 rounded-lg shadow-lg flex items-center gap-3 text-[13px] sm:text-xs">
+          <div
+            onMouseDown={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
+            className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[450] bg-brand-navy text-white px-3.5 py-2 rounded-lg shadow-lg flex items-center gap-2.5 text-[14px] sm:text-[12px] font-sans"
+          >
             <span>
               Poligon Res 10: <strong>{polygonVertices.length}</strong> puncte (click pe hartă)
             </span>
@@ -1460,18 +1499,20 @@ export const OrgGeoGridMapCanvas: React.FC<OrgGeoGridMapCanvasProps> = React.mem
               <button
                 type="button"
                 onClick={handleCommitPolygon}
-                className="h-6 px-2.5 rounded bg-brand-gold text-brand-navy font-semibold flex items-center gap-1 cursor-pointer"
+                className="h-[48px] sm:h-9 px-3.5 sm:px-3 rounded-lg bg-brand-gold text-brand-navy font-semibold inline-flex items-center justify-center gap-2 text-[14px] sm:text-[12px] cursor-pointer transition-colors hover:bg-brand-gold-hover"
               >
-                <Check size={12} /> Umple celule
+                <Check size={MAP_CONTROL_ICON_SIZE} />
+                <span>Umple celule</span>
               </button>
             )}
             {polygonVertices.length > 0 && (
               <button
                 type="button"
                 onClick={() => setPolygonVertices([])}
-                className="h-6 px-2 rounded bg-white/15 hover:bg-white/25 text-white flex items-center gap-1 cursor-pointer"
+                className={getMapControlLabeledBtnClass(false)}
               >
-                <X size={12} /> Reset
+                <X size={MAP_CONTROL_ICON_SIZE} />
+                <span>Reset</span>
               </button>
             )}
           </div>
