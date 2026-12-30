@@ -112,7 +112,7 @@ export const OrgAcademyReader: React.FC<OrgAcademyReaderProps> = ({
             onClick={onBack}
             title="Înapoi la Academie"
             aria-label="Înapoi la Academie"
-            className="h-full aspect-square md:aspect-auto md:h-7 md:w-auto md:px-2.5 inline-flex items-center justify-center gap-1.5 rounded-none md:rounded-md border-r border-gray-200 md:border bg-white md:bg-gray-50 hover:bg-gray-50 md:hover:bg-gray-100 text-[13px] sm:text-xs font-medium text-gray-700 hover:text-brand-navy cursor-pointer transition-colors shrink-0"
+            className="h-full w-[63px] sm:w-[55px] md:h-7 md:w-auto md:px-2.5 inline-flex items-center justify-center gap-1.5 rounded-none md:rounded-md border-r border-gray-200 md:border bg-white md:bg-gray-50 hover:bg-gray-50 md:hover:bg-gray-100 text-[13px] sm:text-xs font-medium text-gray-700 hover:text-brand-navy cursor-pointer transition-colors shrink-0"
           >
             <ArrowLeft size={16} className="md:hidden text-gray-500" />
             <ArrowLeft size={13} className="hidden md:block text-brand-gold" />

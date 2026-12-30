@@ -348,6 +348,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                   <MolPageSubmenuBar variant="detail" surface="transparent" className="select-none">
                     <MolStatusRadioGroup
                       ariaLabel={isCerere ? "Status cerere" : "Status lead"}
+                      mobileLabel="Status curent:"
                       value={
                         isCerere
                           ? getCererePipelineStatus(selectedLead)
@@ -436,6 +437,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                     submenuLeftContent={
                       <MolStatusRadioGroup
                         ariaLabel="Status proprietate"
+                        mobileLabel="Status curent:"
                         value={getPropertyStage(selectedLead)}
                         options={PROPRIETATI_STATUSES.map((stage) => {
                           const label = stage === "Sterse" ? "Șterse" : stage;

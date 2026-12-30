@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T02:07:39.319Z",
+  "updatedAt": "2026-12-30T09:51:16.544Z",
   "files": {
     "src/App.tsx": {
       "hash": "03545c8a223f40cf",
@@ -3238,7 +3238,7 @@
       ]
     },
     "src/components/contracts/ContractTemplatesView.tsx": {
-      "hash": "485cfa1511de290b",
+      "hash": "deae1fc4eac8ae67",
       "lines": 608,
       "blockHashes": [
         "518addb7",
@@ -3266,7 +3266,7 @@
         "7608287e",
         "30683751",
         "1ba42db2",
-        "f3e3ab23",
+        "2054519b",
         "cccc2ad0",
         "939dd519",
         "ef8e39ef",
@@ -18262,12 +18262,12 @@
       ]
     },
     "src/ui/atoms/common/atm_back-icon-button.tsx": {
-      "hash": "13f842c11943ceff",
+      "hash": "466429548b422142",
       "lines": 35,
       "blockHashes": [
         "cf55c6f3",
         "6130e6d9",
-        "069c8495",
+        "a5d986bc",
         "689b5296"
       ]
     },
@@ -19706,19 +19706,21 @@
       ]
     },
     "src/ui/molecules/common/mol_status-radio-group.tsx": {
-      "hash": "bf32ceb51e144d63",
-      "lines": 100,
+      "hash": "2ccb96fb12767616",
+      "lines": 116,
       "blockHashes": [
-        "fa19bfa8",
-        "619851a5",
-        "8bd14307",
-        "f0bec859",
-        "27b083ba",
-        "98ebd7cf",
-        "0255e32f",
-        "bab6cda4",
-        "73d0ba97",
-        "be320d1a"
+        "4531d6ab",
+        "c787ef12",
+        "8fd0f475",
+        "d9e71a29",
+        "eb375770",
+        "136714b5",
+        "73f72647",
+        "a13a390b",
+        "cfaad2ef",
+        "ae90fe29",
+        "1b319584",
+        "57b81489"
       ]
     },
     "src/ui/molecules/common/mol_submenu-overflow-menu.tsx": {
@@ -19752,20 +19754,23 @@
       ]
     },
     "src/ui/molecules/common/mol_submenu-tabs.tsx": {
-      "hash": "18c287f300b3cf91",
-      "lines": 108,
+      "hash": "8a4a1bff1aedb68f",
+      "lines": 134,
       "blockHashes": [
-        "cb1284b2",
+        "2a7bf3c7",
         "c5937eb9",
         "33598e2e",
-        "a491f410",
-        "f5acc9c8",
-        "d75cab49",
-        "4c1f4b73",
-        "ed19d4a0",
-        "06e10fec",
-        "36add540",
-        "2199f491"
+        "d38edc40",
+        "d647b101",
+        "9fbea20c",
+        "de944ee2",
+        "11cb2085",
+        "beef9181",
+        "c13711c3",
+        "96ba55df",
+        "9237d2f0",
+        "552d5347",
+        "c65675b3"
       ]
     },
     "src/ui/molecules/common/mol_user-block.tsx": {
@@ -20652,7 +20657,7 @@
       ]
     },
     "src/ui/organisms/academy/org_academy-reader.tsx": {
-      "hash": "2a911c4216bec0f0",
+      "hash": "1a295eab06f3f75d",
       "lines": 328,
       "blockHashes": [
         "b62cf9e7",
@@ -20666,7 +20671,7 @@
         "99e03f52",
         "137987b6",
         "3926172e",
-        "cebaaaaa",
+        "adf526c7",
         "13aad4e2",
         "fa244cc2",
         "2dd5a83b",
@@ -22775,8 +22780,8 @@
       ]
     },
     "src/ui/organisms/matching/org_matching-details-page.tsx": {
-      "hash": "0ab44f7dd96d81a5",
-      "lines": 206,
+      "hash": "c3f5a5bf37fb8b19",
+      "lines": 207,
       "blockHashes": [
         "06b87757",
         "783ad42f",
@@ -22794,11 +22799,11 @@
         "aeb3e3bf",
         "7dbbc1a0",
         "9cc4634c",
-        "3d08002c",
-        "aa958552",
-        "71adf183",
-        "598b35c7",
-        "0547e551"
+        "7b2c33c8",
+        "633fab99",
+        "4a2f1633",
+        "5957996d",
+        "b384e8cb"
       ]
     },
     "src/ui/organisms/matching/org_matching-list-view.tsx": {
@@ -24705,7 +24710,7 @@
       ]
     },
     "src/ui/organisms/whatsapp/org_whatsapp-chat-thread.tsx": {
-      "hash": "69e224eb32e65b3a",
+      "hash": "ffdd11f1a05f57aa",
       "lines": 777,
       "blockHashes": [
         "d768ab12",
@@ -24738,8 +24743,8 @@
         "6d9adc33",
         "7d6d4895",
         "406b788a",
-        "67758ffc",
-        "0fc02557",
+        "65b2cc64",
+        "7df18fd1",
         "7fea273d",
         "de4fbae0",
         "86c2f97d",
@@ -25126,8 +25131,8 @@
       ]
     },
     "src/ui/organisms/workspace/org_workspace-detail-layer.tsx": {
-      "hash": "ed3455a9c7e1019c",
-      "lines": 565,
+      "hash": "3104cfaaadf532ec",
+      "lines": 567,
       "blockHashes": [
         "d6de8c46",
         "3a929cf1",
@@ -25164,33 +25169,33 @@
         "1e6e691f",
         "a2db6905",
         "4c884e7a",
-        "67ac1d53",
-        "7d6bba6d",
-        "49fff04d",
-        "91c873b6",
-        "f9b676c6",
-        "471f74c7",
-        "fa3eee7b",
-        "f0b52b2a",
-        "9d50f31a",
-        "e123ea46",
-        "b07994b1",
-        "dea181f0",
-        "bac6f20c",
-        "20fbcb70",
-        "92a307a6",
-        "1d3c4be3",
-        "779609da",
-        "a43c405a",
-        "3108f5e4",
-        "00ea82ac",
-        "763e3b33",
-        "77fd5bc6"
+        "9b757461",
+        "941127e5",
+        "56f44e45",
+        "25f69c2d",
+        "77e8d8bd",
+        "02b3840d",
+        "59897797",
+        "9e4c6510",
+        "1e03cb5b",
+        "741549c2",
+        "fc85f0d4",
+        "3197e559",
+        "cbcfaa91",
+        "0c3e4e27",
+        "dc0d4d14",
+        "99e0208f",
+        "238eef3c",
+        "1b23814a",
+        "2dccf41f",
+        "7a39cdf3",
+        "a6a02314",
+        "5e7e87a7"
       ]
     },
     "src/ui/organisms/workspace/org_workspace-entity-list.tsx": {
-      "hash": "9ba2a63258b3d38c",
-      "lines": 870,
+      "hash": "4228fc471918102d",
+      "lines": 873,
       "blockHashes": [
         "96c9fba9",
         "d80ca4cc",
@@ -25258,27 +25263,28 @@
         "b9c34537",
         "960d35e0",
         "90add5b5",
-        "dac48174",
-        "3b062335",
-        "c070da11",
-        "4ecd78e5",
-        "8262fde4",
-        "a1980cb5",
-        "92343cab",
-        "50558911",
-        "dbcde83f",
-        "10fc2ee8",
-        "8537d961",
-        "1f2d3b4e",
-        "2d857d61",
-        "d9d6e0d6",
-        "a5ad6026",
-        "02e67d73",
-        "809f0a2a",
-        "8ad56c72",
-        "0455e583",
-        "7fb0b071",
-        "106d1838"
+        "950aa64e",
+        "757426c9",
+        "3b6e0ee1",
+        "4fbfb6f3",
+        "34dd4833",
+        "4cc1bd7b",
+        "6f74e1af",
+        "9034ef2c",
+        "95f4cd4e",
+        "0f315b5d",
+        "89f5528a",
+        "03e22937",
+        "c7371052",
+        "aac1b7df",
+        "35652274",
+        "8fd6ef43",
+        "68d38657",
+        "a4ee909d",
+        "b66c0b08",
+        "c706b2b9",
+        "1d032290",
+        "7b92cd09"
       ]
     },
     "src/ui/organisms/workspace/org_workspace-matching-section.tsx": {

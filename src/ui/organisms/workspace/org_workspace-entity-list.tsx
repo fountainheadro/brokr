@@ -664,6 +664,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
               onSelect={onSelectLeadStatusTab}
               tabs={leadStatusTabItems}
               mobileDropdown
+              mobileLabel="Status:"
               mobileAriaLabel="Filtrează lead-urile după status"
             />
           ) : activeSidebarItem === "Cereri" ? (
@@ -672,6 +673,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
               onSelect={onSelectCerereStatusTab}
               tabs={cerereStatusTabItems}
               mobileDropdown
+              mobileLabel="Status:"
               mobileAriaLabel="Filtrează cererile după status"
             />
           ) : (
@@ -680,6 +682,7 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
               onSelect={onSelectPropertyStageTab}
               tabs={propertyStageTabItems}
               mobileDropdown
+              mobileLabel="Status:"
               mobileAriaLabel="Filtrează proprietățile după status"
             />
           )}

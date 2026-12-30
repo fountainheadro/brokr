@@ -250,7 +250,7 @@ export const ContractTemplatesView: React.FC<ContractTemplatesViewProps> = ({
               onClick={() => setSelectedDetailTemplate(null)}
               title="Înapoi la Șabloane"
               aria-label="Înapoi la Șabloane"
-              className="h-full aspect-square md:aspect-auto md:h-8 md:w-auto md:px-2.5 rounded-none md:rounded-md border-r border-gray-200 md:border bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
+              className="h-full w-[63px] sm:w-[55px] md:h-8 md:w-auto md:px-2.5 rounded-none md:rounded-md border-r border-gray-200 md:border bg-white hover:bg-gray-50 text-gray-700 text-[13px] sm:text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
             >
               <ArrowLeft size={16} className="md:hidden text-gray-500" />
               <ArrowLeft size={14} className="hidden md:block" />

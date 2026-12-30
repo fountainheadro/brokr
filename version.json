@@ -2,10 +2,49 @@
   "scheme": "option-b-weighted-semantic-3level",
   "major": 0,
   "minor": 76,
-  "patch": 673,
-  "aiInputsCount": 658,
-  "builtAt": "2026-12-30T02:07:39.319Z",
+  "patch": 713,
+  "aiInputsCount": 661,
+  "builtAt": "2026-12-30T09:51:16.544Z",
   "history": [
+    {
+      "version": "0.76.713",
+      "aiInputsCount": 661,
+      "builtAt": "2026-12-30T09:51:16.544Z",
+      "bumpType": "patch",
+      "updateType": "modification",
+      "pointsAdded": 14,
+      "filesAdded": 0,
+      "filesModified": 5,
+      "filesDeleted": 0,
+      "linesChanged": 232,
+      "summary": "Adăugare etichetă Status pe listele Lead-uri/Cereri/Proprietăți și actualizare la Status curent în paginile de detalii și Matching"
+    },
+    {
+      "version": "0.76.699",
+      "aiInputsCount": 660,
+      "builtAt": "2026-12-30T09:43:59.093Z",
+      "bumpType": "patch",
+      "updateType": "modification",
+      "pointsAdded": 22,
+      "filesAdded": 0,
+      "filesModified": 4,
+      "filesDeleted": 0,
+      "linesChanged": 408,
+      "summary": "Adăugare etichetă explicativă de un cuvânt înaintea dropdown-urilor pe mobil în paginile de detalii"
+    },
+    {
+      "version": "0.76.677",
+      "aiInputsCount": 659,
+      "builtAt": "2026-12-30T09:28:54.871Z",
+      "bumpType": "patch",
+      "updateType": "modification",
+      "pointsAdded": 4,
+      "filesAdded": 0,
+      "filesModified": 4,
+      "filesDeleted": 0,
+      "linesChanged": 40,
+      "summary": "Aliniere lățime buton Back pe mobile cu butonul de meniu principal în toate paginile de detalii"
+    },
     {
       "version": "0.76.673",
       "aiInputsCount": 658,
@@ -356,45 +395,6 @@
       "filesDeleted": 0,
       "linesChanged": 3208,
       "summary": "Reorganizare layout, secțiuni și ordine în Închirieri > Lead-uri (detalii și formular adăugare) pentru Chiriași și Locatori"
-    },
-    {
-      "version": "0.72.546",
-      "aiInputsCount": 631,
-      "builtAt": "2026-12-28T22:13:16.027Z",
-      "bumpType": "patch",
-      "updateType": "removal",
-      "pointsAdded": 50,
-      "filesAdded": 0,
-      "filesModified": 4,
-      "filesDeleted": 0,
-      "linesChanged": 1160,
-      "summary": "Eliminare secțiune PJ avansate din formularul de adăugare Închirieri/Vânzări"
-    },
-    {
-      "version": "0.72.496",
-      "aiInputsCount": 630,
-      "builtAt": "2026-12-28T22:07:37.641Z",
-      "bumpType": "patch",
-      "updateType": "modification",
-      "pointsAdded": 250,
-      "filesAdded": 1,
-      "filesModified": 24,
-      "filesDeleted": 0,
-      "linesChanged": 12644,
-      "summary": "Înlocuire câmp Disponibilitate cu selector de dată (azi și date viitoare) în formulare, pagini de detalii, pagină publică și filtre"
-    },
-    {
-      "version": "0.72.246",
-      "aiInputsCount": 629,
-      "builtAt": "2026-12-28T21:23:31.375Z",
-      "bumpType": "patch",
-      "updateType": "addition",
-      "pointsAdded": 110,
-      "filesAdded": 0,
-      "filesModified": 6,
-      "filesDeleted": 0,
-      "linesChanged": 2656,
-      "summary": "Adăugare filtrare și câmp Categorie în secțiunea Contacte (Favorit, Dezvoltator, VIP, Proprietar Multiplu, Normal)"
     }
   ]
 }

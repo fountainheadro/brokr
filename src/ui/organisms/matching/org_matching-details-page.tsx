@@ -162,6 +162,7 @@ export const OrgMatchingDetailsPage: React.FC<OrgMatchingDetailsPageProps> = Rea
             onSelect={onSelectTab}
             tabs={tabs}
             mobileDropdown
+            mobileLabel="Status curent:"
             mobileAriaLabel="Filtrează proprietățile potrivite după status"
           />
           <div className="ml-auto hidden sm:flex items-center text-[13px] sm:text-[11px] text-gray-500 tabular-nums shrink-0">

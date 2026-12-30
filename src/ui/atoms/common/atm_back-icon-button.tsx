@@ -19,7 +19,7 @@ export const AtmBackIconButton: React.FC<AtmBackIconButtonProps> = React.memo(
     <button
       type="button"
       onClick={onClick}
-      className={`h-full aspect-square flex items-center justify-center border-r border-gray-200 bg-white hover:bg-gray-50 text-gray-500 hover:text-brand-navy transition-colors shrink-0 cursor-pointer select-none group ${className}`.trim()}
+      className={`h-full w-[63px] sm:w-[55px] md:w-auto md:aspect-square flex items-center justify-center border-r border-gray-200 bg-white hover:bg-gray-50 text-gray-500 hover:text-brand-navy transition-colors shrink-0 cursor-pointer select-none group ${className}`.trim()}
       title={title}
       aria-label={title}
     >
