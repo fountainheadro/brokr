@@ -14,20 +14,31 @@ import {
   X,
 } from "lucide-react";
 import { leadsService, type Lead } from "../../../services/leadsService";
+import { DEFAULT_ROMANIA_CENTER } from "../../../core/matching/cfg_matching-geo";
 import {
-  buildExactPropertyAddressQuery,
-  DEFAULT_ROMANIA_CENTER,
-  resolvePropertyMapPosition,
-  type GeoPoint,
-  type ResolvedPropertyMapPosition,
-} from "../../../core/matching/cfg_matching-geo";
+  buildH3TierCentroids,
+  buildPropertyMapResolveRequest,
+  getInternalPinTierDisplayLabel,
+  inferEffectivePropertyCity,
+  isBucharestCityName,
+  resolveInternalPropertyPin,
+  spreadCollidingInternalPins,
+  type CityH3TierCentroids,
+  type InternalGeocodedPin,
+  type ResolvedInternalPropertyPin,
+} from "../../../core/geo/utl_internal-property-pin";
+import { cityNameToSlug, type CityH3Bundle } from "../../../core/geo/typ_h3-grid";
 import {
   buildPropertySummary,
   sanitizeSafeMatchingMediaUrl,
 } from "../../../core/matching/svc_matching-extractor";
 import type { MatchingWorkspacePropertySummary } from "../../../core/matching/typ_matching";
 import { formatCardPriceWithEuro } from "../../../utils/leadPresentationUtils";
-import { geocodeOsmAddress } from "../../../utils/osmMapsClient";
+import {
+  resolvePropertiesMapBatch,
+  type PropertyMapResolveInput,
+} from "../../../utils/osmMapsClient";
+import { importWithRetry } from "../../../utils/lazyWithRetry";
 import { AtmLoadMoreButton } from "../../atoms/common/atm_load-more-button";
 
 export interface OrgPropertiesMapViewProps {
@@ -45,12 +56,46 @@ type MapBaseLayerMode = "street" | "satellite";
 interface MappedPropertyItem {
   lead: Lead;
   summary: MatchingWorkspacePropertySummary;
-  position: ResolvedPropertyMapPosition;
+  position: ResolvedInternalPropertyPin;
 }
 
-// Module-level session caches (in-memory only, zero browser storage)
+interface CachedH3CentroidsEntry {
+  versionKey: string;
+  centroids: CityH3TierCentroids | null;
+}
+
+// Module-level session caches (in-memory only, zero browser storage — strictly internal agency map)
 const hydratedLeadCache = new Map<string, Lead>();
-const geocodedAddressCache = new Map<string, GeoPoint | null>();
+const geocodedPinCache = new Map<string, InternalGeocodedPin | null>();
+const h3CityCentroidsCache = new Map<string, CachedH3CentroidsEntry>();
+
+function buildH3BundleVersionKey(bundle: CityH3Bundle): string {
+  return [
+    bundle.grid?.updatedAt || "",
+    bundle.adminLayers?.oras?.updatedAt || "",
+    bundle.adminLayers?.sector?.updatedAt || "",
+    bundle.adminLayers?.zona?.updatedAt || "",
+    Object.keys(bundle.grid?.cellZones || {}).length,
+    Object.keys(bundle.adminLayers?.oras?.cellZones || {}).length,
+    Object.keys(bundle.adminLayers?.sector?.cellZones || {}).length,
+    Object.keys(bundle.adminLayers?.zona?.cellZones || {}).length,
+  ].join("|");
+}
+
+function getSummaryCitySlug(summary: MatchingWorkspacePropertySummary): {
+  cityName: string;
+  slug: string;
+} {
+  const effectiveCity = inferEffectivePropertyCity(summary);
+  if (!effectiveCity) return { cityName: "", slug: "" };
+  const slug = isBucharestCityName(effectiveCity)
+    ? "bucuresti"
+    : cityNameToSlug(effectiveCity);
+  return {
+    cityName: isBucharestCityName(effectiveCity) ? "București" : effectiveCity,
+    slug,
+  };
+}
 
 function hasDirectLocationData(lead: Lead): boolean {
   const anyLead = lead as Record<string, any>;
@@ -61,28 +106,22 @@ function hasDirectLocationData(lead: Lead): boolean {
     const n = Number(v);
     return Number.isFinite(n) && n !== 0;
   };
-  if (
+  const hasExactCoords =
     hasCoord(cf?.latitude) ||
     hasCoord(anyLead.latitude) ||
     hasCoord(anyLead.lat) ||
     hasCoord(crmLoc?.lat) ||
-    hasCoord(crmLoc?.latitude)
-  ) {
-    return true;
-  }
-  if (
-    hasCoord(cf?.approxLatitude) ||
-    hasCoord(anyLead.approxLatitude) ||
-    hasCoord(anyLead.approxLat) ||
-    hasCoord(crmLoc?.approxLat)
-  ) {
-    return true;
-  }
-  if (
-    String(cf?.strada || anyLead.strada || crmLoc?.strada || "").trim() !== ""
-  ) {
-    return true;
-  }
+    hasCoord(crmLoc?.latitude);
+  // Agent's manual pin always has top priority — no hydration needed when already present
+  if (hasExactCoords) return true;
+
+  const hasStreet =
+    String(cf?.strada || anyLead.strada || crmLoc?.strada || "").trim() !== "";
+  const hasNumOrBloc =
+    String(cf?.numar || anyLead.numar || crmLoc?.numar || "").trim() !== "" ||
+    String(cf?.bloc || anyLead.bloc || crmLoc?.bloc || "").trim() !== "";
+
+  if (hasStreet && hasNumOrBloc) return true;
   return false;
 }
 
@@ -160,9 +199,10 @@ function buildPropertyPinMarkerElement(params: {
 
 /**
  * Clean pins-only Leaflet Map View for Închirieri > Proprietăți and Vânzări > Proprietăți.
- * - Always reflects the exact location configured in Details > Location (hydrating legacy
- *   summaries and geocoding exact street+number entries automatically).
- * - Displays a "?" inside the pin (without dot) for properties using zone-only fallback.
+ * - Always gives top priority to the agent's manually positioned pin (`latitude`/`longitude`).
+ * - Falls back to exact street+number geocoding, then street center, then Map Editor data
+ *   for zona, București sector, and city centers.
+ * - Displays a "?" inside the pin (without dot) for properties using non-exact tier fallbacks.
  * - Live CRM filtering (stage tabs, search, OLX filter drawer, agents) updates pins automatically.
  */
 export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.memo(
@@ -190,7 +230,9 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
     const [hoveredPropertyId, setHoveredPropertyId] = useState<string | null>(null);
     const [thumbFailed, setThumbFailed] = useState(false);
     const [hydrationTick, setHydrationTick] = useState(0);
+    const [h3Tick, setH3Tick] = useState(0);
     const [geocodeTick, setGeocodeTick] = useState(0);
+    const h3LoadedSlugsRef = useRef<Set<string>>(new Set());
 
     // 1. Lazily hydrate legacy slim `leads_summary` docs that predate location projection
     useEffect(() => {
@@ -254,46 +296,131 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [properties, hydrationTick]);
 
-    // 2. Forward-geocode properties that have exact street + number/bloc in Details > Location without saved GPS coords
+    // 2. Lazily load configured Map Editor H3 city bundles for exact oras/sector/zona centroids.
+    //    Re-checks `loadCityH3Bundle` (instant in-memory cache that invalidates when Map Editor saves)
+    //    so city/sector/zone centers always stay synced with the latest Map Editor data.
+    useEffect(() => {
+      let cancelled = false;
+      const citiesToCheck = new Map<string, string>();
+      for (const { summary } of resolvedSummaries) {
+        const { cityName, slug } = getSummaryCitySlug(summary);
+        if (!slug || citiesToCheck.has(slug)) continue;
+        citiesToCheck.set(slug, cityName);
+      }
+
+      if (citiesToCheck.size === 0) return;
+
+      const run = async () => {
+        try {
+          const [{ loadCityH3Bundle }, { getBaseCellCenter }] = await Promise.all([
+            importWithRetry(() => import("../../../core/geo/svc_geo-grid-store"), {
+              reloadOnStale: false,
+            }),
+            importWithRetry(() => import("../../../core/geo/utl_h3-engine"), {
+              reloadOnStale: false,
+            }),
+          ]);
+          if (cancelled) return;
+
+          let changed = false;
+          let newlyMarkedLoaded = false;
+          for (const [slug, cityName] of citiesToCheck.entries()) {
+            if (cancelled) return;
+            try {
+              const { bundle, existsInDb } = await loadCityH3Bundle(cityName);
+              if (cancelled) return;
+              if (!h3LoadedSlugsRef.current.has(slug)) {
+                h3LoadedSlugsRef.current.add(slug);
+                newlyMarkedLoaded = true;
+              }
+              if (existsInDb && bundle) {
+                const versionKey = buildH3BundleVersionKey(bundle);
+                const prev = h3CityCentroidsCache.get(slug);
+                if (!prev || prev.versionKey !== versionKey || !prev.centroids) {
+                  h3CityCentroidsCache.set(slug, {
+                    versionKey,
+                    centroids: buildH3TierCentroids(bundle, getBaseCellCenter),
+                  });
+                  changed = true;
+                }
+              } else if (!h3CityCentroidsCache.has(slug)) {
+                h3CityCentroidsCache.set(slug, { versionKey: "none", centroids: null });
+                changed = true;
+              }
+            } catch {
+              if (!h3LoadedSlugsRef.current.has(slug)) {
+                h3LoadedSlugsRef.current.add(slug);
+                newlyMarkedLoaded = true;
+              }
+            }
+          }
+          if (!cancelled && (changed || newlyMarkedLoaded)) {
+            setH3Tick((t) => t + 1);
+          }
+        } catch {
+          // Ignore H3 load errors; static & OSM fallbacks still resolve cleanly
+        }
+      };
+
+      void run();
+      return () => {
+        cancelled = true;
+      };
+    }, [resolvedSummaries]);
+
+    // 3. Batch-resolve exact street+number addresses (when no manual pin is set), street centers,
+    //    and zone/city centers absent from Map Editor data.
     useEffect(() => {
       let cancelled = false;
       const controller = new AbortController();
-      const queriesToFetch: string[] = [];
-      const seen = new Set<string>();
+      const requestsToFetch: Array<{ cacheKey: string; input: PropertyMapResolveInput }> = [];
+      const seenKeys = new Set<string>();
 
-      for (const item of resolvedSummaries) {
-        const hasSavedCoords =
-          typeof item.summary.latitude === "number" &&
-          typeof item.summary.longitude === "number" &&
-          Number.isFinite(item.summary.latitude) &&
-          Number.isFinite(item.summary.longitude) &&
-          item.summary.latitude !== 0 &&
-          item.summary.longitude !== 0;
-        if (hasSavedCoords) continue;
+      for (const { summary } of resolvedSummaries) {
+        const { slug: citySlug } = getSummaryCitySlug(summary);
+        const h3Centroids = citySlug ? h3CityCentroidsCache.get(citySlug)?.centroids ?? null : null;
 
-        const q = buildExactPropertyAddressQuery(item.summary);
-        if (!q || seen.has(q) || geocodedAddressCache.has(q)) continue;
-        seen.add(q);
-        queriesToFetch.push(q);
+        const req = buildPropertyMapResolveRequest(summary, h3Centroids);
+        if (!req || seenKeys.has(req.cacheKey) || geocodedPinCache.has(req.cacheKey)) continue;
+        // Wait for Map Editor H3 bundle before querying OSM for zone/city fallbacks
+        if (!req.isStreetRequest && citySlug && !h3LoadedSlugsRef.current.has(citySlug)) {
+          continue;
+        }
+        seenKeys.add(req.cacheKey);
+        requestsToFetch.push(req);
       }
 
-      if (queriesToFetch.length === 0) return;
+      if (requestsToFetch.length === 0) return;
 
       const run = async () => {
-        for (const q of queriesToFetch.slice(0, 15)) {
+        const BATCH_SIZE = 30;
+        for (let i = 0; i < requestsToFetch.length; i += BATCH_SIZE) {
           if (cancelled) return;
-          try {
-            const found = await geocodeOsmAddress(q, controller.signal);
-            geocodedAddressCache.set(
-              q,
-              found ? { lat: found.lat, lng: found.lng } : null
-            );
-            if (!cancelled && found) {
-              setGeocodeTick((t) => t + 1);
+          const chunk = requestsToFetch.slice(i, i + BATCH_SIZE);
+          const resolvedList = await resolvePropertiesMapBatch(
+            chunk.map((c) => c.input),
+            controller.signal
+          );
+          if (cancelled || resolvedList === null) continue;
+
+          const byId = new Map(resolvedList.map((r) => [r.id, r]));
+          let updatedAny = false;
+          for (const item of chunk) {
+            const hit = byId.get(item.cacheKey);
+            if (hit) {
+              geocodedPinCache.set(item.cacheKey, {
+                lat: hit.lat,
+                lng: hit.lng,
+                precision: hit.precision,
+                ...(hit.label ? { label: hit.label } : {}),
+              });
+              updatedAny = true;
+            } else {
+              geocodedPinCache.set(item.cacheKey, null);
             }
-          } catch {
-            if (cancelled) return;
-            geocodedAddressCache.set(q, null);
+          }
+          if (!cancelled && updatedAny) {
+            setGeocodeTick((t) => t + 1);
           }
         }
       };
@@ -303,20 +430,24 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
         cancelled = true;
         controller.abort();
       };
-    }, [resolvedSummaries]);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [resolvedSummaries, h3Tick]);
 
     const mappedProperties = useMemo<MappedPropertyItem[]>(() => {
       const items: MappedPropertyItem[] = [];
       for (const { lead, summary } of resolvedSummaries) {
-        const addrQuery = buildExactPropertyAddressQuery(summary);
-        const geocoded = addrQuery ? geocodedAddressCache.get(addrQuery) ?? null : null;
-        const position = resolvePropertyMapPosition(summary, geocoded);
+        const { slug: citySlug } = getSummaryCitySlug(summary);
+        const h3Centroids = citySlug ? h3CityCentroidsCache.get(citySlug)?.centroids ?? null : null;
+        const req = buildPropertyMapResolveRequest(summary, h3Centroids);
+        const geocoded = req ? geocodedPinCache.get(req.cacheKey) ?? null : null;
+
+        const position = resolveInternalPropertyPin(summary, geocoded, h3Centroids);
         if (!position) continue;
         items.push({ lead, summary, position });
       }
-      return items;
+      return spreadCollidingInternalPins(items);
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [resolvedSummaries, geocodeTick]);
+    }, [resolvedSummaries, h3Tick, geocodeTick]);
 
     const mappedById = useMemo(() => {
       const map = new Map<string, MappedPropertyItem>();
@@ -496,12 +627,13 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
       for (const item of mappedProperties) {
         const isSelected = selectedPropertyId === item.summary.id;
         const isHovered = hoveredPropertyId === item.summary.id;
-        const isZoneEstimated = item.position.precision !== "exact";
+        const isZoneEstimated = !item.position.isExact;
+        const tierLabel = getInternalPinTierDisplayLabel(item.position.tier);
         const priceLabel = formatCardPriceWithEuro(item.summary.price, "");
         const streetLabel = [item.summary.strada, item.summary.numar].filter(Boolean).join(" ");
         const locationHint = isZoneEstimated
-          ? `${item.summary.zone || item.summary.city} (zonă estimată)`
-          : streetLabel || item.summary.zone || item.summary.city;
+          ? `${item.position.label || item.summary.zone || item.summary.sector || item.summary.city}${tierLabel ? ` (${tierLabel})` : ""}`
+          : streetLabel || item.position.label || item.summary.zone || item.summary.city;
         const titleParts = [item.summary.code, priceLabel, locationHint].filter(Boolean);
 
         const pinEl = buildPropertyPinMarkerElement({
@@ -691,16 +823,24 @@ export const OrgPropertiesMapView: React.FC<OrgPropertiesMapViewProps> = React.m
                 </div>
               </div>
 
-              {(selectedStreetLine || selectedItem.summary.zone || selectedItem.summary.city) && (
+              {(selectedStreetLine ||
+                selectedItem.summary.zone ||
+                selectedItem.summary.sector ||
+                selectedItem.summary.city) && (
                 <div className="px-2.5 pb-2 text-[13px] sm:text-[10.5px] text-gray-500 flex items-center gap-1 truncate">
                   <MapPin size={10} className="text-brand-gold shrink-0" />
                   <span className="truncate">
                     {selectedStreetLine
                       ? `${selectedStreetLine}${selectedItem.summary.zone ? `, ${selectedItem.summary.zone}` : ""}`
-                      : selectedItem.summary.zone || selectedItem.summary.city}
+                      : selectedItem.summary.zone ||
+                        (isBucharestCityName(selectedItem.summary.city) && selectedItem.summary.sector
+                          ? `${selectedItem.summary.sector}, București`
+                          : selectedItem.summary.city)}
                   </span>
-                  {selectedItem.position.precision !== "exact" && (
-                    <span className="text-[12px] sm:text-[10px] text-amber-700 shrink-0">· zonă estimată</span>
+                  {!selectedItem.position.isExact && (
+                    <span className="text-[12px] sm:text-[10px] text-amber-700 shrink-0">
+                      · {getInternalPinTierDisplayLabel(selectedItem.position.tier)}
+                    </span>
                   )}
                 </div>
               )}

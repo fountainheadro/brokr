@@ -160,13 +160,14 @@ export function buildLeadUpdatePatch(params: {
     ...(!isOwnerRecord
       ? { profil: [...state.chiriasDoritProfil], animal: state.chiriasDoritAnimale.trim() }
       : {}),
-    cumparatorDoritTipFinantare: state.cumparatorDoritTipFinantare.trim(),
+    cumparatorDoritTipFinantare: [...state.cumparatorDoritTipFinantare],
     cumparatorDoritSumaCash: state.cumparatorDoritSumaCash.trim(),
     cumparatorDoritSumaCredit: state.cumparatorDoritSumaCredit.trim(),
     cumparatorDoritStadiuFinantare: state.cumparatorDoritStadiuFinantare.trim(),
-    cumparatorDoritPlata: state.cumparatorDoritTipFinantare.trim()
-      ? [state.cumparatorDoritTipFinantare.trim()]
-      : [...state.cumparatorDoritPlata],
+    cumparatorDoritPlata:
+      state.cumparatorDoritTipFinantare.length > 0
+        ? [...state.cumparatorDoritTipFinantare]
+        : [...state.cumparatorDoritPlata],
     cumparatorDoritTip: state.cumparatorDoritTip.trim(),
     cumparatorDoritTermenEliberare: state.cumparatorDoritTermenEliberare.trim(),
     cumparatorDoritObservatii: state.cumparatorDoritObservatii.trim(),

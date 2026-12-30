@@ -196,6 +196,8 @@ export const PgPlatformPlans: React.FC = () => {
               activeId={filter}
               onSelect={setFilter}
               className="flex items-center gap-1"
+              mobileDropdown
+              mobileAriaLabel="Filtrează planurile după status"
             />
 
             <button

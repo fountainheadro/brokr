@@ -169,18 +169,18 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
             className="fixed inset-0 bg-black/30 backdrop-blur-xs"
           />
 
-          {/* Right Drawer */}
+          {/* Right Drawer (matching ProfileDrawer look & feel on mobile) */}
           <motion.div
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "tween", ease: "easeInOut", duration: 0.25 }}
-            className="fixed inset-y-0 right-0 w-[30%] min-w-[320px] max-w-[30%] bg-white shadow-2xl z-[301] flex flex-col border-l border-gray-200"
+            className="fixed inset-y-0 right-0 w-[calc(100vw-3.5rem)] md:w-[30%] md:min-w-[320px] md:max-w-[30%] bg-white shadow-2xl z-[301] flex flex-col border-l border-gray-200 font-sans"
           >
             {/* Header */}
-            <div className="h-[56px] sm:h-12 px-5 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
+            <div className="h-[64px] sm:h-14 px-4 sm:px-5 border-b border-gray-200 flex items-center justify-between gap-2 shrink-0 bg-white select-none">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="w-[40px] sm:w-7 h-[40px] sm:h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
+                <span className="w-8 h-8 sm:w-7 sm:h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 flex items-center justify-center text-brand-navy shrink-0">
                   <UserPlus size={14} />
                 </span>
                 <h3 className="text-[15px] sm:text-[13px] font-semibold text-brand-navy truncate">
@@ -190,11 +190,11 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors cursor-pointer shrink-0"
+                className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors cursor-pointer shrink-0 focus:outline-none"
                 title="Închide meniul"
-                aria-label="Închide"
+                aria-label="Închide meniul"
               >
-                <X size={16} />
+                <X size={15} />
               </button>
             </div>
 

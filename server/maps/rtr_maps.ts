@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from "express";
 import axios from "axios";
 import { mwAuthentication } from "../middleware/mw_authentication";
 import { createErrorResponse, createSuccessResponse } from "../../src/core/api/api_response";
+import { geocodeSeismicBatch, type GeocodeInputItem } from "./hdl_seismic-risk-geocode";
 
 /**
  * Authenticated OpenStreetMap geocoding & address search proxy.
@@ -1138,6 +1139,207 @@ mapsRouter.get("/reverse-geocode", async (req: Request, res: Response) => {
         createErrorResponse(
           httpStatus === 429 ? "RATE_LIMIT_EXCEEDED" : "INTERNAL_ERROR",
           "Nu s-a putut identifica adresa pentru coordonatele selectate."
+        )
+      );
+  }
+});
+
+interface PropertyResolveInputItem {
+  id: string;
+  city?: string;
+  sector?: string;
+  zone?: string;
+  street?: string;
+  number?: string;
+  bloc?: string;
+}
+
+interface PropertyResolveOutputItem {
+  id: string;
+  lat: number;
+  lng: number;
+  precision: "exact" | "interpolated" | "street" | "zone" | "city";
+  label?: string;
+}
+
+function isBucharestCityStr(rawCity?: string): boolean {
+  const norm = stripDiacritics(String(rawCity || ""));
+  return norm === "bucuresti" || norm === "bucharest" || norm.includes("bucuresti");
+}
+
+function isWithinRomaniaBounds(lat: number, lng: number): boolean {
+  return (
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    lat >= 43.5 &&
+    lat <= 48.4 &&
+    lng >= 20.1 &&
+    lng <= 29.8
+  );
+}
+
+/**
+ * POST /api/maps/resolve-properties
+ * Authenticated batch resolver for internal CRM Properties Map View:
+ * - Resolves street + number (and street-only centers) via the multi-tier OSM Overpass
+ *   street catalog + building footprint + parity interpolation + Nominatim/Photon engine.
+ * - Resolves non-hardcoded zone or city centers via Nominatim/Photon when needed.
+ * - Applies Bucharest Sector disambiguation strictly for București only.
+ */
+mapsRouter.post("/resolve-properties", async (req: Request, res: Response) => {
+  const rawItems = Array.isArray(req.body?.items) ? req.body.items : [];
+  if (rawItems.length === 0) {
+    res.json(createSuccessResponse({ resolved: [] }));
+    return;
+  }
+
+  const items: PropertyResolveInputItem[] = [];
+  const seenIds = new Set<string>();
+  for (const raw of rawItems.slice(0, 40)) {
+    const id = String(raw?.id || "").trim().slice(0, 128);
+    if (!id || seenIds.has(id)) continue;
+    seenIds.add(id);
+    items.push({
+      id,
+      city: String(raw?.city || "").trim().slice(0, 100),
+      sector: String(raw?.sector || "").trim().slice(0, 32),
+      zone: String(raw?.zone || "").trim().slice(0, 120),
+      street: String(raw?.street || "").trim().slice(0, 140),
+      number: String(raw?.number || "").trim().slice(0, 32),
+      bloc: String(raw?.bloc || "").trim().slice(0, 32),
+    });
+  }
+
+  try {
+    const resolvedMap = new Map<string, PropertyResolveOutputItem>();
+
+    // 1. Group items with street names by city and run the high-precision OSM Overpass/Nominatim/Photon batch engine
+    const streetGroupsByCity = new Map<string, { cityName: string; items: GeocodeInputItem[] }>();
+    for (const item of items) {
+      if (!item.street) continue;
+      const cityName = item.city || (item.sector ? "București" : "București");
+      const cityKey = stripDiacritics(cityName) || "bucuresti";
+      const sectorForCity = isBucharestCityStr(cityName) ? item.sector : "";
+      const streetLine = [
+        item.street,
+        item.number ? `nr. ${item.number}` : "",
+        item.bloc ? `bl. ${item.bloc}` : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+
+      let group = streetGroupsByCity.get(cityKey);
+      if (!group) {
+        group = { cityName, items: [] };
+        streetGroupsByCity.set(cityKey, group);
+      }
+      group.items.push({
+        id: item.id,
+        address: streetLine,
+        street: item.street,
+        number: item.number || undefined,
+        bloc: item.bloc || undefined,
+        sector: sectorForCity || undefined,
+      });
+    }
+
+    for (const group of streetGroupsByCity.values()) {
+      try {
+        const batchResult = await geocodeSeismicBatch({
+          cityName: group.cityName,
+          items: group.items,
+        });
+        for (const r of batchResult.resolved) {
+          if (!isWithinRomaniaBounds(r.lat, r.lng)) continue;
+          resolvedMap.set(r.id, {
+            id: r.id,
+            lat: r.lat,
+            lng: r.lng,
+            precision: r.precision,
+            ...(r.matchedStreet ? { label: r.matchedStreet } : {}),
+          });
+        }
+      } catch {
+        // Continue to next city / tier fallback
+      }
+    }
+
+    // 2. Resolve zone-only or unknown-city-only items (or unresolved street items that still have a zone/city)
+    let fallbackLookupBudget = 12;
+    for (const item of items) {
+      if (resolvedMap.has(item.id)) continue;
+      if (fallbackLookupBudget <= 0) break;
+
+      const cityName = item.city || "";
+      const sectorForCity = isBucharestCityStr(cityName) ? item.sector : "";
+      const targetTier: "zone" | "city" | null = item.zone
+        ? "zone"
+        : cityName
+          ? "city"
+          : null;
+      if (!targetTier) continue;
+
+      const query =
+        targetTier === "zone"
+          ? [item.zone, sectorForCity, cityName, "România"].filter(Boolean).join(", ")
+          : [cityName, "România"].filter(Boolean).join(", ");
+
+      const cacheKey = `prop_tier:${targetTier}:${stripDiacritics(query)}`;
+      const cached = getCached<{ lat: number; lng: number } | null>(cacheKey);
+      if (cached !== null) {
+        if (cached && isWithinRomaniaBounds(cached.lat, cached.lng)) {
+          resolvedMap.set(item.id, {
+            id: item.id,
+            lat: cached.lat,
+            lng: cached.lng,
+            precision: targetTier,
+            label: targetTier === "zone" ? item.zone : cityName,
+          });
+        }
+        continue;
+      }
+
+      fallbackLookupBudget--;
+      let hit: NormalizedOsmAddress | null = null;
+      try {
+        const nom = await queryNominatimSearch(query, 2);
+        hit = nom[0] || null;
+      } catch {
+        hit = null;
+      }
+      if (!hit) {
+        try {
+          const pho = await queryPhotonSearch(query, 2);
+          hit = pho[0] || null;
+        } catch {
+          hit = null;
+        }
+      }
+
+      if (hit && isWithinRomaniaBounds(hit.lat, hit.lng)) {
+        const pt = { lat: hit.lat, lng: hit.lng };
+        setCached(cacheKey, pt);
+        resolvedMap.set(item.id, {
+          id: item.id,
+          lat: pt.lat,
+          lng: pt.lng,
+          precision: targetTier,
+          label: targetTier === "zone" ? item.zone : cityName,
+        });
+      } else {
+        setCached(cacheKey, { lat: 0, lng: 0 });
+      }
+    }
+
+    res.json(createSuccessResponse({ resolved: Array.from(resolvedMap.values()) }));
+  } catch (err: any) {
+    const httpStatus = err?.response?.status === 429 ? 429 : 502;
+    res
+      .status(httpStatus)
+      .json(
+        createErrorResponse(
+          httpStatus === 429 ? "RATE_LIMIT_EXCEEDED" : "INTERNAL_ERROR",
+          "Nu s-au putut rezolva coordonatele proprietăților."
         )
       );
   }

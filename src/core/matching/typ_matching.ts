@@ -289,6 +289,7 @@ export interface MatchingWorkspacePropertySummary {
   agentId?: string;
   agentName?: string;
   city?: string;
+  sector?: string;
   zone: string;
   zoneList?: string[];
   latitude?: number | null;

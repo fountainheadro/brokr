@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo } from "react";
+import { UserCheck } from "lucide-react";
 import { isCerereRecord, type Lead } from "../services/leadsService";
 import type { Contact } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
@@ -8,6 +9,7 @@ import { getCityGeoProfile } from "../data/geoCityProfiles";
 import {
   BUILDING_CATEGORY_OPTIONS,
   type BuildingCategoryType,
+  type PropertyCriteriaFormState,
 } from "../core/crm/cfg_property-criteria";
 import {
   getCriteriaSectionTitles,
@@ -24,6 +26,11 @@ import {
 import { DetailImobilSection } from "../ui/organisms/criteria-detail/org_detail-building-section";
 import { DetailLocalizareSection } from "../ui/organisms/criteria-detail/org_detail-localizare-section";
 import { DetailLocationSections } from "../ui/organisms/criteria-detail/org_detail-location-sections";
+import { SectionActionButtons } from "../ui/molecules/common/mol_detail-section-controls";
+import {
+  ChiriasDoritDetailFields,
+  CumparatorDoritDetailFields,
+} from "./DomainExtraSections";
 import type { SelectedGeneratedContractItem } from "../ui/molecules/common/mol_generated-contracts-picker";
 import type { PortalFieldIssuesMap } from "../core/portals/cfg_portal-field-targets";
 
@@ -315,7 +322,97 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
       ) : (
         <>
           {mode === "property" ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+                {ctx.isInchirieri ? (
+                  <section
+                    id="sec-chirias-dorit"
+                    className={`${CARD_SHELL_CLASS} h-full flex flex-col`}
+                  >
+                    <div className={CARD_HEADER_CLASS}>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className={ICON_BOX_CLASS}>
+                          <UserCheck size={15} />
+                        </div>
+                        <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy truncate">
+                          Profil chiriaș
+                        </h2>
+                      </div>
+                      <SectionActionButtons
+                        isEditing={ctx.editingSection === "chiriasDorit"}
+                        isSaving={ctx.savingSection === "chiriasDorit"}
+                        onStartEdit={() => ctx.startEdit("chiriasDorit")}
+                        onCancel={ctx.cancelEdit}
+                        onSave={() => handleSave("chiriasDorit")}
+                      />
+                    </div>
+                    <div className="p-5 flex-1">
+                      <ChiriasDoritDetailFields
+                        values={ctx.activeState}
+                        draft={ctx.draft}
+                        isEditing={ctx.editingSection === "chiriasDorit"}
+                        disabled={ctx.savingSection === "chiriasDorit"}
+                        variant="owner"
+                        profilLabel="Categorii dorite"
+                        hideCategoriiEvitat={false}
+                        onChange={(key, value) =>
+                          ctx.setField(key, value as PropertyCriteriaFormState[typeof key])
+                        }
+                      />
+                    </div>
+                  </section>
+                ) : (
+                  <section
+                    id="sec-cumparator-dorit"
+                    className={`${CARD_SHELL_CLASS} h-full flex flex-col`}
+                  >
+                    <div className={CARD_HEADER_CLASS}>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className={ICON_BOX_CLASS}>
+                          <UserCheck size={15} />
+                        </div>
+                        <h2 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy truncate">
+                          Profil cumpărător
+                        </h2>
+                      </div>
+                      <SectionActionButtons
+                        isEditing={ctx.editingSection === "cumparatorDorit"}
+                        isSaving={ctx.savingSection === "cumparatorDorit"}
+                        onStartEdit={() => ctx.startEdit("cumparatorDorit")}
+                        onCancel={ctx.cancelEdit}
+                        onSave={() => handleSave("cumparatorDorit")}
+                      />
+                    </div>
+                    <div className="p-5 flex-1">
+                      <CumparatorDoritDetailFields
+                        values={ctx.activeState}
+                        draft={ctx.draft}
+                        isEditing={ctx.editingSection === "cumparatorDorit"}
+                        disabled={ctx.savingSection === "cumparatorDorit"}
+                        onChange={(key, value) =>
+                          ctx.setField(key, value as PropertyCriteriaFormState[typeof key])
+                        }
+                      />
+                    </div>
+                  </section>
+                )}
+                <DetailAlteInformatiiSection
+                  title="Note"
+                  activeNotes={ctx.activeState.notes}
+                  draftNotes={ctx.draft.notes}
+                  isEditing={ctx.editingSection === "alteInformatii"}
+                  isSaving={ctx.savingSection === "alteInformatii"}
+                  cardShellClass={`${CARD_SHELL_CLASS} h-full flex flex-col`}
+                  cardHeaderClass={CARD_HEADER_CLASS}
+                  iconBoxClass={ICON_BOX_CLASS}
+                  labelStyle={LABEL_STYLE}
+                  onStartEdit={ctx.startEdit}
+                  onCancelEdit={ctx.cancelEdit}
+                  onSaveSection={handleSave}
+                  onChangeNotes={(next) => ctx.setField("notes", next)}
+                />
+              </div>
+
               {pretConditiiSlot ? (
                 pretConditiiSlot
               ) : (
@@ -328,7 +425,7 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
                   isOwnerVariant={ctx.isOwnerVariant}
                   isLeadOrCerere={false}
                   hideComision={isCerereRecord(lead)}
-                  cardShellClass={`${CARD_SHELL_CLASS} h-full flex flex-col`}
+                  cardShellClass={CARD_SHELL_CLASS}
                   cardHeaderClass={CARD_HEADER_CLASS}
                   iconBoxClass={ICON_BOX_CLASS}
                   fieldIssues={fieldIssues}
@@ -338,22 +435,7 @@ export const CriteriaDetailSections: React.FC<CriteriaDetailSectionsProps> = ({
                   setField={ctx.setField}
                 />
               )}
-              <DetailAlteInformatiiSection
-                title="Note"
-                activeNotes={ctx.activeState.notes}
-                draftNotes={ctx.draft.notes}
-                isEditing={ctx.editingSection === "alteInformatii"}
-                isSaving={ctx.savingSection === "alteInformatii"}
-                cardShellClass={`${CARD_SHELL_CLASS} h-full flex flex-col`}
-                cardHeaderClass={CARD_HEADER_CLASS}
-                iconBoxClass={ICON_BOX_CLASS}
-                labelStyle={LABEL_STYLE}
-                onStartEdit={ctx.startEdit}
-                onCancelEdit={ctx.cancelEdit}
-                onSaveSection={handleSave}
-                onChangeNotes={(next) => ctx.setField("notes", next)}
-              />
-            </div>
+            </>
           ) : pretConditiiSlot ? (
             pretConditiiSlot
           ) : (

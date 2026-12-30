@@ -125,8 +125,9 @@ export const Header: React.FC<HeaderProps> = React.memo(
               <button
                 type="button"
                 onClick={onNotificationsClick}
-                className="h-full w-14 flex items-center justify-center border-l border-gray-200 hover:bg-gray-50 text-gray-600 hover:text-brand-navy transition-colors relative cursor-pointer select-none shrink-0 focus:outline-none"
+                className="h-full aspect-square flex items-center justify-center border-l border-gray-200 hover:bg-gray-50 text-gray-600 hover:text-brand-navy transition-colors relative cursor-pointer select-none shrink-0 focus:outline-none"
                 title="Alerte și Notificări"
+                aria-label="Alerte și Notificări"
               >
                 <span className="relative inline-flex items-center justify-center">
                   <Bell size={16} className="shrink-0 block" />

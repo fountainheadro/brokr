@@ -180,6 +180,8 @@ export const COMERCIAL_CATEGORIE_OPTIONS = [
   "Proprietăți speciale",
 ];
 
+export const TVA_OPTIONS = ["0%", "21%"] as const;
+
 export const MODALITATE_ACHIZITIE_OPTIONS = ["Cash", "Credit", "Mixt"];
 
 export const NUMAR_CAMERE_OPTIONS = [
@@ -475,7 +477,7 @@ export interface PropertyCriteriaFormState {
   locatorProfilImplicare: string;
   locatorProfilFlexibilitateNegociere: string;
   locatorProfilObservatii: string;
-  cumparatorDoritTipFinantare: string;
+  cumparatorDoritTipFinantare: string[];
   cumparatorDoritSumaCash: string;
   cumparatorDoritSumaCredit: string;
   cumparatorDoritStadiuFinantare: string;
@@ -626,7 +628,7 @@ export function createInitialPropertyCriteriaState(): PropertyCriteriaFormState 
     locatorProfilImplicare: "",
     locatorProfilFlexibilitateNegociere: "",
     locatorProfilObservatii: "",
-    cumparatorDoritTipFinantare: "",
+    cumparatorDoritTipFinantare: [],
     cumparatorDoritSumaCash: "",
     cumparatorDoritSumaCredit: "",
     cumparatorDoritStadiuFinantare: "",

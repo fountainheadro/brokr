@@ -111,6 +111,7 @@ export interface LeadSummary {
   approxLng?: number;
   approxRadius?: number;
   locationPublishMode?: "none" | "approximate" | "exact";
+  sector?: string;
   strada?: string;
   numar?: string;
   bloc?: string;
@@ -449,7 +450,9 @@ export function matchesLeadSearchQuery(
       cf?.chiriasDoritAnimale,
       cf?.chiriasDoritFumatori,
       cf?.chiriasDoritObservatii,
-      cf?.cumparatorDoritTipFinantare,
+      Array.isArray(cf?.cumparatorDoritTipFinantare)
+        ? cf.cumparatorDoritTipFinantare.join(" ")
+        : cf?.cumparatorDoritTipFinantare,
       cf?.cumparatorDoritStadiuFinantare,
       cf?.cumparatorDoritSumaCash,
       cf?.cumparatorDoritSumaCredit,
@@ -1046,6 +1049,11 @@ export function projectLeadToSummary(
     rawLocPubMode === "exact" || rawLocPubMode === "approximate" || rawLocPubMode === "none"
       ? rawLocPubMode
       : undefined;
+  const summarySector = clampString(
+    cf?.sector ?? canonical?.sector ?? localizareCrm?.sector,
+    32,
+    ""
+  );
   const summaryStrada = clampString(
     cf?.strada ?? canonical?.strada ?? localizareCrm?.strada,
     80,
@@ -1125,6 +1133,7 @@ export function projectLeadToSummary(
       : {}),
     ...(summaryApproxRadius !== undefined ? { approxRadius: summaryApproxRadius } : {}),
     ...(summaryLocationPublishMode ? { locationPublishMode: summaryLocationPublishMode } : {}),
+    ...(summarySector ? { sector: summarySector } : {}),
     ...(summaryStrada ? { strada: summaryStrada } : {}),
     ...(summaryNumar ? { numar: summaryNumar } : {}),
     ...(summaryBloc ? { bloc: summaryBloc } : {}),

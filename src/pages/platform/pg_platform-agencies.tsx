@@ -146,6 +146,8 @@ export const PgPlatformAgencies: React.FC = () => {
             activeId={statusFilter}
             onSelect={setStatusFilter}
             className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0"
+            mobileDropdown
+            mobileAriaLabel="Filtrează agențiile după status"
           />
         </div>
 

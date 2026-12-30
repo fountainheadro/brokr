@@ -2,6 +2,7 @@ import React from "react";
 import { Banknote, FileText } from "lucide-react";
 import {
   MODALITATE_ACHIZITIE_OPTIONS,
+  TVA_OPTIONS,
   type PropertyCriteriaFormState,
 } from "../../../core/crm/cfg_property-criteria";
 import type { CriteriaSectionKey } from "../../../utils/criteriaValueParsers";
@@ -149,11 +150,11 @@ export const DetailPretConditiiSection: React.FC<DetailPretConditiiSectionProps>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <InlineDetailField
               label="TVA"
-              type="text"
+              options={[...TVA_OPTIONS]}
+              emptyOptionLabel="Selectează..."
               isEditing={isEditing}
               value={activeState.tva || "-"}
               editValue={draft.tva}
-              placeholder="ex. Nu se aplică / + TVA"
               onChange={(v) => setField("tva", v)}
             />
             {!hideComision && (
@@ -173,11 +174,11 @@ export const DetailPretConditiiSection: React.FC<DetailPretConditiiSectionProps>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <InlineDetailField
                 label="TVA"
-                type="text"
+                options={[...TVA_OPTIONS]}
+                emptyOptionLabel="Selectează..."
                 isEditing={isEditing}
                 value={activeState.tva || "-"}
                 editValue={draft.tva}
-                placeholder="ex. Nu se aplică / + TVA"
                 onChange={(v) => setField("tva", v)}
               />
               <InlineDetailField

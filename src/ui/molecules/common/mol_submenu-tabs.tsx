@@ -1,4 +1,5 @@
 import React from "react";
+import { ChevronDown } from "lucide-react";
 import { AtmSubmenuTab } from "../../atoms/common/atm_submenu-tab";
 
 export interface SubmenuTabItem<T extends string = string> {
@@ -27,10 +28,22 @@ export interface MolSubmenuTabsProps<T extends string = string> {
   size?: "default" | "detail";
   /** Optional wrapper classes */
   className?: string;
+  /** When true, renders a native dropdown selector on mobile (< sm) instead of horizontal tabs */
+  mobileDropdown?: boolean;
+  /** Accessible label for the mobile dropdown */
+  mobileAriaLabel?: string;
+}
+
+function toDesktopHiddenFlexClass(className: string): string {
+  if (/(?:^|\s)flex(?:\s|$)/.test(className)) {
+    return className.replace(/(^|\s)flex(?=\s|$)/, "$1hidden sm:flex");
+  }
+  return `hidden sm:flex ${className}`;
 }
 
 /**
  * Scrollable horizontal strip of `AtmSubmenuTab` atoms used in CRM page submenu bars.
+ * Supports switching to a compact dropdown selector on mobile viewports (`< sm`).
  */
 export function MolSubmenuTabs<T extends string = string>({
   tabs,
@@ -39,22 +52,56 @@ export function MolSubmenuTabs<T extends string = string>({
   weight = "semibold",
   size = "default",
   className = "flex items-center gap-2 flex-1 min-w-0 overflow-x-auto no-scrollbar",
+  mobileDropdown = false,
+  mobileAriaLabel = "Filtrează după status",
 }: MolSubmenuTabsProps<T>) {
+  const activeTab = tabs.find((tab) => tab.id === activeId);
+  const desktopClassName = mobileDropdown ? toDesktopHiddenFlexClass(className) : className;
+
   return (
-    <div className={className}>
-      {tabs.map((tab) => (
-        <AtmSubmenuTab
-          key={tab.id}
-          label={tab.label}
-          icon={tab.icon}
-          active={activeId === tab.id}
-          count={tab.count}
-          hasIndicator={tab.hasIndicator}
-          weight={weight}
-          size={size}
-          onClick={() => onSelect(tab.id)}
-        />
-      ))}
-    </div>
+    <>
+      {mobileDropdown && (
+        <div className="relative w-full min-w-0 max-w-[260px] h-[32px] sm:hidden">
+          <select
+            aria-label={mobileAriaLabel}
+            value={activeId}
+            onChange={(e) => onSelect(e.target.value as T)}
+            className={`w-full h-full pl-2.5 ${
+              activeTab?.hasIndicator ? "pr-11" : "pr-8"
+            } rounded-md border border-gray-200 bg-white text-[13px] ${
+              weight === "semibold" ? "font-semibold" : "font-medium"
+            } text-brand-navy appearance-none cursor-pointer focus:outline-none focus:border-brand-gold truncate shadow-2xs`}
+          >
+            {tabs.map((tab) => (
+              <option key={tab.id} value={tab.id}>
+                {typeof tab.count === "number" ? `${tab.label} (${tab.count})` : tab.label}
+              </option>
+            ))}
+          </select>
+          <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5 text-gray-500">
+            {activeTab?.hasIndicator && (
+              <span className="w-2 h-2 rounded-full bg-brand-gold animate-pulse" />
+            )}
+            <ChevronDown size={14} />
+          </span>
+        </div>
+      )}
+
+      <div className={desktopClassName}>
+        {tabs.map((tab) => (
+          <AtmSubmenuTab
+            key={tab.id}
+            label={tab.label}
+            icon={tab.icon}
+            active={activeId === tab.id}
+            count={tab.count}
+            hasIndicator={tab.hasIndicator}
+            weight={weight}
+            size={size}
+            onClick={() => onSelect(tab.id)}
+          />
+        ))}
+      </div>
+    </>
   );
 }

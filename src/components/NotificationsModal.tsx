@@ -226,40 +226,40 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[400] flex justify-end">
+        <div className="fixed inset-0 z-[400]">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-brand-navy/35 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-black/30 backdrop-blur-xs"
           />
 
           <motion.div
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
-            transition={{ type: "spring", damping: 32, stiffness: 320 }}
-            className="relative w-full max-w-[460px] h-full bg-white shadow-2xl border-l border-gray-200 flex flex-col z-[401]"
+            transition={{ type: "tween", ease: "easeInOut", duration: 0.25 }}
+            className="fixed inset-y-0 right-0 w-[calc(100vw-3.5rem)] md:w-[460px] md:max-w-[85vw] bg-white shadow-2xl border-l border-gray-200 flex flex-col z-[401] font-sans"
           >
             {/* Header */}
-            <div className="px-5 py-4 border-b border-gray-200 bg-white flex items-center justify-between gap-3 shrink-0">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-[44px] sm:w-9 h-[44px] sm:h-9 rounded-lg bg-brand-navy text-brand-gold flex items-center justify-center shrink-0">
-                  <Bell size={18} />
+            <div className="min-h-[64px] sm:min-h-14 px-4 sm:px-5 py-2.5 border-b border-gray-200 bg-white flex items-center justify-between gap-2 shrink-0 select-none">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-8 h-8 sm:w-7 sm:h-7 rounded-md bg-brand-navy/5 border border-brand-navy/15 text-brand-navy flex items-center justify-center shrink-0">
+                  <Bell size={14} />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <h2 className="font-title text-[18px] sm:text-[16px] font-semibold text-brand-navy">
+                    <h2 className="text-[15px] sm:text-[13px] font-semibold text-brand-navy truncate">
                       Notificări
                     </h2>
                     {unreadCount > 0 && (
-                      <span className="px-1.5 py-0.5 text-[13px] sm:text-[11px] font-semibold rounded-md bg-brand-gold text-white tabular-nums">
+                      <span className="px-1.5 py-0.5 text-[12px] sm:text-[11px] font-semibold rounded bg-brand-gold text-white tabular-nums shrink-0">
                         {unreadCount}
                       </span>
                     )}
                   </div>
-                  <p className="text-[13px] sm:text-[11px] text-gray-500">
+                  <p className="text-[12px] sm:text-[11px] text-gray-500 truncate">
                     Click pe o notificare pentru a deschide detaliul direct
                   </p>
                 </div>
@@ -270,41 +270,42 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowSystemComposer((prev) => !prev)}
-                    className={`p-2 rounded-lg transition-colors cursor-pointer ${
+                    className={`p-2 rounded-md transition-colors cursor-pointer ${
                       showSystemComposer
                         ? "bg-brand-navy text-white"
-                        : "text-gray-500 hover:text-brand-navy hover:bg-gray-100"
+                        : "text-gray-400 hover:text-gray-700 hover:bg-gray-100"
                     }`}
                     title="Trimite notificare Sistem"
                   >
-                    <ShieldAlert size={16} />
+                    <ShieldAlert size={15} />
                   </button>
                 )}
                 {unreadCount > 0 && (
                   <button
                     type="button"
                     onClick={() => void handleMarkAllAsRead()}
-                    className="p-2 rounded-lg text-gray-500 hover:text-brand-navy hover:bg-gray-100 transition-colors cursor-pointer"
+                    className="p-2 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
                     title="Marchează toate ca citite"
                   >
-                    <CheckCheck size={16} />
+                    <CheckCheck size={15} />
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={openSettings}
-                  className="p-2 rounded-lg text-gray-500 hover:text-brand-navy hover:bg-gray-100 transition-colors cursor-pointer"
+                  className="p-2 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
                   title="Setări notificări"
                 >
-                  <Sliders size={16} />
+                  <Sliders size={15} />
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="p-2 rounded-lg text-gray-400 hover:text-brand-navy hover:bg-gray-100 transition-colors cursor-pointer"
-                  aria-label="Închide notificările"
+                  className="p-2 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer focus:outline-none"
+                  title="Închide meniul"
+                  aria-label="Închide meniul"
                 >
-                  <X size={18} />
+                  <X size={15} />
                 </button>
               </div>
             </div>

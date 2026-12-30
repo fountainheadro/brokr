@@ -69,25 +69,43 @@ export const OrgTopBar: React.FC<OrgTopBarProps> = ({
       )}
 
       {/* Right: Actions, Notifications, User */}
-      <div className="flex items-center gap-3 shrink-0">
+      <div className="flex items-center h-full gap-3 shrink-0">
         {rightActions}
 
         {onNotificationClick && (
-          <div className="relative">
-            <AtmButton
-              variant="icon"
-              size="sm"
+          <>
+            <button
+              type="button"
               onClick={onNotificationClick}
               aria-label="Notificări"
+              className="flex md:hidden h-full aspect-square items-center justify-center border-l border-gray-200 bg-white text-gray-600 hover:text-brand-navy hover:bg-gray-50 cursor-pointer transition-colors shrink-0 focus:outline-none relative"
             >
-              <Bell size={15} />
-            </AtmButton>
-            {notificationCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white font-mono text-[11px] sm:text-[9px] font-bold flex items-center justify-center ring-2 ring-white tabular-nums">
-                {notificationCount > 9 ? "9+" : notificationCount}
+              <span className="relative inline-flex items-center justify-center">
+                <Bell size={16} className="shrink-0 block" />
+                {notificationCount > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-500 text-white font-mono text-[10px] font-bold flex items-center justify-center ring-2 ring-white tabular-nums">
+                    {notificationCount > 9 ? "9+" : notificationCount}
+                  </span>
+                )}
               </span>
-            )}
-          </div>
+            </button>
+
+            <div className="relative hidden md:block">
+              <AtmButton
+                variant="icon"
+                size="sm"
+                onClick={onNotificationClick}
+                aria-label="Notificări"
+              >
+                <Bell size={15} />
+              </AtmButton>
+              {notificationCount > 0 && (
+                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white font-mono text-[11px] sm:text-[9px] font-bold flex items-center justify-center ring-2 ring-white tabular-nums">
+                  {notificationCount > 9 ? "9+" : notificationCount}
+                </span>
+              )}
+            </div>
+          </>
         )}
 
         {userMenu}

@@ -678,6 +678,11 @@ export function buildPropertySummary(lead: Lead): MatchingWorkspacePropertySumma
       crmLoc.publicareLocalizare ||
       crmLoc.locationPublishMode
   );
+  const sector =
+    cleanSingleText(criteria.sector) ||
+    cleanSingleText((lead as any).sector) ||
+    cleanSingleText(crmLoc.sector) ||
+    "";
   const strada =
     cleanSingleText(criteria.strada) ||
     cleanSingleText((lead as any).strada) ||
@@ -709,6 +714,7 @@ export function buildPropertySummary(lead: Lead): MatchingWorkspacePropertySumma
     ...(agentId ? { agentId } : {}),
     agentName: resolveLeadAgentName(lead),
     city,
+    ...(sector ? { sector } : {}),
     zone,
     zoneList,
     latitude,

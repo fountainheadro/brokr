@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import { Upload, Plus, Link as LinkIcon, X, Image as ImageIcon } from "lucide-react";
 import {
   getBuildingTypeFormLabels,
+  TVA_OPTIONS,
   type PropertyCriteriaFormState,
 } from "../../../core/crm/cfg_property-criteria";
 import { AccordionSection } from "../../molecules/common/mol_criteria-form-controls";
@@ -193,13 +194,19 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
           <div className="grid grid-cols-1 gap-3">
             <div>
               <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">TVA</label>
-              <input
-                type="text"
+              <select
                 value={state.tva}
                 onChange={(e) => setField("tva", e.target.value)}
-                placeholder="ex. Scutit de TVA / + TVA"
-                className={inputClass}
-              />
+                disabled={disabled}
+                className={selectClass}
+              >
+                <option value="">Selectează...</option>
+                {TVA_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
             </div>
 
             {!hideComision && (
@@ -222,13 +229,19 @@ export const CriteriaPricingIntroSections: React.FC<CriteriaPricingIntroSections
             <div className="grid grid-cols-1 gap-3">
               <div>
                 <label className="block text-[13px] sm:text-[11px] font-semibold text-gray-700 mb-1">TVA</label>
-                <input
-                  type="text"
+                <select
                   value={state.tva}
                   onChange={(e) => setField("tva", e.target.value)}
-                  placeholder="ex. Scutit de TVA / + TVA"
-                  className={inputClass}
-                />
+                  disabled={disabled}
+                  className={selectClass}
+                >
+                  <option value="">Selectează...</option>
+                  {TVA_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div>

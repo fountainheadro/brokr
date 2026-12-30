@@ -293,13 +293,14 @@ export function buildLeadPayloadFromCriteria(params: {
     locatorProfilFlexibilitateNegociere: state.locatorProfilFlexibilitateNegociere.trim(),
     locatorProfilObservatii: state.locatorProfilObservatii.trim(),
     ...(!isProperty && role === "Chirias" ? { profil: [...state.chiriasDoritProfil] } : {}),
-    cumparatorDoritTipFinantare: state.cumparatorDoritTipFinantare,
+    cumparatorDoritTipFinantare: [...state.cumparatorDoritTipFinantare],
     cumparatorDoritSumaCash: state.cumparatorDoritSumaCash.trim(),
     cumparatorDoritSumaCredit: state.cumparatorDoritSumaCredit.trim(),
     cumparatorDoritStadiuFinantare: state.cumparatorDoritStadiuFinantare,
-    cumparatorDoritPlata: state.cumparatorDoritTipFinantare
-      ? [state.cumparatorDoritTipFinantare]
-      : [...state.cumparatorDoritPlata],
+    cumparatorDoritPlata:
+      state.cumparatorDoritTipFinantare.length > 0
+        ? [...state.cumparatorDoritTipFinantare]
+        : [...state.cumparatorDoritPlata],
     cumparatorDoritTip: state.cumparatorDoritTip,
     cumparatorDoritTermenEliberare: state.cumparatorDoritTermenEliberare.trim(),
     cumparatorDoritObservatii: state.cumparatorDoritObservatii.trim(),

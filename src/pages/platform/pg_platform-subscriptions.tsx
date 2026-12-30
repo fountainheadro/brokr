@@ -369,6 +369,8 @@ export const PgPlatformSubscriptions: React.FC = () => {
               activeId={statusFilter}
               onSelect={setStatusFilter}
               className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0"
+              mobileDropdown
+              mobileAriaLabel="Filtrează abonamentele după status"
             />
             <button
               type="button"

@@ -293,6 +293,18 @@ const BUCHAREST_ZONE_CENTROIDS: Record<string, GeoPoint> = {
   "sud vest": { lat: 44.412, lng: 26.052 },
 };
 
+export function lookupBucharestZoneOnlyCentroid(zone?: string): GeoPoint | null {
+  const zKey = normalizeGeoKey(zone || "");
+  if (!zKey) return null;
+  if (BUCHAREST_ZONE_CENTROIDS[zKey]) return BUCHAREST_ZONE_CENTROIDS[zKey];
+  for (const [k, pt] of Object.entries(BUCHAREST_ZONE_CENTROIDS)) {
+    if (k.length >= 4 && (zKey.includes(k) || k.includes(zKey))) {
+      return pt;
+    }
+  }
+  return null;
+}
+
 export function lookupGeoCentroid(zone?: string, city?: string): GeoPoint | null {
   const zKey = normalizeGeoKey(zone || "");
   if (zKey) {

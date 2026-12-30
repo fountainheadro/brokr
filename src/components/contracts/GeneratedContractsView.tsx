@@ -782,6 +782,8 @@ export const GeneratedContractsView: React.FC<GeneratedContractsViewProps> = ({
           onSelect={setSelectedStatus}
           weight="medium"
           className="flex items-center gap-2"
+          mobileDropdown
+          mobileAriaLabel="Filtrează contractele după status"
         />
       </MolPageSubmenuBar>
 

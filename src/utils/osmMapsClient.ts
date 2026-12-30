@@ -186,6 +186,51 @@ export async function geocodeOsmAddress(
   }
 }
 
+export interface PropertyMapResolveInput {
+  id: string;
+  city?: string;
+  sector?: string;
+  zone?: string;
+  street?: string;
+  number?: string;
+  bloc?: string;
+}
+
+export interface PropertyMapResolveResult {
+  id: string;
+  lat: number;
+  lng: number;
+  precision: "exact" | "interpolated" | "street" | "zone" | "city";
+  label?: string;
+}
+
+export async function resolvePropertiesMapBatch(
+  items: ReadonlyArray<PropertyMapResolveInput>,
+  signal?: AbortSignal
+): Promise<PropertyMapResolveResult[] | null> {
+  if (!items.length || signal?.aborted) return [];
+  try {
+    const headers = await buildMapsAuthHeaders();
+    if (signal?.aborted) return null;
+    const res = await fetch("/api/maps/resolve-properties", {
+      method: "POST",
+      headers: {
+        ...headers,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ items }),
+      signal,
+    });
+    if (signal?.aborted || !res.ok) return null;
+    const payload = await res.json();
+    const list = payload?.data?.resolved;
+    return Array.isArray(list) ? list : [];
+  } catch (err: any) {
+    if (signal?.aborted || err?.name === "AbortError") return null;
+    return null;
+  }
+}
+
 /**
  * Enriches an OSM-resolved pin with the Super Admin Unified H3 Res 10 city grid
  * (authoritative Neighborhood, Sector, Micro-zones, Water/Barrier warning, Priveliște,

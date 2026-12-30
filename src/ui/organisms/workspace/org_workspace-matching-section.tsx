@@ -538,6 +538,8 @@ export const OrgWorkspaceMatchingSection: React.FC<OrgWorkspaceMatchingSectionPr
               activeId={activeTab}
               onSelect={onSelectTab}
               tabs={tabs}
+              mobileDropdown
+              mobileAriaLabel="Filtrează potrivirile după status"
             />
 
             <div

@@ -453,7 +453,7 @@ export interface PropertyCriteriaData {
   locatorProfilFlexibilitateNegociere?: string;
   locatorProfilObservatii?: string;
   // Profil cumpărător (Vânzări -> Proprietăți / Intern)
-  cumparatorDoritTipFinantare?: string;
+  cumparatorDoritTipFinantare?: string | string[];
   cumparatorDoritSumaCash?: string;
   cumparatorDoritSumaCredit?: string;
   cumparatorDoritStadiuFinantare?: string;

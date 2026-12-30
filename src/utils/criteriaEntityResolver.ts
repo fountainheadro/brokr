@@ -307,9 +307,28 @@ export function deriveDomainExtraCriteriaFields(lead: Lead) {
       cf?.locatorProfilFlexibilitateNegociere ?? ""
     ).trim(),
     locatorProfilObservatii: String(cf?.locatorProfilObservatii ?? "").trim(),
-    cumparatorDoritTipFinantare: String(
-      cf?.cumparatorDoritTipFinantare ?? cumparatorDoritPlata[0] ?? ""
-    ).trim(),
+    cumparatorDoritTipFinantare: (() => {
+      const raw = cf?.cumparatorDoritTipFinantare;
+      const list = Array.isArray(raw)
+        ? raw.map((v) => String(v).trim()).filter(Boolean)
+        : typeof raw === "string" && raw.trim()
+          ? raw
+              .split(",")
+              .map((v) => v.trim())
+              .filter(Boolean)
+          : cumparatorDoritPlata;
+      const out: string[] = [];
+      for (const item of list) {
+        const lower = item.toLowerCase();
+        if (lower.startsWith("mixt")) {
+          if (!out.includes("Cash")) out.push("Cash");
+          if (!out.includes("Credit ipotecar")) out.push("Credit ipotecar");
+        } else if (!out.includes(item)) {
+          out.push(item);
+        }
+      }
+      return out;
+    })(),
     cumparatorDoritSumaCash: String(cf?.cumparatorDoritSumaCash ?? "").trim(),
     cumparatorDoritSumaCredit: String(cf?.cumparatorDoritSumaCredit ?? "").trim(),
     cumparatorDoritStadiuFinantare: String(cf?.cumparatorDoritStadiuFinantare ?? "").trim(),

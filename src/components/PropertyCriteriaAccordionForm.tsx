@@ -25,6 +25,11 @@ import {
 import { CriteriaImobilSection } from "../ui/organisms/criteria-form/org_criteria-building-section";
 import { CriteriaLocalizareSection } from "../ui/organisms/criteria-form/org_criteria-localizare-section";
 import { CriteriaLocationSections } from "../ui/organisms/criteria-form/org_criteria-location-sections";
+import { AccordionSection } from "../ui/molecules/common/mol_criteria-form-controls";
+import {
+  ChiriasDoritFormFields,
+  CumparatorDoritFormFields,
+} from "./DomainExtraSections";
 
 export { TagMultiSelect, type TagMultiSelectProps };
 export type {
@@ -182,6 +187,67 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
         onAutoEditHandled={handlers.handleAutoEditHandled}
       />
 
+      {isPropertyInternal && (
+        <>
+          {isChirias ? (
+            <AccordionSection
+              title="Profil chiriaș"
+              isOpen={handlers.isSectionOpen("chiriasDorit")}
+              onToggle={() => handlers.toggleSection("chiriasDorit")}
+            >
+              <ChiriasDoritFormFields
+                values={{
+                  chiriasDoritProfil: state.chiriasDoritProfil,
+                  chiriasDoritCategoriiEvitat: state.chiriasDoritCategoriiEvitat,
+                  chiriasDoritAnimale: state.chiriasDoritAnimale,
+                  chiriasDoritFumatori: state.chiriasDoritFumatori,
+                  chiriasDoritObservatii: state.chiriasDoritObservatii,
+                }}
+                profilLabel="Categorii dorite"
+                hideCategoriiEvitat={false}
+                onChange={(key, val) =>
+                  handlers.setField(key, val as PropertyCriteriaFormState[typeof key])
+                }
+                disabled={disabled}
+              />
+            </AccordionSection>
+          ) : (
+            <AccordionSection
+              title="Profil cumpărător"
+              isOpen={handlers.isSectionOpen("cumparatorDorit")}
+              onToggle={() => handlers.toggleSection("cumparatorDorit")}
+            >
+              <CumparatorDoritFormFields
+                values={{
+                  cumparatorDoritTipFinantare: state.cumparatorDoritTipFinantare,
+                  cumparatorDoritSumaCash: state.cumparatorDoritSumaCash,
+                  cumparatorDoritSumaCredit: state.cumparatorDoritSumaCredit,
+                  cumparatorDoritStadiuFinantare: state.cumparatorDoritStadiuFinantare,
+                }}
+                onChange={(key, val) =>
+                  handlers.setField(key, val as PropertyCriteriaFormState[typeof key])
+                }
+                disabled={disabled}
+              />
+            </AccordionSection>
+          )}
+
+          <CriteriaNotesMediaSections
+            notes={state.notes}
+            manualPhotos={state.manualPhotos}
+            selectedPublishingPortals={state.selectedPublishingPortals}
+            publishingPortalOptions={state.publishingPortalOptions}
+            disabled={disabled}
+            isPropertyInternal={false}
+            notesTitle="Note"
+            isSectionOpen={handlers.isSectionOpen}
+            toggleSection={handlers.toggleSection}
+            onChangeNotes={handlers.handleChangeNotes}
+            onChangePhotos={handlers.handleChangePhotos}
+          />
+        </>
+      )}
+
       <CriteriaPricingIntroSections
         state={state}
         disabled={disabled}
@@ -199,20 +265,6 @@ export const PropertyCriteriaAccordionForm: React.FC<PropertyCriteriaAccordionFo
 
       {isPropertyInternal ? (
         <>
-          <CriteriaNotesMediaSections
-            notes={state.notes}
-            manualPhotos={state.manualPhotos}
-            selectedPublishingPortals={state.selectedPublishingPortals}
-            publishingPortalOptions={state.publishingPortalOptions}
-            disabled={disabled}
-            isPropertyInternal={false}
-            notesTitle="Note"
-            isSectionOpen={handlers.isSectionOpen}
-            toggleSection={handlers.toggleSection}
-            onChangeNotes={handlers.handleChangeNotes}
-            onChangePhotos={handlers.handleChangePhotos}
-          />
-
           <CriteriaImobilSection
             state={state}
             disabled={disabled}

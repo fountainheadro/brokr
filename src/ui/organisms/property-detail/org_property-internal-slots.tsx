@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import { BadgePercent, Copy, FileText } from "lucide-react";
 import toast from "react-hot-toast";
 import { CHIRIAS_DORIT_DURATA_OPTIONS } from "../../../components/DomainExtraSections";
+import { TVA_OPTIONS } from "../../../core/crm/cfg_property-criteria";
 import { AutoResizeTextarea } from "../../../components/AutoResizeTextarea";
 import { copyTextToClipboard } from "../../../utils/clipboardUtils";
 import { AttributeRow } from "../../molecules/common/mol_attribute-row";
@@ -84,6 +85,7 @@ export const OrgPropertyPretConditiiCard: React.FC<OrgPropertyPretConditiiCardPr
         numericOnly?: boolean;
         inputType?: "text" | "date";
         min?: string;
+        emptyOptionLabel?: string;
       }
     ) => {
       const originalVal = values?.[label] ?? fallbackVal;
@@ -119,6 +121,7 @@ export const OrgPropertyPretConditiiCard: React.FC<OrgPropertyPretConditiiCardPr
           onEditChange={(newVal) => onFieldChange(label, newVal)}
           isLast={isLast}
           options={options}
+          emptyOptionLabel={extra?.emptyOptionLabel}
           fieldId={extra?.fieldId}
           validationIssues={extra?.validationIssues}
           numericOnly={extra?.numericOnly}
@@ -131,7 +134,7 @@ export const OrgPropertyPretConditiiCard: React.FC<OrgPropertyPretConditiiCardPr
     return (
       <div
         id="sec-pret-conditii"
-        className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-2xs font-sans scroll-mt-[104px] h-full flex flex-col"
+        className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-2xs font-sans scroll-mt-[104px]"
       >
         <div className="px-5 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between select-none">
           <div className="flex items-center gap-3">
@@ -151,7 +154,7 @@ export const OrgPropertyPretConditiiCard: React.FC<OrgPropertyPretConditiiCardPr
           />
         </div>
 
-        <div className="p-5 flex-1 content-start grid grid-cols-1 md:grid-cols-2 gap-4 font-sans">
+        <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4 font-sans">
           {isRent ? (
             <>
               {renderRow("Preț", formattedPrice, false, undefined, {
@@ -177,7 +180,9 @@ export const OrgPropertyPretConditiiCard: React.FC<OrgPropertyPretConditiiCardPr
                 validationIssues: fieldIssues?.price,
                 numericOnly: true,
               })}
-              {renderRow("TVA", "Scutit de TVA / conform legislației în vigoare")}
+              {renderRow("TVA", "", false, [...TVA_OPTIONS], {
+                emptyOptionLabel: "Selectează...",
+              })}
               {renderRow("Situație juridică", "Fara probleme")}
               {renderRow("Disponibilitate", "", false, undefined, {
                 inputType: "date",

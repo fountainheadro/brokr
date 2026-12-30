@@ -262,10 +262,10 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
         )}
 
         <MolPageSubmenuBar variant="detail" surface="muted" className="select-none z-20">
-          <div className="flex items-center gap-2.5 flex-1 min-w-0 overflow-x-auto no-scrollbar">
+          <div className="flex items-center gap-2.5 flex-1 h-full min-w-0 overflow-x-auto no-scrollbar">
             {submenuLeftContent}
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 h-full shrink-0">
             <MolSubmenuOverflowMenu items={overflowItems} />
 
             {onAddActivity && (
@@ -273,7 +273,7 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
                 type="button"
                 onClick={onAddActivity}
                 aria-label="Adaugă activitate pentru această proprietate"
-                className="h-[32px] sm:h-7 w-[32px] sm:w-auto px-0 sm:px-3 inline-flex items-center justify-center sm:gap-2 text-[13px] sm:text-xs font-medium bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs group"
+                className="h-full aspect-square sm:aspect-auto px-0 sm:px-2.5 inline-flex items-center justify-center sm:gap-2 text-[13px] sm:text-xs font-medium bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs group"
                 title="Adaugă activitate pentru această proprietate"
               >
                 <Plus size={13} className="text-brand-gold" />

@@ -5,10 +5,8 @@ import {
   Check,
   ClipboardList,
   Inbox,
-  MessageSquare,
   Plus,
   RadioTower,
-  Share2,
   X,
 } from "lucide-react";
 import { toast } from "react-hot-toast";
@@ -125,12 +123,10 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
     personal,
     generatedContracts,
     agencyName = "",
-    copiedShareId,
     onCloseLeadDetails,
     onCloseContactDetails,
     onCloseStaffDetails,
     onCloseContractDetails,
-    onCopyShareLink,
     onSaveDetails,
     onUpdateField,
     onUpdateStatus,
@@ -272,9 +268,9 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                 onBack={handleBackFromHeader}
                 backTitle={isEditingDetails ? "Înapoi la prezentare" : "Înapoi"}
                 centerSlot={
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1 px-4">
+                  <div className="flex items-center gap-2 min-w-0 flex-1 h-full py-2 px-2">
                     {internalId && (
-                      <span className="table-id-badge shrink-0 select-text">
+                      <span className="table-id-badge h-full !py-0 !px-3 sm:!px-2 shrink-0 select-text">
                         {isCerere ? (
                           <ClipboardList size={11} className="text-gray-400 shrink-0" />
                         ) : isClientLead ? (
@@ -298,88 +294,26 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                 }
                 rightSlot={
                   isEditingDetails ? (
-                    <div className="flex items-center px-4 h-full shrink-0">
-                      <span className="text-[12px] sm:text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-50 text-brand-gold border border-brand-gold/30 shrink-0 leading-none">
+                    <div className="flex items-center py-2 px-2 h-full shrink-0">
+                      <span className="inline-flex items-center h-full text-[12px] sm:text-[10px] font-semibold uppercase tracking-wider px-3 sm:px-2 rounded bg-amber-50 text-brand-gold border border-brand-gold/30 shrink-0 leading-none">
                         Mod editare
                       </span>
                     </div>
-                  ) : (
-                    <div className="flex items-center gap-2.5 px-4 h-full shrink-0">
-                      {(() => {
-                        const primaryContact = selectedLeadContacts[0];
-                        const primaryContactName = primaryContact
-                          ? `${primaryContact.firstName || ""} ${primaryContact.lastName || ""}`.trim() ||
-                            primaryContact.company ||
-                            primaryContact.companyDetails?.denumireSocietate ||
-                            ""
-                          : "";
-                        const resolvedPhone = (
-                          selectedLead.ownerPhone ||
-                          primaryContact?.phone ||
-                          primaryContact?.companyDetails?.telefonCompanie ||
-                          ""
-                        ).trim();
-                        if (!resolvedPhone || !onOpenWhatsAppChat) return null;
-                        return (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onOpenWhatsAppChat({
-                                phone: resolvedPhone,
-                                contactName:
-                                  primaryContactName ||
-                                  selectedLead.ownerName ||
-                                  detailHeaderTitle,
-                                contactId: primaryContact?.id || null,
-                                contactCode: primaryContact?.contactId || null,
-                                leadId: isLeadOrCerere ? selectedLead.id || null : null,
-                                propertyId: !isLeadOrCerere
-                                  ? selectedLead.propertyId || selectedLead.id || null
-                                  : null,
-                              })
-                            }
-                            className="h-[40px] w-[40px] sm:h-8 sm:w-auto px-0 sm:px-2.5 rounded-md border border-gray-200 bg-white hover:bg-brand-navy hover:text-white hover:border-brand-navy text-brand-navy text-[14px] sm:text-[12px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
-                            title={`Scrie pe WhatsApp către ${resolvedPhone}`}
-                          >
-                            <MessageSquare size={13} className="text-brand-gold shrink-0" />
-                            <span className="hidden sm:inline">WhatsApp</span>
-                          </button>
-                        );
-                      })()}
-                      {selectedLead.id && !isLeadOrCerere && (
-                        <button
-                          type="button"
-                          onClick={() => void onCopyShareLink(selectedLead)}
-                          className="h-[40px] sm:h-8 w-[40px] sm:w-8 rounded-md border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 text-gray-600 hover:text-brand-navy flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                          title={
-                            getRecordTransactionSection(selectedLead) === "Inchiriere"
-                              ? "Copiază link public de prezentare (fără date locator)"
-                              : "Copiază link public de prezentare (fără date proprietar)"
-                          }
-                          aria-label="Distribuie"
-                        >
-                          {copiedShareId === selectedLead.id ? (
-                            <Check size={14} className="text-emerald-600" />
-                          ) : (
-                            <Share2 size={14} />
-                          )}
-                        </button>
-                      )}
-                      {detailRoleLabel && (
-                        <span className="table-id-badge shrink-0">
-                          {detailRoleLabel}
-                        </span>
-                      )}
+                  ) : detailRoleLabel ? (
+                    <div className="flex items-center gap-2 py-2 px-2 h-full shrink-0">
+                      <span className="table-id-badge h-full !py-0 !px-3 sm:!px-2 shrink-0">
+                        {detailRoleLabel}
+                      </span>
                     </div>
-                  )
+                  ) : undefined
                 }
                 trailingSlot={
                   isEditingDetails ? (
-                    <div className="flex items-center sm:items-stretch gap-1.5 sm:gap-0 px-2 sm:px-0 h-full shrink-0 border-l border-gray-200">
+                    <div className="flex items-center gap-2 py-2 px-2 h-full shrink-0 border-l border-gray-200">
                       <button
                         type="button"
                         onClick={handleCancelEdit}
-                        className="h-[40px] sm:h-full px-3 sm:px-4 rounded-md sm:rounded-none border border-gray-200 sm:border-0 sm:border-r sm:border-gray-200 flex items-center gap-2 bg-white hover:bg-gray-50 text-gray-600 hover:text-gray-900 text-[13px] sm:text-xs font-semibold transition-colors cursor-pointer"
+                        className="h-full px-3 sm:px-2.5 rounded-md border border-gray-200 flex items-center gap-1.5 bg-white hover:bg-gray-50 text-gray-600 hover:text-gray-900 text-[13px] sm:text-xs font-semibold transition-colors cursor-pointer"
                       >
                         <X size={14} className="text-gray-400" />
                         <span>Cancel</span>
@@ -387,7 +321,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                       <button
                         type="button"
                         onClick={() => void editFormSaveRef.current?.()}
-                        className="h-[40px] sm:h-full px-3 sm:px-4 rounded-md sm:rounded-none bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                        className="h-full px-3 sm:px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                         title="Salvează modificările și revino la prezentare"
                       >
                         <Check size={14} className="text-brand-gold" />
@@ -446,7 +380,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                         }
                       }}
                     />
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-2 h-full shrink-0">
                       <MolSubmenuOverflowMenu items={leadOrCerereOverflowItems} />
                       <button
                         type="button"
@@ -456,7 +390,7 @@ export const OrgWorkspaceDetailLayer: React.FC<OrgWorkspaceDetailLayerProps> = R
                             ? "Adaugă activitate pentru această cerere"
                             : "Adaugă activitate pentru acest lead"
                         }
-                        className="h-[32px] sm:h-7 w-[32px] sm:w-auto px-0 sm:px-3 inline-flex items-center justify-center sm:gap-2 text-[13px] sm:text-xs font-medium bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs group"
+                        className="h-full aspect-square sm:aspect-auto px-0 sm:px-2.5 inline-flex items-center justify-center sm:gap-2 text-[13px] sm:text-xs font-medium bg-brand-navy hover:bg-brand-navy-hover text-white rounded-md transition-colors cursor-pointer shrink-0 shadow-xs group"
                         title={
                           isCerere
                             ? "Adaugă activitate pentru această cerere"

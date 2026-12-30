@@ -144,8 +144,7 @@ export function buildInitialPresentationSections(params: {
       "TVA":
         savedPretCond["TVA"] ??
         saved.tranzactie?.["TVA"] ??
-        (pickNonEmpty(pretDetalii?.tva, cfGeneral?.tva) ||
-          "Scutit de TVA / conform legislației în vigoare"),
+        pickNonEmpty(pretDetalii?.tva, cfGeneral?.tva),
       "Situație juridică":
         savedPretCond["Situație juridică"] ??
         saved.acte?.["Situație juridică"] ??
@@ -342,8 +341,7 @@ export function buildInitialPresentationSections(params: {
     tranzactie: {
       ...(saved.tranzactie || {}),
       "Preț": formattedPrice,
-      "TVA":
-        saved.tranzactie?.["TVA"] || "Scutit de TVA / conform legislației în vigoare",
+      "TVA": saved.tranzactie?.["TVA"] || "",
       "Comision": saved.tranzactie?.["Comision"] || defaultCommission,
     },
   };

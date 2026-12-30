@@ -245,6 +245,8 @@ export const PgPlatformApprovals: React.FC = () => {
             tabs={tabs}
             activeId={statusFilter}
             onSelect={setStatusFilter}
+            mobileDropdown
+            mobileAriaLabel="Filtrează cererile de aprobare după status"
           />
           <div className="relative w-full sm:w-64">
             <Search

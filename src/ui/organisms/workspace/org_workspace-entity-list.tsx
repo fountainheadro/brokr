@@ -663,18 +663,24 @@ export const OrgWorkspaceEntityList: React.FC<OrgWorkspaceEntityListProps> = Rea
               activeId={activeLeadStatusTab}
               onSelect={onSelectLeadStatusTab}
               tabs={leadStatusTabItems}
+              mobileDropdown
+              mobileAriaLabel="Filtrează lead-urile după status"
             />
           ) : activeSidebarItem === "Cereri" ? (
             <MolSubmenuTabs<CererePipelineStatus>
               activeId={activeCerereStatusTab}
               onSelect={onSelectCerereStatusTab}
               tabs={cerereStatusTabItems}
+              mobileDropdown
+              mobileAriaLabel="Filtrează cererile după status"
             />
           ) : (
             <MolSubmenuTabs<PropertyStageTab>
               activeId={activePropertyStageTab}
               onSelect={onSelectPropertyStageTab}
               tabs={propertyStageTabItems}
+              mobileDropdown
+              mobileAriaLabel="Filtrează proprietățile după status"
             />
           )}
 

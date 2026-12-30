@@ -23,6 +23,7 @@ export const MolPageSubmenuBar: React.FC<MolPageSubmenuBarProps> = ({
   leftSlot,
   rightSlot,
   surface = "transparent",
+  variant = "default",
   className = "",
   children,
 }) => {
@@ -34,10 +35,11 @@ export const MolPageSubmenuBar: React.FC<MolPageSubmenuBarProps> = ({
         : "bg-transparent";
 
   const heightClass = "h-[48px] min-h-[48px] max-h-[48px] sm:h-12 sm:min-h-12 sm:max-h-12";
+  const paddingClass = variant === "detail" ? "py-2 px-2" : "px-4 sm:px-6";
 
   return (
     <div
-      className={`${bgClass} border-b border-gray-200 shrink-0 px-4 sm:px-6 ${heightClass} box-border flex items-center justify-between gap-3 overflow-hidden ${className}`.trim()}
+      className={`${bgClass} border-b border-gray-200 shrink-0 ${paddingClass} ${heightClass} box-border flex items-center justify-between gap-2 overflow-hidden ${className}`.trim()}
     >
       {children ?? (
         <>

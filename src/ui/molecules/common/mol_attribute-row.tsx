@@ -16,6 +16,7 @@ export interface AttributeRowProps {
   onEditChange?: (val: string) => void;
   multiline?: boolean;
   options?: string[];
+  emptyOptionLabel?: string;
   isPublicShared?: boolean;
   fieldId?: string;
   validationIssues?: PortalValidationIssue[];
@@ -35,6 +36,7 @@ export const AttributeRow: React.FC<AttributeRowProps> = React.memo(
     onEditChange,
     multiline = false,
     options,
+    emptyOptionLabel,
     isPublicShared = false,
     fieldId,
     validationIssues,
@@ -68,19 +70,25 @@ export const AttributeRow: React.FC<AttributeRowProps> = React.memo(
 
     let matchedValue = rawEdit;
     if (options && options.length > 0) {
-      const found = options.find((opt) => opt.toLowerCase() === rawEdit.toLowerCase());
-      if (found) {
-        matchedValue = found;
+      if (emptyOptionLabel !== undefined && !rawEdit.trim()) {
+        matchedValue = "";
       } else {
-        const partial = options.find(
-          (opt) =>
-            rawEdit.toLowerCase().includes(opt.toLowerCase()) ||
-            opt
-              .toLowerCase()
-              .replace(/[ăâ]/g, "a")
-              .includes(rawEdit.toLowerCase().replace(/[ăâ]/g, "a"))
-        );
-        matchedValue = partial || options[0];
+        const found = options.find((opt) => opt.toLowerCase() === rawEdit.toLowerCase());
+        if (found) {
+          matchedValue = found;
+        } else if (emptyOptionLabel !== undefined) {
+          matchedValue = "";
+        } else {
+          const partial = options.find(
+            (opt) =>
+              rawEdit.toLowerCase().includes(opt.toLowerCase()) ||
+              opt
+                .toLowerCase()
+                .replace(/[ăâ]/g, "a")
+                .includes(rawEdit.toLowerCase().replace(/[ăâ]/g, "a"))
+          );
+          matchedValue = partial || options[0];
+        }
       }
     }
 
@@ -146,6 +154,11 @@ export const AttributeRow: React.FC<AttributeRowProps> = React.memo(
                 onBlur={() => setIsFocused(false)}
                 className={`w-full !h-[48px] sm:!h-9 !pl-2 !pr-7 !py-0 rounded-md border text-[14px] sm:text-[12px] leading-5 font-sans font-normal outline-none shadow-none cursor-pointer appearance-none transition-colors ${focusBoxClasses}`}
               >
+                {emptyOptionLabel !== undefined && (
+                  <option value="" className="bg-white text-gray-500 font-sans font-normal">
+                    {emptyOptionLabel}
+                  </option>
+                )}
                 {options.map((opt) => (
                   <option
                     key={opt}

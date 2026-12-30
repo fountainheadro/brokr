@@ -1378,6 +1378,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             }
           }}
           className="flex items-center gap-2 shrink-0"
+          mobileDropdown
+          mobileAriaLabel="Filtrează activitățile după status"
         />
 
         {/* Center/Right: Active Filter Tags + Period Navigation + Main Filter Button (rightmost) */}
