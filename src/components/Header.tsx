@@ -45,6 +45,8 @@ interface HeaderProps {
   onSelectActivity?: (activity: Activity) => void;
   searchQuery?: string;
   onSearchChange?: (query: string) => void;
+  /** Optional contextual search bar slot (used by Administrativ workspace) */
+  customSearchSlot?: React.ReactNode;
 }
 
 export const Header: React.FC<HeaderProps> = React.memo(
@@ -59,6 +61,7 @@ export const Header: React.FC<HeaderProps> = React.memo(
     onSelectActivity,
     searchQuery = "",
     onSearchChange,
+    customSearchSlot,
   }) => {
     const [currentUser, setCurrentUser] = useState<any>(auth.currentUser);
     const { tenant, membership, tenantContext, hasModule } = useTenantContext();
@@ -110,16 +113,18 @@ export const Header: React.FC<HeaderProps> = React.memo(
               </button>
             )}
 
-            <OrgHeaderGlobalSearch
-              searchQuery={searchQuery}
-              onSearchChange={onSearchChange}
-              onSelectLead={onSelectLead}
-              onSelectContact={onSelectContact}
-              onSelectPersonal={onSelectPersonal}
-              onSelectDocument={onSelectDocument}
-              onSelectTour={onSelectTour}
-              onSelectActivity={onSelectActivity}
-            />
+            {customSearchSlot ?? (
+              <OrgHeaderGlobalSearch
+                searchQuery={searchQuery}
+                onSearchChange={onSearchChange}
+                onSelectLead={onSelectLead}
+                onSelectContact={onSelectContact}
+                onSelectPersonal={onSelectPersonal}
+                onSelectDocument={onSelectDocument}
+                onSelectTour={onSelectTour}
+                onSelectActivity={onSelectActivity}
+              />
+            )}
 
             <div className="flex items-center h-full shrink-0">
               <button

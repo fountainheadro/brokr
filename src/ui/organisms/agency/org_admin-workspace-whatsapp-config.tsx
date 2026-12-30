@@ -5,7 +5,6 @@ import {
   Copy,
   FileText,
   Loader2,
-  MessageSquare,
   Phone,
   Plus,
   RefreshCw,
@@ -21,7 +20,12 @@ import {
   type WhatsAppTemplate,
 } from "../../../core/whatsapp/typ_whatsapp";
 
-export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
+export interface OrgAdministrativWhatsAppConfigProps {
+  focusSectionRequest?: { anchorId: string; requestId: number } | null;
+}
+
+export const OrgAdministrativWhatsAppConfig: React.FC<OrgAdministrativWhatsAppConfigProps> =
+  React.memo(({ focusSectionRequest = null }) => {
   const [data, setData] = useState<WhatsAppConfigResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -62,6 +66,15 @@ export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
   useEffect(() => {
     void loadConfig();
   }, [loadConfig]);
+
+  useEffect(() => {
+    if (!focusSectionRequest?.anchorId || isLoading) return;
+    window.setTimeout(() => {
+      document
+        .getElementById(focusSectionRequest.anchorId)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
+  }, [focusSectionRequest, isLoading]);
 
   const webhookUrl =
     typeof window !== "undefined"
@@ -166,41 +179,31 @@ export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
   const isLive = runtime?.mode === "live_meta";
 
   return (
-    <main className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-gray-50">
-      <div className="max-w-4xl mx-auto space-y-6">
-        {/* Header Card */}
-        <section className="bg-white border border-gray-200 rounded-xl p-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-lg bg-brand-navy/5 text-brand-navy flex items-center justify-center shrink-0">
-                <MessageSquare size={19} className="text-brand-gold" />
-              </div>
-              <div>
-                <h1 className="font-title text-[18px] sm:text-lg font-semibold text-brand-navy">
-                  WhatsApp Business Cloud API
-                </h1>
-                <p className="text-[15px] sm:text-[13px] text-gray-500 mt-0.5">
-                  Conectează numărul agenției ({displayPhone}) la Meta WhatsApp Business Cloud API
-                  pentru conversații bidirecționale direct în CRM.
-                </p>
-              </div>
-            </div>
-            <span
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[13px] sm:text-xs font-medium shrink-0 ${
-                isLive
-                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                  : "bg-amber-50 text-amber-800 border border-amber-200"
-              }`}
-            >
-              {isLive ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
-              {isLive ? "Conectat Live Meta" : "Așteaptă credențiale Faza 1"}
-            </span>
-          </div>
-        </section>
+    <main className="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar bg-gray-50">
+      <div className="max-w-4xl mx-auto space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="text-[13px] sm:text-xs text-gray-500 leading-relaxed max-w-2xl">
+            Conectează numărul agenției ({displayPhone}) la Meta WhatsApp Business Cloud API
+            pentru conversații bidirecționale direct în CRM.
+          </p>
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[13px] sm:text-xs font-medium shrink-0 self-start sm:self-center ${
+              isLive
+                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                : "bg-amber-50 text-amber-800 border border-amber-200"
+            }`}
+          >
+            {isLive ? <CheckCircle2 size={13} /> : <AlertTriangle size={13} />}
+            {isLive ? "Conectat Live Meta" : "Așteaptă credențiale Faza 1"}
+          </span>
+        </div>
 
         {/* Form Card */}
         <form onSubmit={handleSave} className="space-y-6">
-          <section className="bg-white border border-gray-200 rounded-xl p-6 space-y-5">
+          <section
+            id="admin-section-whatsapp-meta"
+            className="bg-white border border-gray-200 rounded-xl p-6 space-y-5"
+          >
             <h2 className="text-[16px] sm:text-[14px] font-semibold text-brand-navy">
               Date identificare Meta & Rutare CRM
             </h2>
@@ -360,7 +363,10 @@ export const OrgAdministrativWhatsAppConfig: React.FC = React.memo(() => {
         </form>
 
         {/* Templates Manager Card */}
-        <section className="bg-white border border-gray-200 rounded-xl p-6 space-y-4">
+        <section
+          id="admin-section-whatsapp-templates"
+          className="bg-white border border-gray-200 rounded-xl p-6 space-y-4"
+        >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="text-[16px] sm:text-[14px] font-semibold text-brand-navy flex items-center gap-1.5">

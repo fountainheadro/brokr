@@ -25,12 +25,17 @@ const MODULE_BRIEF_DESCRIPTIONS: Partial<Record<ModuleId, string>> = {
   mod_ai_assistant: "Asistență AI pentru titluri, descrieri, caracteristici (Map Editor) și foto.",
 };
 
+export interface OrgAdministrativModulesConfigProps {
+  focusModuleRequest?: { moduleId: ModuleId; requestId: number } | null;
+}
+
 /**
  * Agency-level Operational module visibility configurator rendered inside
  * Administrativ -> Configurare -> Module. Only displays modules entitled by the
  * agency's platform subscription / Super Admin overrides.
  */
-export const OrgAdministrativModulesConfig: React.FC = React.memo(() => {
+export const OrgAdministrativModulesConfig: React.FC<OrgAdministrativModulesConfigProps> = React.memo(
+  ({ focusModuleRequest = null }) => {
   const {
     tenant,
     subscriptionModules,
@@ -42,6 +47,16 @@ export const OrgAdministrativModulesConfig: React.FC = React.memo(() => {
   const [localDisabled, setLocalDisabled] = useState<ModuleId[]>(agencyDisabledModules);
   const [savingModuleId, setSavingModuleId] = useState<ModuleId | null>(null);
   const [openAccordions, setOpenAccordions] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (!focusModuleRequest?.moduleId) return;
+    const modId = focusModuleRequest.moduleId;
+    setOpenAccordions((prev) => ({ ...prev, [modId]: true }));
+    window.setTimeout(() => {
+      const el = document.getElementById(`module-accordion-trigger-${modId}`);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 80);
+  }, [focusModuleRequest]);
 
   // Sync local disabled state whenever TenantContext updates (including live Firestore updates)
   useEffect(() => {
@@ -122,18 +137,13 @@ export const OrgAdministrativModulesConfig: React.FC = React.memo(() => {
   );
 
   return (
-    <main className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-gray-50">
+    <main className="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar bg-gray-50">
       <div className="max-w-4xl mx-auto space-y-4">
-        <div className="space-y-1">
-          <h1 className="font-title text-[18px] sm:text-[16px] font-semibold text-brand-navy tracking-tight">
-            Module operaționale
-          </h1>
-          <p className="text-[13px] sm:text-xs text-gray-500 leading-relaxed">
-            Activează sau dezactivează vizibilitatea modulelor din zona Operațional pentru toți
-            utilizatorii agenției {tenant?.name || "curente"}. Sunt afișate exclusiv modulele
-            activate la nivel de platformă pentru agenție.
-          </p>
-        </div>
+        <p className="text-[13px] sm:text-xs text-gray-500 leading-relaxed">
+          Activează sau dezactivează vizibilitatea modulelor din zona Operațional pentru toți
+          utilizatorii agenției {tenant?.name || "curente"}. Sunt afișate exclusiv modulele
+          activate la nivel de platformă pentru agenție.
+        </p>
 
         {isLoading && entitledModules.length === 0 ? (
           <div className="bg-white border border-gray-200 rounded-lg p-6 flex items-center justify-center gap-2 text-[13px] sm:text-xs text-gray-500">

@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { Globe, Loader2, RefreshCw, ShieldCheck } from "lucide-react";
+import { Loader2, RefreshCw, ShieldCheck } from "lucide-react";
 import { listAllCatalogPortals } from "../../../core/portals/cfg_portal-catalog";
 import {
   useAgencyPortalIntegrations,
@@ -53,36 +53,26 @@ export const OrgAgencyPortalsManager: React.FC = React.memo(() => {
   );
 
   return (
-    <div className="space-y-5 font-sans">
-      <div className="rounded-xl border border-gray-200 bg-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="h-10 w-10 rounded-xl bg-brand-navy/5 text-brand-navy flex items-center justify-center shrink-0">
-            <Globe size={18} />
-          </div>
-          <div className="space-y-1">
-            <h2 className="font-title text-[18px] sm:text-[16px] font-semibold text-brand-navy">
-              Platforme de publicare externe
-            </h2>
-            <p className="text-[13px] sm:text-xs text-gray-600 max-w-2xl leading-relaxed">
-              Configurați conturile agenției pentru portalurile imobiliare și controlați ce platforme sunt
-              active. Toate platformele sunt dezactivate implicit până când salvați datele de conectare și
-              le activați manual.
-            </p>
-          </div>
-        </div>
+    <div className="space-y-4 font-sans">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <p className="text-[13px] sm:text-xs text-gray-500 max-w-2xl leading-relaxed">
+          Configurați conturile agenției pentru portalurile imobiliare și controlați ce platforme sunt
+          active. Toate platformele sunt dezactivate implicit până când salvați datele de conectare și
+          le activați manual.
+        </p>
 
-        <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
-          <div className="text-right">
-            <p className="text-[13px] sm:text-[11px] text-gray-500">Active / Configurate</p>
-            <p className="text-[14px] sm:text-sm font-semibold text-brand-navy tabular-nums">
+        <div className="flex items-center gap-2.5 shrink-0 self-start sm:self-center">
+          <div className="inline-flex items-center gap-1.5 text-[13px] sm:text-xs text-gray-500 bg-white border border-gray-200 rounded-md px-2.5 py-1">
+            <span>Active / Configurate:</span>
+            <span className="font-semibold text-brand-navy tabular-nums">
               {activeCount} / {configuredCount}
-            </p>
+            </span>
           </div>
           <button
             type="button"
             onClick={() => void reload()}
             disabled={loading}
-            className="h-[48px] sm:h-9 px-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-xs font-medium text-gray-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="h-[40px] sm:h-8 px-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 text-[13px] sm:text-xs font-medium text-gray-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
             <span>Reîmprospătează</span>

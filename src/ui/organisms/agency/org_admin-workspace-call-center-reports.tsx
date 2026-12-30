@@ -18,6 +18,7 @@ import {
   type TableSortState,
 } from "../../atoms/common/atm_sortable-th";
 import { AtmInlineSearchInput } from "../../atoms/common/atm_inline-search-input";
+import { MolPageHeaderBar } from "../../molecules/common/mol_page-header-bar";
 import { MolPageSubmenuBar } from "../../molecules/common/mol_page-submenu-bar";
 import { MolSubmenuTabs, type SubmenuTabItem } from "../../molecules/common/mol_submenu-tabs";
 import { MolFilterTriggerButton } from "../../molecules/common/mol_filter-trigger-button";
@@ -254,38 +255,34 @@ export const OrgAdministrativCallCenterReports: React.FC<OrgAdministrativCallCen
 
     return (
       <div className="flex flex-col h-full bg-gray-50 overflow-hidden">
-        {/* Top bar identical to Administrativ > Rapoarte > Agenți */}
-        <div className="bg-white border-b border-gray-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <h1 className="font-title text-[17px] sm:text-[15px] font-semibold text-brand-navy truncate">
-              Call Center
-            </h1>
-            <span className="text-[14px] sm:text-[12px] text-gray-500 font-normal tabular-nums shrink-0">
-              ({filteredAndSorted.length})
-            </span>
-          </div>
+        {/* Row 2: Operational Page Header Bar */}
+        <MolPageHeaderBar
+          icon={<Headphones size={16} className="text-brand-gold shrink-0" />}
+          title="Call Center"
+          titleClassName="text-gray-900"
+          totalCount={filteredAndSorted.length}
+        />
 
-          <div className="flex items-center gap-2.5 w-full sm:w-auto sm:min-w-[260px]">
-            <AtmInlineSearchInput
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder="Caută după ID sau nume..."
-              className="w-full"
-            />
-          </div>
-        </div>
-
-        {/* Submenu bar matching Agenți Reports */}
+        {/* Row 3: Operational Submenu Bar (Închirieri / Vânzări tabs + Inline Search + Active Filter Tags + Filter Button) */}
         <MolPageSubmenuBar surface="transparent">
           <MolSubmenuTabs<AgentReportTransactionTab>
             activeId={activeTransaction}
             onSelect={setActiveTransaction}
             tabs={TRANSACTION_TABS}
             weight="medium"
-            className="flex items-center gap-2"
+            className="flex items-center gap-2 shrink-0"
           />
 
           <div className="flex items-center justify-end gap-2 flex-1 min-w-0">
+            <div className="w-36 sm:w-56 md:w-64 shrink-0">
+              <AtmInlineSearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder="Caută după ID sau nume..."
+                className="w-full"
+              />
+            </div>
+
             <ActiveFilterTagsBar
               tags={activeFilterTags}
               onRemoveTag={handleRemoveFilterTag}

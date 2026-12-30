@@ -7,8 +7,8 @@ export interface MolPageHeaderBarProps {
   title: string;
   /** Optional title color class (defaults to `text-brand-navy`) */
   titleClassName?: string;
-  /** Total item count displayed in the pill badge next to the title */
-  totalCount: number;
+  /** Total item count displayed in the badge next to the title (optional) */
+  totalCount?: number;
   /** Optional suffix after count (defaults to `"total"`) */
   countSuffix?: string;
   /** Right-aligned controls (search input, CTA button, etc.) */
@@ -17,7 +17,7 @@ export interface MolPageHeaderBarProps {
 
 /**
  * Standardized 42px white CRM page header bar molecule shared across
- * Leads, Properties, Contacts, Staff, and Calendar views.
+ * Operational and Administrativ views.
  */
 export const MolPageHeaderBar: React.FC<MolPageHeaderBarProps> = React.memo(
   ({
@@ -37,9 +37,11 @@ export const MolPageHeaderBar: React.FC<MolPageHeaderBarProps> = React.memo(
           >
             {title}
           </h2>
-          <span className="text-[13px] sm:text-[11px] font-normal text-gray-500 bg-gray-100 px-2 py-0.5 rounded tabular-nums leading-none shrink-0">
-            {totalCount} {countSuffix}
-          </span>
+          {typeof totalCount === "number" && (
+            <span className="text-[13px] sm:text-[11px] font-normal text-gray-500 bg-gray-100 px-2 py-0.5 rounded tabular-nums leading-none shrink-0">
+              {totalCount} {countSuffix}
+            </span>
+          )}
         </div>
       </div>
 

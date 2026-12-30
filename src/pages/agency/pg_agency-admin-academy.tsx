@@ -12,6 +12,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { CmpAgencyAdminLayout } from "../../ui/agency/cmp_agency-admin-layout";
+import { MolPageHeaderBar } from "../../ui/molecules/common/mol_page-header-bar";
+import { AtmPrimaryActionButton } from "../../ui/atoms/common/atm_primary-action-button";
 import { useTenantContext } from "../../core/tenancy/ctx_tenant";
 import { academyService } from "../../services/academyService";
 import { isAbortError } from "../../lib/apiAuth";
@@ -56,10 +58,13 @@ function formatDateTimeRo(iso: string): string {
 
 export interface PgAgencyAdminAcademyProps {
   embedded?: boolean;
+  /** Optional guide (and chapter) selected from Administrativ search to open directly in studio */
+  initialGuideToEdit?: { guide: AcademyGuide; chapterId?: string; requestId: number } | null;
 }
 
 export const PgAgencyAdminAcademy: React.FC<PgAgencyAdminAcademyProps> = ({
   embedded = false,
+  initialGuideToEdit = null,
 }) => {
   const { tenantContext } = useTenantContext();
   const tenantId = tenantContext?.tenantId || "";
@@ -134,6 +139,27 @@ export const PgAgencyAdminAcademy: React.FC<PgAgencyAdminAcademyProps> = ({
     setActiveChapterId(chapters[0]?.id || null);
     setIsDirty(false);
   };
+
+  useEffect(() => {
+    const req = initialGuideToEdit;
+    if (!req?.guide) return;
+    const guide = req.guide;
+    const chapters =
+      guide.chapters.length > 0
+        ? normalizeChapterDepths(guide.chapters)
+        : [createInitialChapter("Capitolul 1")];
+    setEditingGuide(guide);
+    setIsCreatingNew(false);
+    setDraftTitle(guide.title);
+    setDraftSummary(guide.summary || "");
+    setDraftStatus(guide.status);
+    setDraftChapters(chapters);
+    const matchedChapter = req.chapterId
+      ? chapters.find((ch) => ch.id === req.chapterId)
+      : undefined;
+    setActiveChapterId(matchedChapter?.id || chapters[0]?.id || null);
+    setIsDirty(false);
+  }, [initialGuideToEdit]);
 
   const closeStudio = () => {
     setEditingGuide(null);
@@ -604,18 +630,15 @@ export const PgAgencyAdminAcademy: React.FC<PgAgencyAdminAcademyProps> = ({
     }
     return (
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-gray-50">
-        <div className="bg-white border-b border-gray-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <h1 className="font-title text-[17px] sm:text-[15px] font-semibold text-brand-navy truncate">
-              Academie — Editor Ghiduri
-            </h1>
-            <span className="text-[14px] sm:text-[12px] text-gray-500 font-normal tabular-nums shrink-0">
-              ({guides.length})
-            </span>
-          </div>
-          {newGuideButton}
-        </div>
-        <main className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-gray-50">
+        <MolPageHeaderBar
+          icon={<GraduationCap size={16} className="text-brand-gold shrink-0" />}
+          title="Academie"
+          titleClassName="text-gray-900"
+          totalCount={guides.length}
+          countSuffix={guides.length === 1 ? "ghid" : "ghiduri"}
+          rightSlot={<AtmPrimaryActionButton label="Ghid nou" onClick={openNewGuideStudio} />}
+        />
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar bg-gray-50">
           <div className="max-w-5xl mx-auto">{bodyContent}</div>
         </main>
       </div>

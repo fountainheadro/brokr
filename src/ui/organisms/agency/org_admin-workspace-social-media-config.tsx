@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Loader2, Share2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useTenantContext } from "../../../core/tenancy/ctx_tenant";
 import {
@@ -81,31 +81,20 @@ export const OrgAdministrativSocialMediaConfig: React.FC = React.memo(() => {
   const totalCount = SOCIAL_MEDIA_PLATFORMS.length;
 
   return (
-    <main className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-gray-50">
+    <main className="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar bg-gray-50">
       <div className="max-w-4xl mx-auto space-y-4">
-        {/* Header card matching Configurare -> Module / Publicare */}
-        <div className="rounded-xl border border-gray-200 bg-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className="h-10 w-10 rounded-xl bg-brand-navy/5 text-brand-navy flex items-center justify-center shrink-0">
-              <Share2 size={18} />
-            </div>
-            <div className="space-y-1">
-              <h1 className="font-title text-[18px] sm:text-[16px] font-semibold text-brand-navy tracking-tight">
-                Social media
-              </h1>
-              <p className="text-[13px] sm:text-xs text-gray-500 leading-relaxed max-w-2xl">
-                Activează platformele social media utilizate de agenția{" "}
-                {tenant?.name || "curentă"}. Orice platformă activată aici devine automat
-                disponibilă ca sursă pentru Call Center și apare în rapoartele dedicate.
-              </p>
-            </div>
-          </div>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="text-[13px] sm:text-xs text-gray-500 leading-relaxed max-w-2xl">
+            Activează platformele social media utilizate de agenția{" "}
+            {tenant?.name || "curentă"}. Orice platformă activată aici devine automat
+            disponibilă ca sursă pentru Call Center și apare în rapoartele dedicate.
+          </p>
 
-          <div className="text-right shrink-0 self-end sm:self-center">
-            <p className="text-[13px] sm:text-[11px] text-gray-500">Active / Disponibile</p>
-            <p className="text-[14px] sm:text-sm font-semibold text-brand-navy tabular-nums">
+          <div className="inline-flex items-center gap-2 shrink-0 self-start sm:self-center text-[13px] sm:text-xs text-gray-500 bg-white border border-gray-200 rounded-md px-2.5 py-1">
+            <span>Active / Disponibile:</span>
+            <span className="font-semibold text-brand-navy tabular-nums">
               {activeCount} / {totalCount}
-            </p>
+            </span>
           </div>
         </div>
 

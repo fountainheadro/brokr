@@ -1,6 +1,27 @@
-import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, ChevronDown, ChevronRight, Loader2, ShieldCheck } from "lucide-react";
+import {
+  ArrowLeft,
+  Briefcase,
+  Building2,
+  ChevronRight,
+  CreditCard,
+  FileSignature,
+  Globe,
+  GraduationCap,
+  Headphones,
+  Layers,
+  LayoutDashboard,
+  Loader2,
+  MessageCircle,
+  MessageSquare,
+  Receipt,
+  Share2,
+  ShieldCheck,
+  SlidersHorizontal,
+  UserCheck,
+  Wallet,
+} from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../../lib/firebase";
@@ -12,11 +33,15 @@ import {
   canAccessAnyAgencyAdminPage,
   normalizeUserRole,
 } from "../../core/tenancy/svc_rbac";
-import { resolveSyncedCurrentUserProfile } from "../../utils/userProfileSync";
 import {
   ADMINISTRATIV_NAV_TREE,
   resolveAdministrativRoute,
+  type ResolvedAdministrativRoute,
 } from "../../core/agency/cfg_admin-workspace-nav";
+import {
+  resolveAdminTeamPathForRole,
+  type AdminSearchIndexItem,
+} from "../../core/agency/cfg_admin-search-index";
 import {
   deleteAdminTeamMember,
   fetchAdminTeamMembers,
@@ -24,6 +49,12 @@ import {
   toggleSuspendAdminTeamMember,
   type AdminTeamMember,
 } from "../../core/agency/svc_admin-workspace-team";
+import type { ContractTemplate } from "../../types/contracts";
+import type { AcademyGuide } from "../../core/academy/typ_academy";
+import type { ModuleId } from "../../core/subscription/typ_subscription";
+import { notificationsService, type Notification } from "../../services/notificationsService";
+import { Header } from "../../components/Header";
+import { OrgAdminHeaderSearch } from "../../ui/organisms/agency/org_admin-header-search";
 import { OrgAdministrativSidebar } from "../../ui/organisms/agency/org_admin-workspace-sidebar";
 import { OrgAdministrativTeamTable } from "../../ui/organisms/agency/org_admin-workspace-team-table";
 import { OrgAdministrativMemberDetail } from "../../ui/organisms/agency/org_admin-workspace-member-detail";
@@ -31,14 +62,12 @@ import { OrgAdministrativModulesConfig } from "../../ui/organisms/agency/org_adm
 import { OrgAdministrativAgentReports } from "../../ui/organisms/agency/org_admin-workspace-agent-reports";
 import { OrgAdministrativCallCenterReports } from "../../ui/organisms/agency/org_admin-workspace-call-center-reports";
 import { OrgAdministrativSocialMediaConfig } from "../../ui/organisms/agency/org_admin-workspace-social-media-config";
+import { MolPageHeaderBar } from "../../ui/molecules/common/mol_page-header-bar";
 import { MolPageSubmenuBar } from "../../ui/molecules/common/mol_page-submenu-bar";
 import { MolSubmenuTabs } from "../../ui/molecules/common/mol_submenu-tabs";
 
-const ProfileDrawer = lazyWithRetry(() =>
-  import("../../components/ProfileDrawer").then((m) => ({ default: m.ProfileDrawer }))
-);
-const StatsModal = lazyWithRetry(() =>
-  import("../../components/StatsModal").then((m) => ({ default: m.StatsModal }))
+const NotificationsModal = lazyWithRetry(() =>
+  import("../../components/NotificationsModal").then((m) => ({ default: m.NotificationsModal }))
 );
 const PgAgencyAdminContracts = lazyWithRetry(() =>
   import("./pg_agency-admin-contracts").then((m) => ({ default: m.PgAgencyAdminContracts }))
@@ -60,10 +89,55 @@ const OrgAdministrativWhatsAppConfig = lazyWithRetry(() =>
   }))
 );
 
+function getAdminRouteIcon(route: ResolvedAdministrativRoute): React.ReactNode {
+  const props = { size: 16, className: "text-brand-gold shrink-0" };
+  switch (route.id) {
+    case "dashboard":
+      return <LayoutDashboard {...props} />;
+    case "rapoarte-call-center":
+    case "echipa-call-center":
+      return <Headphones {...props} />;
+    case "rapoarte-agenti":
+    case "echipa-agenti":
+      return <UserCheck {...props} />;
+    case "echipa-back-office":
+      return <Briefcase {...props} />;
+    case "echipa-management":
+      return <SlidersHorizontal {...props} />;
+    case "echipa-administratori":
+      return <ShieldCheck {...props} />;
+    case "comunicare-chat":
+      return <MessageSquare {...props} />;
+    case "comunicare-academie":
+      return <GraduationCap {...props} />;
+    case "documente":
+      return <FileSignature {...props} />;
+    case "configurare-identitate-date-generale":
+    case "configurare-identitate-branding":
+      return <Building2 {...props} />;
+    case "configurare-module":
+      return <Layers {...props} />;
+    case "configurare-publicare":
+      return <Globe {...props} />;
+    case "configurare-social-media":
+      return <Share2 {...props} />;
+    case "configurare-whatsapp":
+      return <MessageCircle {...props} />;
+    case "abonament-configurare":
+      return <CreditCard {...props} />;
+    case "abonament-metode-de-plata":
+      return <Wallet {...props} />;
+    case "abonament-facturi":
+      return <Receipt {...props} />;
+    default:
+      return <LayoutDashboard {...props} />;
+  }
+}
+
 export const PgAgencyAdministrativ: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { tenant, membership, tenantContext, isLoading: isTenantLoading } = useTenantContext();
+  const { tenantContext, isLoading: isTenantLoading } = useTenantContext();
 
   const [currentUser, setCurrentUser] = useState<any>(auth.currentUser);
   const [isPlatformSuperAdmin, setIsPlatformSuperAdmin] = useState(false);
@@ -77,10 +151,9 @@ export const PgAgencyAdministrativ: React.FC = () => {
     }
   });
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isProfileDrawerOpen, setIsProfileDrawerOpen] = useState(false);
-  const [profileDrawerReady, setProfileDrawerReady] = useState(false);
-  const [isStatsModalOpen, setIsStatsModalOpen] = useState(false);
-  const [statsModalReady, setStatsModalReady] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [notificationsReady, setNotificationsReady] = useState(false);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
 
   // Administrativ > Echipă state
   const [teamMembers, setTeamMembers] = useState<AdminTeamMember[]>([]);
@@ -90,10 +163,43 @@ export const PgAgencyAdministrativ: React.FC = () => {
   const [selectedTeamMember, setSelectedTeamMember] = useState<AdminTeamMember | null>(null);
   const [openDetailInEditMode, setOpenDetailInEditMode] = useState(false);
 
+  // Deep-link requests triggered from Administrativ top search bar
+  const searchReqSeqRef = useRef(0);
+  const pendingSearchMemberRef = useRef<AdminTeamMember | null>(null);
+  const [pendingTemplateToEdit, setPendingTemplateToEdit] = useState<{
+    template: ContractTemplate;
+    requestId: number;
+  } | null>(null);
+  const [pendingDocumentStep, setPendingDocumentStep] = useState<{
+    step: 1 | 2 | 3 | 4;
+    requestId: number;
+  } | null>(null);
+  const [pendingGuideToEdit, setPendingGuideToEdit] = useState<{
+    guide: AcademyGuide;
+    chapterId?: string;
+    requestId: number;
+  } | null>(null);
+  const [pendingSectionFocus, setPendingSectionFocus] = useState<{
+    anchorId: string;
+    requestId: number;
+  } | null>(null);
+  const [pendingModuleFocus, setPendingModuleFocus] = useState<{
+    moduleId: ModuleId;
+    requestId: number;
+  } | null>(null);
+
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => setCurrentUser(u));
     return () => unsub();
   }, []);
+
+  useEffect(() => {
+    if (!notificationsReady || !currentUser) return;
+    const unsub = notificationsService.getNotifications((items) => {
+      setNotifications(items);
+    });
+    return () => unsub();
+  }, [notificationsReady, currentUser]);
 
   const roleKey = normalizeUserRole(tenantContext?.role);
   const roleLabel = ROLE_DISPLAY_LABELS[roleKey] || roleKey;
@@ -132,8 +238,33 @@ export const PgAgencyAdministrativ: React.FC = () => {
     [activeRoute.topGroupId, activeRoute.id]
   );
 
-  // Close open member detail when navigating between sections/roles
+  // Close open member detail and clear stale deep-link requests when navigating between sections
   useEffect(() => {
+    if (activeRoute.id !== "documente") {
+      setPendingTemplateToEdit(null);
+      setPendingDocumentStep(null);
+    }
+    if (activeRoute.id !== "comunicare-academie") {
+      setPendingGuideToEdit(null);
+    }
+    if (activeRoute.id !== "configurare-module") {
+      setPendingModuleFocus(null);
+    }
+    if (
+      activeRoute.id !== "configurare-identitate-date-generale" &&
+      activeRoute.id !== "configurare-identitate-branding" &&
+      activeRoute.id !== "configurare-whatsapp"
+    ) {
+      setPendingSectionFocus(null);
+    }
+
+    if (pendingSearchMemberRef.current) {
+      const target = pendingSearchMemberRef.current;
+      pendingSearchMemberRef.current = null;
+      setSelectedTeamMember(target);
+      setOpenDetailInEditMode(false);
+      return;
+    }
     setSelectedTeamMember(null);
     setOpenDetailInEditMode(false);
   }, [activeRoute.id]);
@@ -175,20 +306,92 @@ export const PgAgencyAdministrativ: React.FC = () => {
     });
   }, []);
 
-  const openProfileDrawer = useCallback(() => {
-    setProfileDrawerReady(true);
-    setIsProfileDrawerOpen(true);
+  const handleOpenNotifications = useCallback(() => {
+    setNotificationsReady(true);
+    setIsNotificationsOpen(true);
   }, []);
 
-  const openStatsModal = useCallback(() => {
-    setStatsModalReady(true);
-    setIsStatsModalOpen(true);
-  }, []);
+  const handleSelectNotification = useCallback(
+    (notification: Notification) => {
+      setIsNotificationsOpen(false);
+      if (notification.url) {
+        navigate(notification.url);
+        return;
+      }
+      navigate("/");
+    },
+    [navigate]
+  );
 
   const handleSelectTeamMember = useCallback((member: AdminTeamMember) => {
     setOpenDetailInEditMode(false);
     setSelectedTeamMember(member);
   }, []);
+
+  const handleSearchSelectPageOrSection = useCallback(
+    (item: AdminSearchIndexItem) => {
+      pendingSearchMemberRef.current = null;
+      setSelectedTeamMember(null);
+      setOpenDetailInEditMode(false);
+      const reqId = ++searchReqSeqRef.current;
+
+      if (item.documentStep) {
+        setPendingDocumentStep({ step: item.documentStep, requestId: reqId });
+      }
+      if (item.sectionAnchorId) {
+        setPendingSectionFocus({ anchorId: item.sectionAnchorId, requestId: reqId });
+      }
+      if (item.moduleId) {
+        setPendingModuleFocus({ moduleId: item.moduleId, requestId: reqId });
+      }
+      if (location.pathname !== item.path) {
+        navigate(item.path);
+      }
+    },
+    [location.pathname, navigate]
+  );
+
+  const handleSearchSelectMember = useCallback(
+    (member: AdminTeamMember) => {
+      const targetPath = resolveAdminTeamPathForRole(member.role);
+      setOpenDetailInEditMode(false);
+      if (location.pathname !== targetPath) {
+        pendingSearchMemberRef.current = member;
+        navigate(targetPath);
+      } else {
+        setSelectedTeamMember(member);
+      }
+    },
+    [location.pathname, navigate]
+  );
+
+  const handleSearchSelectDocumentTemplate = useCallback(
+    (template: ContractTemplate) => {
+      pendingSearchMemberRef.current = null;
+      setSelectedTeamMember(null);
+      setOpenDetailInEditMode(false);
+      const reqId = ++searchReqSeqRef.current;
+      setPendingTemplateToEdit({ template, requestId: reqId });
+      if (location.pathname !== "/agency/admin/documente") {
+        navigate("/agency/admin/documente");
+      }
+    },
+    [location.pathname, navigate]
+  );
+
+  const handleSearchSelectAcademyGuide = useCallback(
+    (guide: AcademyGuide, chapterId?: string) => {
+      pendingSearchMemberRef.current = null;
+      setSelectedTeamMember(null);
+      setOpenDetailInEditMode(false);
+      const reqId = ++searchReqSeqRef.current;
+      setPendingGuideToEdit({ guide, chapterId, requestId: reqId });
+      if (location.pathname !== "/agency/admin/comunicare/academie") {
+        navigate("/agency/admin/comunicare/academie");
+      }
+    },
+    [location.pathname, navigate]
+  );
 
   const handleEditTeamMember = useCallback((member: AdminTeamMember) => {
     setOpenDetailInEditMode(true);
@@ -273,13 +476,6 @@ export const PgAgencyAdministrativ: React.FC = () => {
     [handleDeleteMember]
   );
 
-  const syncedProfile = resolveSyncedCurrentUserProfile({
-    user: currentUser,
-    tenantContext,
-    membership,
-    tenant,
-  });
-
   if ((isTenantLoading && !tenantContext) || isVerifyingSuperAdmin) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6 font-sans">
@@ -326,6 +522,20 @@ export const PgAgencyAdministrativ: React.FC = () => {
   const isDashboard = activeRoute.id === "dashboard";
   const currentUserId = tenantContext?.userId || auth.currentUser?.uid || "";
   const currentUserEmail = tenantContext?.userEmail || auth.currentUser?.email || "";
+  const activeRouteIcon = getAdminRouteIcon(activeRoute);
+
+  // Views that render their own MolPageHeaderBar (with dynamic counts or contextual main action buttons)
+  const hasSelfPageHeaderBar =
+    Boolean(activeTeamRole) ||
+    activeRoute.id === "rapoarte-agenti" ||
+    activeRoute.id === "rapoarte-call-center" ||
+    activeRoute.id === "comunicare-academie" ||
+    activeRoute.id === "documente";
+
+  const shellHeaderTitle =
+    activeRoute.tabs && activeRoute.tabs.length > 0
+      ? activeRoute.breadcrumbs[activeRoute.breadcrumbs.length - 2] || activeRoute.label
+      : activeRoute.label;
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-gray-50 font-sans">
@@ -365,89 +575,31 @@ export const PgAgencyAdministrativ: React.FC = () => {
           />
         ) : (
           <>
-            {/* Top Header matching Operational h-14 bar */}
-            <header className="h-[64px] sm:h-14 shrink-0 bg-white border-b border-gray-200 flex items-center justify-between z-20 select-none">
-              <div className="flex items-center h-full min-w-0 flex-1">
-                <button
-                  type="button"
-                  onClick={() => setIsMobileMenuOpen(true)}
-                  className="flex md:hidden h-full aspect-square items-center justify-center border-r border-gray-200 bg-white hover:bg-gray-50 transition-colors cursor-pointer select-none shrink-0 focus:outline-none"
-                  title="Deschide meniul principal"
-                  aria-label="Deschide meniul principal"
-                >
-                  <span className="font-title text-[26px] sm:text-[22px] font-extrabold tracking-tight text-brand-navy leading-none inline-flex items-baseline">
-                    b<span className="text-brand-gold">.</span>
-                  </span>
-                </button>
+            {/* Row 1: Exact Operational Top Header with Administrativ Contextual Search */}
+            <Header
+              onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
+              onNotificationsClick={handleOpenNotifications}
+              customSearchSlot={
+                <OrgAdminHeaderSearch
+                  tenantId={tenantContext?.tenantId}
+                  onSelectPageOrSection={handleSearchSelectPageOrSection}
+                  onSelectMember={handleSearchSelectMember}
+                  onSelectDocumentTemplate={handleSearchSelectDocumentTemplate}
+                  onSelectAcademyGuide={handleSearchSelectAcademyGuide}
+                />
+              }
+            />
 
-                <nav
-                  aria-label="Navigare Administrativ"
-                  className="flex items-center gap-1.5 px-4 sm:px-6 min-w-0 overflow-hidden"
-                >
-                  {activeRoute.breadcrumbs.map((crumb, idx) => {
-                    const isLast = idx === activeRoute.breadcrumbs.length - 1;
-                    return (
-                      <React.Fragment key={`${crumb}-${idx}`}>
-                        {idx > 0 && (
-                          <ChevronRight
-                            size={13}
-                            className="text-gray-300 shrink-0"
-                            aria-hidden="true"
-                          />
-                        )}
-                        <span
-                          className={
-                            isLast
-                              ? "font-title text-[16px] sm:text-[14px] font-semibold text-brand-navy truncate"
-                              : "text-[14px] sm:text-[12px] font-medium text-gray-500 whitespace-nowrap shrink-0 hidden sm:inline"
-                          }
-                        >
-                          {crumb}
-                        </span>
-                      </React.Fragment>
-                    );
-                  })}
-                </nav>
-              </div>
+            {/* Row 2: Exact Operational 42px Page Header Bar (Icon + Title + Main Actions) */}
+            {!hasSelfPageHeaderBar && (
+              <MolPageHeaderBar
+                icon={activeRouteIcon}
+                title={shellHeaderTitle}
+                titleClassName="text-gray-900"
+              />
+            )}
 
-              <div className="flex items-center h-full shrink-0">
-                <button
-                  type="button"
-                  onClick={openProfileDrawer}
-                  className="h-full aspect-square md:aspect-auto md:w-auto md:min-w-[192px] flex items-center border-l border-gray-200 pr-0 md:pr-3 hover:bg-gray-50 transition-colors text-left focus:outline-none cursor-pointer select-none shrink-0 group"
-                  title="Deschide meniul de profil"
-                  aria-label={`${syncedProfile.fullName} - ${syncedProfile.roleLabel}`}
-                >
-                  <div className="h-full aspect-square bg-brand-navy/5 flex items-center justify-center overflow-hidden shrink-0">
-                    {syncedProfile.photoURL ? (
-                      <img
-                        src={syncedProfile.photoURL}
-                        alt={syncedProfile.fullName}
-                        className="w-full h-full object-cover"
-                        referrerPolicy="no-referrer"
-                      />
-                    ) : (
-                      <span className="text-[14px] sm:text-sm font-semibold text-brand-navy">
-                        {syncedProfile.fullName.charAt(0).toUpperCase()}
-                      </span>
-                    )}
-                  </div>
-                  <div className="hidden md:flex flex-col min-w-0 flex-1 pl-3 pr-2">
-                    <span className="text-[13px] sm:text-xs font-semibold text-brand-navy truncate leading-tight">
-                      {syncedProfile.fullName}
-                    </span>
-                    <span className="text-[13px] sm:text-[11px] text-gray-500 truncate leading-tight mt-0.5">
-                      {syncedProfile.roleLabel}
-                    </span>
-                  </div>
-                  <ChevronDown
-                    size={14}
-                    className="hidden md:block text-gray-400 group-hover:text-brand-navy shrink-0"
-                  />
-                </button>
-              </div>
-            </header>
-
+            {/* Row 3: Exact Operational Submenu / Tabs Bar (when route defines tabs) */}
             {activeRoute.tabs && activeRoute.tabs.length > 0 && (
               <MolPageSubmenuBar surface="transparent">
                 <MolSubmenuTabs
@@ -467,6 +619,7 @@ export const PgAgencyAdministrativ: React.FC = () => {
             {activeTeamRole ? (
               <div className="flex-1 min-h-0 overflow-hidden">
                 <OrgAdministrativTeamTable
+                  icon={activeRouteIcon}
                   roleLabel={activeRoute.label}
                   members={filteredRoleMembers}
                   isLoading={isTeamLoading}
@@ -507,7 +660,7 @@ export const PgAgencyAdministrativ: React.FC = () => {
                   </div>
                 }
               >
-                <PgAgencyAdminAcademy embedded />
+                <PgAgencyAdminAcademy embedded initialGuideToEdit={pendingGuideToEdit} />
               </Suspense>
             ) : activeRoute.id === "documente" ? (
               <Suspense
@@ -520,7 +673,11 @@ export const PgAgencyAdministrativ: React.FC = () => {
                   </div>
                 }
               >
-                <PgAgencyAdminContracts embedded />
+                <PgAgencyAdminContracts
+                  embedded
+                  initialTemplateToEdit={pendingTemplateToEdit}
+                  initialStepRequest={pendingDocumentStep}
+                />
               </Suspense>
             ) : activeRoute.id === "configurare-identitate-date-generale" ||
               activeRoute.id === "configurare-identitate-branding" ? (
@@ -539,12 +696,13 @@ export const PgAgencyAdministrativ: React.FC = () => {
                   section={
                     activeRoute.id === "configurare-identitate-branding" ? "branding" : "general"
                   }
+                  focusSectionRequest={pendingSectionFocus}
                 />
               </Suspense>
             ) : activeRoute.id === "configurare-module" ? (
-              <OrgAdministrativModulesConfig />
+              <OrgAdministrativModulesConfig focusModuleRequest={pendingModuleFocus} />
             ) : activeRoute.id === "configurare-publicare" ? (
-              <main className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-gray-50">
+              <main className="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar bg-gray-50">
                 <div className="max-w-5xl mx-auto">
                   <Suspense
                     fallback={
@@ -559,31 +717,26 @@ export const PgAgencyAdministrativ: React.FC = () => {
                 </div>
               </main>
             ) : activeRoute.id === "comunicare-chat" ? (
-              <main className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-gray-50">
+              <main className="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar bg-gray-50">
                 <div className="max-w-3xl mx-auto">
-                  <section className="bg-white border border-gray-200 rounded-xl p-6 space-y-4">
-                    <div>
-                      <h1 className="font-title text-[18px] sm:text-lg font-semibold text-brand-navy">
-                        Chat WhatsApp Business CRM
-                      </h1>
-                      <p className="text-[15px] sm:text-[13px] text-gray-600 mt-1">
-                        Conversațiile active cu clienții se desfășoară în zona Operațional →
-                        Comunicare → Chat, iar configurarea numărului și șabloanelor aprobate se
-                        administrează din Configurare → WhatsApp.
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-3 flex-wrap pt-1">
+                  <section className="bg-white border border-gray-200 rounded-xl p-5 sm:p-6 space-y-4">
+                    <p className="text-[14px] sm:text-xs text-gray-600 leading-relaxed">
+                      Conversațiile active cu clienții se desfășoară în zona Operațional →
+                      Comunicare → Chat, iar configurarea numărului și șabloanelor aprobate se
+                      administrează din Configurare → WhatsApp.
+                    </p>
+                    <div className="flex items-center gap-2.5 flex-wrap">
                       <button
                         type="button"
                         onClick={() => navigate("/", { state: { openSidebarItem: "Chat" } })}
-                        className="h-[48px] sm:h-9 px-4 rounded-lg bg-brand-navy text-white text-[13px] sm:text-xs font-medium hover:bg-brand-navy/90 transition-colors cursor-pointer"
+                        className="h-[44px] sm:h-8 px-3.5 rounded-md bg-brand-navy text-white text-[13px] sm:text-xs font-semibold hover:bg-brand-navy-hover transition-colors cursor-pointer shadow-xs"
                       >
                         Deschide Chat WhatsApp (Operațional)
                       </button>
                       <button
                         type="button"
                         onClick={() => navigate("/agency/admin/configurare/whatsapp")}
-                        className="h-[48px] sm:h-9 px-4 rounded-lg border border-gray-200 bg-white text-brand-navy hover:bg-gray-50 text-[13px] sm:text-xs font-medium transition-colors cursor-pointer"
+                        className="h-[44px] sm:h-8 px-3.5 rounded-md border border-gray-200 bg-white text-brand-navy hover:bg-gray-50 text-[13px] sm:text-xs font-medium transition-colors cursor-pointer"
                       >
                         Mergi la Configurare → WhatsApp
                       </button>
@@ -604,25 +757,17 @@ export const PgAgencyAdministrativ: React.FC = () => {
                   </div>
                 }
               >
-                <OrgAdministrativWhatsAppConfig />
+                <OrgAdministrativWhatsAppConfig focusSectionRequest={pendingSectionFocus} />
               </Suspense>
             ) : (
-              /* Clean new Administrativ Content Canvas */
-              <main className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-gray-50">
-                <div className="max-w-5xl mx-auto space-y-6">
-                  <section className="bg-white border border-gray-200 rounded-xl p-6">
-                    <div className="flex flex-col gap-1.5">
-                      <p className="text-[13px] sm:text-xs text-gray-500">
-                        {activeRoute.breadcrumbs.join(" · ")}
-                      </p>
-                      <h1 className="font-title text-[21px] sm:text-xl font-semibold text-brand-navy tracking-tight">
-                        {activeRoute.label}
-                      </h1>
-                      <p className="text-[15px] sm:text-[13px] text-gray-600 leading-relaxed max-w-2xl">
-                        {activeRoute.description}
-                      </p>
-                    </div>
-                  </section>
+              /* Simplified Administrativ Content Canvas */
+              <main className="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar bg-gray-50">
+                <div className="max-w-5xl mx-auto space-y-5">
+                  {activeRoute.description && (
+                    <p className="text-[13px] sm:text-xs text-gray-500 leading-relaxed">
+                      {activeRoute.description}
+                    </p>
+                  )}
 
                   {isDashboard && (
                     <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -663,19 +808,14 @@ export const PgAgencyAdministrativ: React.FC = () => {
         )}
       </div>
 
-      {profileDrawerReady && (
+      {notificationsReady && (
         <Suspense fallback={null}>
-          <ProfileDrawer
-            isOpen={isProfileDrawerOpen}
-            onClose={() => setIsProfileDrawerOpen(false)}
-            onOpenStats={openStatsModal}
+          <NotificationsModal
+            isOpen={isNotificationsOpen}
+            onClose={() => setIsNotificationsOpen(false)}
+            notifications={notifications}
+            onSelectNotification={handleSelectNotification}
           />
-        </Suspense>
-      )}
-
-      {statsModalReady && (
-        <Suspense fallback={null}>
-          <StatsModal isOpen={isStatsModalOpen} onClose={() => setIsStatsModalOpen(false)} />
         </Suspense>
       )}
     </div>

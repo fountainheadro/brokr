@@ -21,6 +21,8 @@ import {
   type TableSortState,
 } from "../../atoms/common/atm_sortable-th";
 import { AtmInlineSearchInput } from "../../atoms/common/atm_inline-search-input";
+import { MolPageHeaderBar } from "../../molecules/common/mol_page-header-bar";
+import { MolPageSubmenuBar } from "../../molecules/common/mol_page-submenu-bar";
 import { MolEmptyState } from "../../molecules/common/mol_empty-state";
 import { VirtualizedTbody } from "../../../components/VirtualizedList";
 import { canModifyTargetMember } from "../../../core/tenancy/svc_rbac";
@@ -33,6 +35,7 @@ import { copyTextToClipboard } from "../../../utils/clipboardUtils";
 type TeamTableSortKey = "id" | "name" | "email" | "phone";
 
 export interface OrgAdministrativTeamTableProps {
+  icon?: React.ReactNode;
   roleLabel: string;
   members: AdminTeamMember[];
   isLoading: boolean;
@@ -57,6 +60,7 @@ function getMemberInitials(member: AdminTeamMember): string {
 }
 
 export const OrgAdministrativTeamTable: React.FC<OrgAdministrativTeamTableProps> = React.memo(({
+  icon,
   roleLabel,
   members,
   isLoading,
@@ -149,17 +153,16 @@ export const OrgAdministrativTeamTable: React.FC<OrgAdministrativTeamTableProps>
 
   return (
     <div className="w-full h-full flex flex-col overflow-hidden bg-gray-50 font-sans">
-      {/* Sub-header toolbar matching ContactsView */}
-      <div className="shrink-0 bg-white border-b border-gray-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <h1 className="font-title text-[17px] sm:text-[15px] font-semibold text-brand-navy truncate">
-            {roleLabel}
-          </h1>
-          <span className="text-[13px] sm:text-xs font-medium text-gray-500 tabular-nums">
-            ({filteredAndSorted.length})
-          </span>
-        </div>
+      {/* Row 2: Operational Page Header Bar */}
+      <MolPageHeaderBar
+        icon={icon ?? <Users size={16} className="text-brand-gold shrink-0" />}
+        title={roleLabel}
+        titleClassName="text-gray-900"
+        totalCount={filteredAndSorted.length}
+      />
 
+      {/* Row 3: Operational Submenu / Filter Bar */}
+      <MolPageSubmenuBar surface="transparent">
         <div className="w-full sm:w-72">
           <AtmInlineSearchInput
             value={search}
@@ -167,7 +170,7 @@ export const OrgAdministrativTeamTable: React.FC<OrgAdministrativTeamTableProps>
             placeholder="Caută după ID, nume, email, telefon..."
           />
         </div>
-      </div>
+      </MolPageSubmenuBar>
 
       {/* Table Canvas */}
       <div ref={scrollContainerRef} className="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar">

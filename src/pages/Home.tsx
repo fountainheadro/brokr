@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, Suspense } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo, Suspense } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
 import { Loader2, Radar, ShieldAlert } from "lucide-react";
@@ -17,7 +17,11 @@ import {
 } from "../services/contactsService";
 import type { StaffMember } from "../services/staffService";
 import type { Viewing } from "../services/viewingsService";
-import type { ContractTemplate, GeneratedContract } from "../types/contracts";
+import {
+  isContractTemplateVisibleToRole,
+  type ContractTemplate,
+  type GeneratedContract,
+} from "../types/contracts";
 import { useAuth } from "../core/auth/ctx_auth";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
 import { EntityNavigationProvider } from "../core/crm/ctx_entity-navigation";
@@ -214,6 +218,30 @@ export const Home: React.FC = () => {
     needsCalendarCounts,
   });
 
+  const visibleContractTemplates = useMemo(
+    () =>
+      data.contractTemplates.filter((tpl) =>
+        isContractTemplateVisibleToRole(tpl, tenantContext?.role)
+      ),
+    [data.contractTemplates, tenantContext?.role]
+  );
+
+  const visibleContractTemplatesCount = useMemo(() => {
+    const hiddenLoadedCount = data.contractTemplates.length - visibleContractTemplates.length;
+    if (hiddenLoadedCount <= 0) return data.contractTemplatesTotalCount;
+    return data.hasMoreTemplates
+      ? Math.max(
+          visibleContractTemplates.length,
+          data.contractTemplatesTotalCount - hiddenLoadedCount
+        )
+      : visibleContractTemplates.length;
+  }, [
+    data.contractTemplates.length,
+    visibleContractTemplates.length,
+    data.hasMoreTemplates,
+    data.contractTemplatesTotalCount,
+  ]);
+
   const sidebarUnseenIndicators = useSidebarUnseenIndicators({
     uid: user?.uid,
     tenantId: tenant?.id || tenantContext?.tenantId,
@@ -221,7 +249,7 @@ export const Home: React.FC = () => {
     activeMatchingSection: nav.activeMatchingSection,
     activeContractSubTab: nav.activeContractSubTab,
     matchingCounts: data.matchingCounts,
-    contractTemplates: data.contractTemplates,
+    contractTemplates: visibleContractTemplates,
     generatedContracts: data.generatedContracts,
   });
 
@@ -935,7 +963,7 @@ export const Home: React.FC = () => {
         matchingRentCount={data.matchingCounts.rent}
         matchingSaleCount={data.matchingCounts.sale}
         calendarCounts={data.calendarCounts}
-        contractTemplatesCount={data.contractTemplatesTotalCount}
+        contractTemplatesCount={visibleContractTemplatesCount}
         generatedContractsCount={data.generatedContractsTotalCount}
         academyCount={data.academyCount}
         chatUnreadCount={chatUnreadCount}

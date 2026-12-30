@@ -1,7 +1,12 @@
-import React, { Suspense, useCallback } from "react";
+import React, { Suspense, useCallback, useMemo } from "react";
 import { lazyWithRetry } from "../../../utils/lazyWithRetry";
 import type { ContractSubTab } from "../../../components/Sidebar";
-import type { ContractTemplate, GeneratedContract } from "../../../types/contracts";
+import {
+  isContractTemplateVisibleToRole,
+  type ContractTemplate,
+  type GeneratedContract,
+} from "../../../types/contracts";
+import { useTenantContext } from "../../../core/tenancy/ctx_tenant";
 import { buildFallbackTemplateFromDraft } from "../../../utils/homeWorkspaceUtils";
 
 const DocumentsOverviewView = lazyWithRetry(() =>
@@ -58,6 +63,27 @@ export const OrgWorkspaceContractsSection: React.FC<OrgWorkspaceContractsSection
     onSelectContractSubTab,
     onUseTemplate,
   }) => {
+    const { tenantContext } = useTenantContext();
+
+    const visibleTemplates = useMemo(
+      () =>
+        contractTemplates.filter((tpl) =>
+          isContractTemplateVisibleToRole(tpl, tenantContext?.role)
+        ),
+      [contractTemplates, tenantContext?.role]
+    );
+
+    const hiddenLoadedCount = contractTemplates.length - visibleTemplates.length;
+    const effectiveTotalTemplatesCount =
+      hiddenLoadedCount > 0
+        ? hasMoreTemplates
+          ? Math.max(
+              visibleTemplates.length,
+              (totalTemplatesCount ?? contractTemplates.length) - hiddenLoadedCount
+            )
+          : visibleTemplates.length
+        : totalTemplatesCount;
+
     const handleUseFreshTemplate = useCallback(
       (tpl: ContractTemplate) => {
         onUseTemplate(tpl, null);
@@ -95,9 +121,9 @@ export const OrgWorkspaceContractsSection: React.FC<OrgWorkspaceContractsSection
       <Suspense fallback={null}>
         {activeContractSubTab === "Toate" ? (
           <DocumentsOverviewView
-            templates={contractTemplates}
+            templates={visibleTemplates}
             contracts={generatedContracts}
-            totalTemplatesCount={totalTemplatesCount}
+            totalTemplatesCount={effectiveTotalTemplatesCount}
             totalContractsCount={totalGeneratedContractsCount}
             agencyName={agencyName}
             onUseContract={handleUseFreshTemplate}
@@ -119,8 +145,8 @@ export const OrgWorkspaceContractsSection: React.FC<OrgWorkspaceContractsSection
           />
         ) : (
           <ContractTemplatesView
-            templates={contractTemplates}
-            totalCount={totalTemplatesCount}
+            templates={visibleTemplates}
+            totalCount={effectiveTotalTemplatesCount}
             agencyName={agencyName}
             isAdmin={isAdmin}
             hasMore={hasMoreTemplates}

@@ -1,3 +1,6 @@
+import type { UserRole } from "../core/tenancy/typ_tenant-context";
+import { normalizeUserRole } from "../core/tenancy/svc_rbac";
+
 export type ContractBlockType = "heading1" | "heading2" | "paragraph" | "listItem" | "table";
 
 export interface ContractBlockRun {
@@ -287,12 +290,27 @@ export interface ContractTemplate {
   signerLabels?: Record<number, string>;
   /** When true, Persoana 1 uses the current logged-in agent's information and gets a separate signing link */
   signer1IsCurrentAgent?: boolean;
+  /** Per-signer flag indicating whether that signatory slot uses the current logged-in user */
+  signerIsCurrentUser?: Record<number, boolean>;
+  /** Agency roles allowed to see this template in Operational > Documente > Șabloane. Empty/undefined means visible to all roles. */
+  visibleRoles?: UserRole[];
   /** Token keys (without brackets, e.g. "denumire1") explicitly marked optional by the template creator */
   optionalVariables?: string[];
   pageCount: number;
   createdBy?: string;
   createdAt?: any;
   updatedAt?: any;
+}
+
+export function isContractTemplateVisibleToRole(
+  template: Pick<ContractTemplate, "visibleRoles">,
+  role?: string | null
+): boolean {
+  if (!Array.isArray(template.visibleRoles) || template.visibleRoles.length === 0) {
+    return true;
+  }
+  const normalizedRole = normalizeUserRole(role);
+  return template.visibleRoles.includes(normalizedRole);
 }
 
 export type GeneratedContractStatus = "Draft" | "Trimis" | "Parțial semnat" | "Semnat";
@@ -483,14 +501,18 @@ export interface PublicSigningSession {
 }
 
 export const CONTRACT_DOCUMENT_TYPES = [
-  "Contract exclusivitate",
-  "Contract standard",
-  "Fișă vizionare",
-  "Promisiune bilaterală",
-  "Contract intermediere",
-  "Contract închiriere",
+  "Acord",
   "Act adițional",
-  "Proces verbal predare-primire",
+  "Anexă",
+  "Angajament",
+  "Antecontract",
+  "Confirmare",
+  "Contract",
+  "Convenție",
+  "Declarație",
+  "Notificare",
+  "Ofertă",
+  "Proces-verbal",
 ] as const;
 
 export const SIGNER_SLOT_COLORS: Record<

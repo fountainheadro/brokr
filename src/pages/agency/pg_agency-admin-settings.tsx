@@ -43,15 +43,26 @@ function readFileAsDataUrl(file: File): Promise<string> {
 export interface PgAgencyAdminSettingsProps {
   embedded?: boolean;
   section?: "all" | "general" | "branding";
+  focusSectionRequest?: { anchorId: string; requestId: number } | null;
 }
 
 export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
   embedded = false,
   section = "all",
+  focusSectionRequest = null,
 }) => {
   const { tenant, refreshTenant } = useTenantContext();
   const generalSavedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const brandSavedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!focusSectionRequest?.anchorId) return;
+    window.setTimeout(() => {
+      document
+        .getElementById(focusSectionRequest.anchorId)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
+  }, [focusSectionRequest, section]);
 
   // Section 1: Generale
   const [agencyName, setAgencyName] = useState<string>(tenant?.name || "Brokr Real Estate");
@@ -314,6 +325,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
       {/* SECTION 1: GENERALE */}
       {showGeneral && (
         <form
+          id="admin-section-identitate-general"
           onSubmit={handleSaveGeneral}
           className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden"
         >
@@ -467,7 +479,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
             )}
 
             {/* First Element in Brand: Primary Logo + Watermark Logo */}
-            <div>
+            <div id="admin-section-identitate-logo">
               <h3 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy mb-3 flex items-center gap-2">
                 <ImageIcon size={14} className="text-brand-gold" />
                 <span>Logo Primar & Logo Watermark</span>
@@ -497,7 +509,7 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
             </div>
 
             {/* Second Element in Brand: Brand Colors */}
-            <div className="pt-5 border-t border-gray-100">
+            <div id="admin-section-identitate-colors" className="pt-5 border-t border-gray-100">
               <div className="flex items-center justify-between gap-3 mb-3">
                 <h3 className="font-title text-[14px] sm:text-[12px] font-semibold text-brand-navy flex items-center gap-2">
                   <Palette size={14} className="text-brand-gold" />
@@ -611,13 +623,17 @@ export const PgAgencyAdminSettings: React.FC<PgAgencyAdminSettingsProps> = ({
       )}
 
       {/* Dedicated Subdomain & Custom Domain DNS Verification Card */}
-      {showGeneral && <OrgAgencyDomainSettingsCard />}
+      {showGeneral && (
+        <div id="admin-section-identitate-domain">
+          <OrgAgencyDomainSettingsCard />
+        </div>
+      )}
     </div>
   );
 
   if (embedded) {
     return (
-      <main className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-gray-50">
+      <main className="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar bg-gray-50">
         {content}
       </main>
     );
