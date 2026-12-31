@@ -20,11 +20,18 @@ import {
 import { logger } from "../../src/core/logger/logger";
 import {
   ADMIN_OPS_ROLES,
+  ALL_USER_ROLES,
   FULL_ADMIN_ROLES,
   canManageAgencyMembersRole,
   canModifyTargetMember,
   normalizeUserRole,
 } from "../../src/core/tenancy/svc_rbac";
+import type {
+  AgencyModuleConfig,
+  AgencyModuleConfigsMap,
+  ModuleEntityStatusLimits,
+  UserRole,
+} from "../../src/core/tenancy/typ_tenant-context";
 import { CrmTenantStoreService } from "../../src/core/crm/svc_crm-tenant-store";
 import { normalizeStaffCode } from "../../src/utils/entityIdFormat";
 import { createSuccessResponse, createErrorResponse } from "../../src/core/api/api_response";
@@ -687,6 +694,141 @@ tenantRouter.put(
           createErrorResponse(
             "INTERNAL_ERROR",
             error?.message || "Eroare la actualizarea vizibilității modulelor agenției."
+          )
+        );
+    }
+  }
+);
+
+const VALID_USER_ROLE_SET = new Set<string>(ALL_USER_ROLES);
+const FORBIDDEN_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const SAFE_LIMIT_KEY_REGEX = /^[a-zA-Z0-9_ \-\u00C0-\u024F]{1,64}$/;
+
+function isSafeConfigKey(key: string): boolean {
+  return Boolean(key) && !FORBIDDEN_OBJECT_KEYS.has(key) && SAFE_LIMIT_KEY_REGEX.test(key);
+}
+
+function sanitizeStatusLimitsRecord(raw: unknown): Record<string, number | null> | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const out: Record<string, number | null> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>).slice(0, 32)) {
+    const cleanKey = String(k || "").trim().slice(0, 64);
+    if (!isSafeConfigKey(cleanKey)) continue;
+    if (v === null || v === "" || v === undefined) {
+      out[cleanKey] = null;
+      continue;
+    }
+    const parsed = Number(v);
+    if (Number.isFinite(parsed) && parsed >= 0) {
+      out[cleanKey] = Math.min(999999, Math.floor(parsed));
+    }
+  }
+  return out;
+}
+
+/**
+ * Protected: Persists per-module agency configuration (allowed staff roles and module-specific
+ * numeric limits) in Firestore `/tenants/{tenantId}.agencyModuleConfigs`.
+ */
+tenantRouter.put(
+  "/modules/config",
+  requireTenantContext,
+  requireRole(FULL_ADMIN_ROLES),
+  async (req: Request, res: Response) => {
+    try {
+      const tenantId = req.tenantContext!.tenantId;
+      const body = req.body || {};
+
+      const modId = typeof body.moduleId === "string" ? body.moduleId.trim() : "";
+      if (!isValidModuleId(modId) || !PRIMARY_SELLABLE_MODULE_IDS.includes(modId)) {
+        res
+          .status(400)
+          .json(createErrorResponse("VALIDATION_ERROR", "Modulul specificat nu este valid."));
+        return;
+      }
+
+      const [, hydratedTenant] = await Promise.all([
+        QuotaService.hydrateTenantStateAsync(tenantId),
+        TenantResolutionService.hydrateSingleTenantFromFirestore(tenantId, 0).catch(() => null),
+      ]);
+      const { modules: subscriptionModules } = QuotaService.getEffectiveQuotas(tenantId);
+      if (!subscriptionModules.includes(modId)) {
+        res
+          .status(403)
+          .json(
+            createErrorResponse(
+              "FORBIDDEN",
+              "Acest modul nu este activat în abonamentul sau configurarea platformei pentru agenția dumneavoastră."
+            )
+          );
+        return;
+      }
+
+      const currentTenant =
+        hydratedTenant ||
+        req.resolvedTenant ||
+        TenantResolutionService.getTenantById(tenantId);
+
+      const existingMap: AgencyModuleConfigsMap =
+        currentTenant?.agencyModuleConfigs && typeof currentTenant.agencyModuleConfigs === "object"
+          ? { ...currentTenant.agencyModuleConfigs }
+          : {};
+      const existingEntry: AgencyModuleConfig = existingMap[modId] ? { ...existingMap[modId] } : {};
+
+      if (Array.isArray(body.allowedRoles)) {
+        const sanitizedRoles: UserRole[] = Array.from(
+          new Set<UserRole>(
+            (body.allowedRoles as unknown[])
+              .map((r: unknown) => String(r || "").trim())
+              .filter((r: string): r is UserRole => VALID_USER_ROLE_SET.has(r))
+          )
+        );
+        existingEntry.allowedRoles = sanitizedRoles;
+      }
+
+      if (body.limits && typeof body.limits === "object" && !Array.isArray(body.limits)) {
+        const nextLimits: ModuleEntityStatusLimits = {
+          ...(existingEntry.limits || {}),
+        };
+        const rawLimits = body.limits as Record<string, unknown>;
+        const entries = Object.entries(rawLimits).slice(0, 12);
+        for (const [rawSectionKey, rawSectionVal] of entries) {
+          const cleanSectionKey = String(rawSectionKey || "").trim().slice(0, 48);
+          if (!isSafeConfigKey(cleanSectionKey)) continue;
+          const sanitizedSection = sanitizeStatusLimitsRecord(rawSectionVal);
+          if (sanitizedSection !== undefined) {
+            nextLimits[cleanSectionKey] = sanitizedSection;
+          }
+        }
+        existingEntry.limits = nextLimits;
+      }
+
+      const nextConfigs: AgencyModuleConfigsMap = {
+        ...existingMap,
+        [modId]: existingEntry,
+      };
+
+      await TenantResolutionService.updateTenantSettingsAsync(tenantId, {
+        agencyModuleConfigs: nextConfigs,
+      });
+
+      res.json(
+        createSuccessResponse({
+          agencyModuleConfigs: nextConfigs,
+          moduleConfig: existingEntry,
+        })
+      );
+    } catch (error: any) {
+      if (error instanceof AppError) {
+        res.status(error.statusCode).json(createErrorResponse(error.code, error.message));
+        return;
+      }
+      res
+        .status(500)
+        .json(
+          createErrorResponse(
+            "INTERNAL_ERROR",
+            error?.message || "Eroare la salvarea configurării modulului."
           )
         );
     }

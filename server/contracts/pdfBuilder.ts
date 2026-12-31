@@ -345,7 +345,7 @@ function extractPngBytesFromDataUrl(dataUrl?: string): Uint8Array | null {
   return new Uint8Array(buf);
 }
 
-const INLINE_SIG_TOKEN_REGEX = /\[(?:signature([1-5])|semnatura_agent(1))\]/gi;
+const INLINE_SIG_TOKEN_REGEX = /\[(?:(?:semnatura|signature)([1-5])|semnatura_agent(1))\]/gi;
 
 function extractInlineSigSlots(text: string): SignerSlotIndex[] {
   const slots: SignerSlotIndex[] = [];

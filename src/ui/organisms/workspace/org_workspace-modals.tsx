@@ -414,6 +414,8 @@ export const OrgWorkspaceModals: React.FC<OrgWorkspaceModalsProps> = React.memo(
         : "";
       return {
         agentName: syncedCurrentUserProfile.fullName || matchedStaff?.name || user?.email || "",
+        agentFirstName: matchedStaff?.firstName || "",
+        agentLastName: matchedStaff?.lastName || "",
         agentPhone: syncedCurrentUserProfile.phone || matchedStaff?.phone || "",
         agentEmail: syncedCurrentUserProfile.email || matchedStaff?.email || user?.email || "",
         agentUid: user?.uid || "",
@@ -501,6 +503,8 @@ export const OrgWorkspaceModals: React.FC<OrgWorkspaceModalsProps> = React.memo(
             contacts={contacts}
             leads={leads}
             agentName={contractDrawerAgentInfo.agentName}
+            agentFirstName={contractDrawerAgentInfo.agentFirstName}
+            agentLastName={contractDrawerAgentInfo.agentLastName}
             agentPhone={contractDrawerAgentInfo.agentPhone}
             agentEmail={contractDrawerAgentInfo.agentEmail}
             agentUid={contractDrawerAgentInfo.agentUid}

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import {
   Store,
@@ -29,6 +29,7 @@ import {
 import { getRequiredModuleForAgencyAdminPath } from "../../core/subscription/cfg_modules";
 import type { ModuleId } from "../../core/subscription/typ_subscription";
 import { MolModuleLockedState } from "../molecules/common/mol_module-locked-state";
+import { useScrollDirectionHeader } from "../../hooks/useScrollDirectionHeader";
 
 export interface AgencyAdminLayoutProps {
   title?: string;
@@ -48,6 +49,8 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
   const navigate = useNavigate();
   const location = useLocation();
   const { tenant, tenantContext, isLoading: isTenantLoading, hasModule } = useTenantContext();
+  const headerRef = useRef<HTMLElement | null>(null);
+  const isHeaderVisible = useScrollDirectionHeader({ headerRef });
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
     try {
@@ -235,7 +238,14 @@ export const CmpAgencyAdminLayout: React.FC<AgencyAdminLayoutProps> = ({
       {/* Main Content Viewport */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Top Header (Matches CRM h-14 / 56px white header bar) */}
-        <header className="h-[64px] sm:h-14 shrink-0 bg-white border-b border-gray-200 px-6 flex items-center justify-between gap-4 z-20 select-none">
+        <header
+          ref={headerRef}
+          className={`h-[64px] sm:h-14 shrink-0 bg-white border-b border-gray-200 px-6 flex items-center justify-between gap-4 relative z-20 select-none transition-[margin-top,opacity] duration-200 ease-out will-change-[margin-top] ${
+            isHeaderVisible
+              ? "mt-0 opacity-100"
+              : "-mt-[64px] sm:-mt-14 opacity-0 pointer-events-none"
+          }`}
+        >
           <div className="flex items-center gap-3 min-w-0">
             <Link
               to="/"

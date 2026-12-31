@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, Suspense } from "react";
+import React, { useState, useEffect, useCallback, useRef, Suspense } from "react";
 import { Bell, ChevronDown } from "lucide-react";
 import { onAuthStateChanged } from "firebase/auth";
 import { lazyWithRetry } from "../utils/lazyWithRetry";
@@ -12,6 +12,8 @@ import { auth } from "../lib/firebase";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
 import { resolveSyncedCurrentUserProfile } from "../utils/userProfileSync";
 import { OrgHeaderGlobalSearch } from "../ui/organisms/header/org_header-global-search";
+import { MolPwaInstallButton } from "../ui/molecules/common/mol_pwa-install-button";
+import { useScrollDirectionHeader } from "../hooks/useScrollDirectionHeader";
 
 // Lazy-loaded header overlays to reduce initial CRM shell bundle weight
 const AICallModal = lazyWithRetry(() =>
@@ -95,9 +97,22 @@ export const Header: React.FC<HeaderProps> = React.memo(
       setIsStatsModalOpen(true);
     }, []);
 
+    const headerRef = useRef<HTMLElement | null>(null);
+    const isHeaderVisible = useScrollDirectionHeader({
+      headerRef,
+      locked: isProfileDrawerOpen || isStatsModalOpen,
+    });
+
     return (
       <>
-        <header className="shrink-0 bg-white border-b border-gray-200 shadow-none relative z-40 h-[64px] sm:h-14">
+        <header
+          ref={headerRef}
+          className={`shrink-0 bg-white border-b border-gray-200 shadow-none relative z-40 h-[64px] sm:h-14 transition-[margin-top,opacity] duration-200 ease-out will-change-[margin-top] ${
+            isHeaderVisible
+              ? "mt-0 opacity-100"
+              : "-mt-[64px] sm:-mt-14 opacity-0 pointer-events-none"
+          }`}
+        >
           <div className="h-full flex justify-between items-center">
             {onOpenMobileMenu && (
               <button
@@ -127,6 +142,7 @@ export const Header: React.FC<HeaderProps> = React.memo(
             )}
 
             <div className="flex items-center h-full shrink-0">
+              <MolPwaInstallButton />
               <button
                 type="button"
                 onClick={onNotificationsClick}

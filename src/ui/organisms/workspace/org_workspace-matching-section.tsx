@@ -46,7 +46,7 @@ import { MolPageSubmenuBar } from "../../molecules/common/mol_page-submenu-bar";
 import { MolSubmenuTabs, type SubmenuTabItem } from "../../molecules/common/mol_submenu-tabs";
 import { MolEmptyState } from "../../molecules/common/mol_empty-state";
 import { MolFilterTriggerButton } from "../../molecules/common/mol_filter-trigger-button";
-import type { ConsolidatedCerereMatchesGroup } from "../../molecules/matching/mol_matching-cerere-card";
+import type { ConsolidatedCerereMatchesGroup } from "../../molecules/matching/mol_matching-request-card";
 import { MolMatchingTestPairSplitButton } from "../../molecules/matching/mol_matching-test-pair-split-button";
 import type { MatchingContactClickPayload } from "../../molecules/matching/mol_matching-result-card";
 import { OrgMatchingDetailsPage } from "../matching/org_matching-details-page";

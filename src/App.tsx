@@ -13,6 +13,7 @@ import { clientDataHub } from "./core/crm/svc_client-data-hub";
 import { isDynamicImportError, lazyWithRetry } from "./utils/lazyWithRetry";
 import { reportClientError } from "./core/observability/svc_client-error-tracker";
 import { OrgAppPinGate } from "./ui/organisms/auth/org_app-pin-gate";
+import { AtmOfflineIndicator } from "./ui/atoms/common/atm_offline-indicator";
 
 // Route-level lazy loading with automatic retry for transient chunk/module fetch errors
 const Home = lazyWithRetry(() => import("./pages/Home").then((m) => ({ default: m.Home })));
@@ -321,6 +322,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <AppShellRouter />
+      <AtmOfflineIndicator />
     </BrowserRouter>
   );
 }

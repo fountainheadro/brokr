@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useRef } from "react";
 import { Bell, Menu } from "lucide-react";
 import { AtmButton } from "../../atoms/common/atm_button";
 import { MolSearchField } from "../../molecules/common/mol_search-field";
+import { useScrollDirectionHeader } from "../../../hooks/useScrollDirectionHeader";
 
 export interface OrgTopBarProps {
   title?: string;
@@ -28,11 +29,19 @@ export const OrgTopBar: React.FC<OrgTopBarProps> = ({
   userMenu,
   className = "",
 }) => {
+  const headerRef = useRef<HTMLElement | null>(null);
+  const isHeaderVisible = useScrollDirectionHeader({ headerRef });
+
   return (
     <header
+      ref={headerRef}
       className={`h-[64px] sm:h-14 shrink-0 bg-white border-b border-gray-200 ${
         onMobileMenuToggle ? "pl-0 pr-4 md:px-6" : "px-6"
-      } flex items-center justify-between gap-4 sticky top-0 z-20 select-none ${className}`}
+      } flex items-center justify-between gap-4 relative z-20 select-none transition-[margin-top,opacity] duration-200 ease-out will-change-[margin-top] ${
+        isHeaderVisible
+          ? "mt-0 opacity-100"
+          : "-mt-[64px] sm:-mt-14 opacity-0 pointer-events-none"
+      } ${className}`}
     >
       {/* Left: Mobile menu button + Title/Breadcrumb */}
       <div className="flex items-center gap-3 h-full min-w-0 flex-1">

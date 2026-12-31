@@ -38,7 +38,7 @@ export interface ConsolidatedCerereMatchesGroup {
   cerereId: string;
   matchingCode: string;
   cerere: MatchingWorkspaceCerereSummary;
-  /** Matches for this Cerere in the active tab, sorted highest overallScore -> lowest */
+  /** Matches for this client request in the active tab, sorted highest overallScore -> lowest */
   matches: MatchingWorkspaceMatchItem[];
   topMatch: MatchingWorkspaceMatchItem;
 }
@@ -79,8 +79,8 @@ function cleanCallablePhone(raw?: string): string {
 /**
  * Classic CRM grid card for Matching (identical size, proportions, typography, and surface
  * language to Închirieri/Vânzări > Proprietăți LeadCard).
- * Consolidates all matching properties for a single Cerere into one card, ordered by highest
- * score first, and opens the dedicated Matching Details page on click.
+ * Consolidates all matching properties for a single client request into one card, ordered by
+ * highest score first, and opens the dedicated Matching Details page on click.
  */
 export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React.memo(
   ({ group, onOpenDetails, onOpenRecord }) => {
@@ -155,7 +155,7 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
         onClick={handleCardClick}
         className="bg-white rounded-xl border border-gray-200 hover:border-brand-gold/50 hover:shadow-md hover:-translate-y-[1px] transition-all duration-150 cursor-pointer group h-full flex flex-col overflow-hidden shadow-xs"
       >
-        {/* Top Meta Bar: Matching ID (RM/SM) + "pentru" + Cerere ID tag on left, color-coded matching % on right */}
+        {/* Top Meta Bar: Matching ID (RM/SM) + "pentru" + Request ID tag on left, color-coded matching % on right */}
         <div className="px-4 py-3 bg-gray-50/70 border-b border-gray-100 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
             <span
@@ -196,10 +196,9 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
           </span>
         </div>
 
-        {/* Main Content Area: Cerere Title, Cerere Price Range, Cerere Contact, Agent + Property Thumbnail */}
+        {/* Main Content Area: Request Title, Price Range, Contact, Agent + Property Thumbnail */}
         <div className="p-4 flex-1 flex items-stretch justify-between gap-3 bg-white hover:bg-gray-50/30 transition-colors">
           <div className="flex-1 min-w-0 flex flex-col justify-start gap-1.5">
-            {/* Row 1: Title of the cerere */}
             <h3
               className="font-title text-[14px] sm:text-[12px] font-semibold text-gray-900 group-hover:text-brand-navy transition-colors leading-snug line-clamp-2"
               title={cerereTitle}
@@ -207,12 +206,10 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
               {cerereTitle}
             </h3>
 
-            {/* Row 2: Price range of the cerere (identical style/color to Închirieri/Vânzări card) */}
             <div className="text-[14px] sm:text-[12px] font-semibold text-brand-navy font-sans tracking-normal leading-snug tabular-nums">
               {cererePriceDisplay}
             </div>
 
-            {/* Row 3: Cerere contact (identical style to Cereri card) */}
             {cerereContactLabel ? (
               <button
                 type="button"
@@ -246,7 +243,6 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
               </div>
             )}
 
-            {/* Row 4: Agent contact (identical style to Cereri card) */}
             {cerere.agentName ? (
               <button
                 type="button"
@@ -277,7 +273,6 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
             )}
           </div>
 
-          {/* Right Thumbnail (exact classic LeadCard thumbnail geometry; hidden on mobile) */}
           <div className="hidden md:flex w-1/3 max-w-[33%] shrink-0 self-stretch relative rounded-lg overflow-hidden bg-gray-100 border border-gray-200 items-center justify-center shadow-2xs min-h-[96px]">
             {hasThumb ? (
               <img
@@ -385,3 +380,4 @@ export const MolMatchingCerereCard: React.FC<MolMatchingCerereCardProps> = React
 );
 
 MolMatchingCerereCard.displayName = "MolMatchingCerereCard";
+export const MolMatchingRequestCard = MolMatchingCerereCard;

@@ -684,6 +684,7 @@ export class TenantResolutionService {
       name?: string;
       branding?: Partial<TenantRecord["branding"]>;
       agencyDisabledModules?: string[];
+      agencyModuleConfigs?: TenantRecord["agencyModuleConfigs"];
     }
   ): Promise<TenantRecord> {
     let base: TenantRecord | null = null;
@@ -738,12 +739,20 @@ export class TenantResolutionService {
           )
         : base.agencyDisabledModules;
 
+    const nextAgencyModuleConfigs =
+      updates.agencyModuleConfigs !== undefined
+        ? updates.agencyModuleConfigs
+        : base.agencyModuleConfigs;
+
     const updated: TenantRecord = {
       ...base,
       name: nextName,
       branding: nextBranding,
       ...(nextAgencyDisabledModules !== undefined
         ? { agencyDisabledModules: nextAgencyDisabledModules }
+        : {}),
+      ...(nextAgencyModuleConfigs !== undefined
+        ? { agencyModuleConfigs: nextAgencyModuleConfigs }
         : {}),
       updatedAt: new Date().toISOString(),
     };

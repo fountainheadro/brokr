@@ -168,3 +168,49 @@
 - Recorded Cleaning Pass #3 audit results and verification metrics in `AGENT_LOG.md`.
 
 
+---
+
+# Cleaning Pass #4 — Full 10-Phase Maintenance (Agency Modules Config, PWA, Public Share Map Layers & Core Audit)
+
+## Phase 1: Baseline, Secrets & Dependency Audit — COMPLETED
+- **Secrets & `.env` Hygiene**: 0 hardcoded API keys, credentials, or private keys across `src/`, `server/`, and `scripts/`.
+- **Dependencies**: All runtime dependencies in `package.json` verified active; 0 eager top-level heavy native server imports (`sharp`, `jimp`, `pdf-lib`, `mammoth`, `puppeteer`).
+- **Baseline Test Catch**: Caught 1 outdated rules test assertion in `tests/rules/tst_firestore-rules-baseline.ts` (`geo_h3_city_pois` public O(1) read rule), resolved in Phase 2.
+
+## Phase 2: Bug Fixes, Defensive Error Handling & Tests — COMPLETED
+- **Firestore Rules Baseline Restored (`tests/rules/tst_firestore-rules-baseline.ts`)**: Aligned `/geo_h3_city_pois` check with its intentional public O(1) `get` for public share map layers while strictly verifying `resolution == 10`, `keys().hasOnly`, Super Admin `list`/`create`/`update` gates, and `/shards/{shardId}` guards (`30/30 PASS`).
+- **Prototype-Pollution & Input Validation Hardening (`server/tenant/rtr_tenant.ts`)**: Added `isSafeConfigKey` guard rejecting `__proto__`, `constructor`, `prototype`, and malformed keys in `PUT /api/tenant/modules/config` and `sanitizeStatusLimitsRecord` (bounded to 12 sections × 32 keys).
+- **New Automated Test Suite (`tests/security/tst_admin-modules-meta.ts`)**: Added 5 automated checks validating per-package module IDs (`MB1`–`MB5`, `MP1`–`MP2`, `ME1`–`ME6`), origin package tier mapping, and module-specific limit sections (`5/5 PASS`).
+
+## Phase 3: English-Only File, Folder & Code Identifier Consistency — COMPLETED
+- Renamed Romanian-named UI molecules to English filenames while preserving `mol_` prefixes and all Romanian UI labels/routes:
+  - `src/ui/molecules/common/mol_intermediere-contract-file.tsx` → `src/ui/molecules/common/mol_brokerage-contract-file.tsx`
+  - `src/ui/molecules/matching/mol_matching-cerere-card.tsx` → `src/ui/molecules/matching/mol_matching-request-card.tsx`
+- Updated all parent imports cleanly (`org_admin-workspace-member-detail.tsx`, `DomainExtraSections.tsx`, `org_workspace-matching-section.tsx`, `org_matching-list-view.tsx`).
+
+## Phase 4: Atomic Design Hierarchy Enforcement — COMPLETED
+- **Organism Size Ceiling (`ARCHITECTURE_RULES.md` §1)**: Split `src/ui/organisms/agency/org_admin-module-detail.tsx` (603 lines → ~495 lines) by extracting `src/ui/organisms/agency/org_admin-module-limit-section.tsx` (`React.memo` + `displayName`).
+- Removed direct Firebase `auth` coupling from `mol_brokerage-contract-file.tsx` by delegating to `getApiAuthHeaders()`.
+- Verified **0 upward Atomic tier imports** across `src/ui/atoms/` and `src/ui/molecules/`.
+
+## Phase 5: Dead-Code Removal & Deduplication — COMPLETED
+- Deleted confirmed zero-reference orphan molecule `src/ui/molecules/dashboard/mol_conversion-donut-card.tsx` (-205 lines).
+- Deduplicated `haversineDistanceMeters` and `normalizeGeoTextKey` in `server/public-share/svc_public-map-layers.ts` to import directly from `src/core/geo/utl_h3-engine.ts`.
+- Deduplicated manual storage Bearer/preview auth header construction in `mol_brokerage-contract-file.tsx` to use canonical `getApiAuthHeaders()` (`src/lib/apiAuth.ts`).
+
+## Phase 6: Runtime Speed & Latency Optimization — COMPLETED
+- Wrapped `OrgAdminModuleLimitSection` and `MolIntermediereContractFile` in `React.memo` with `displayName`, and stabilized `handleChangeLimitField` / `handleSaveLimitSection` (`useCallback`) plus `EMPTY_DRAFT_MAP` in `org_admin-module-detail.tsx` so editing one limit section does not re-render sibling sections.
+
+## Phase 7: Memory, CPU & Resource Hygiene — COMPLETED
+- **Bounded Server Cache (`server/public-share/svc_public-map-layers.ts`)**: Capped `cityPoisCache` at `MAX_CITY_POIS_CACHE = 40` entries with oldest-entry eviction via `setCityPoisCacheEntry`, preventing unbounded memory growth across long-lived Cloud Run instances.
+
+## Phase 8: Bundle Size, Asset & Network Optimization — COMPLETED
+- Verified Vite manual chunk splitting (`vendor-react`, `vendor-firebase`, `vendor-pdf`, `vendor-maps`, `vendor-motion`, `vendor-icons`, `data-geo`) and clean production build output with zero bundle bloat.
+
+## Phase 9: Strict Linting, Type Safety & Accessibility — COMPLETED
+- Added accessible `aria-label` on clickable module cards (`org_admin-workspace-modules-config.tsx`) and on the icon-only remove button in `mol_brokerage-contract-file.tsx`.
+- Verified `npm run lint` (`tsc --noEmit`) passes with 0 errors.
+
+## Phase 10: English Code Comments & Documentation — COMPLETED
+- Added concise English JSDoc comments to exported helpers in `cfg_admin-modules-meta.ts`, `org_admin-module-limit-section.tsx`, and `mol_brokerage-contract-file.tsx`.
+- Recorded Cleaning Pass #4 audit results and verification metrics in `AGENT_LOG.md`.

@@ -14,9 +14,29 @@ import {
   type PublicMapPoiPoint,
 } from "../../src/core/geo/typ_h3-grid";
 import { clampApproximateRadius } from "../../src/utils/locationPrivacyUtils";
+import {
+  haversineDistanceMeters,
+  normalizeGeoTextKey,
+} from "../../src/core/geo/utl_h3-engine";
 
 const CITY_POIS_CACHE_TTL_MS = 30 * 60 * 1000;
+const MAX_CITY_POIS_CACHE = 40;
 const cityPoisCache = new Map<string, { expiresAt: number; pois: GeoPoiItem[]; cityName: string }>();
+
+function setCityPoisCacheEntry(
+  slug: string,
+  entry: { expiresAt: number; pois: GeoPoiItem[]; cityName: string }
+): void {
+  if (cityPoisCache.has(slug)) {
+    cityPoisCache.delete(slug);
+  } else if (cityPoisCache.size >= MAX_CITY_POIS_CACHE) {
+    const oldestKey = cityPoisCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      cityPoisCache.delete(oldestKey);
+    }
+  }
+  cityPoisCache.set(slug, entry);
+}
 
 const VALID_TRANSPORT_CATEGORIES = new Set<string>(TRANSPORT_CATEGORY_META.map((m) => m.id));
 const VALID_CARTIER_CATEGORIES = new Set<string>(CARTIER_CATEGORY_META.map((m) => m.id));
@@ -54,23 +74,7 @@ function parseFirestoreDoc(docObj: any): Record<string, any> {
 }
 
 function normalizeNameKey(raw: string): string {
-  return String(raw || "")
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/\s+/g, " ");
-}
-
-function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const R = 6371000;
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLng = toRad(lng2 - lng1);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
-  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return normalizeGeoTextKey(raw).replace(/\s+/g, " ");
 }
 
 async function fetchCityPoisServerCached(
@@ -120,7 +124,7 @@ async function fetchCityPoisServerCached(
 
   const primary = await getDocRest(`geo_h3_city_pois/${encodeURIComponent(slug)}`);
   if (!primary) {
-    cityPoisCache.set(slug, {
+    setCityPoisCacheEntry(slug, {
       expiresAt: now + 5 * 60 * 1000,
       pois: [],
       cityName: cityName || "București",
@@ -146,7 +150,7 @@ async function fetchCityPoisServerCached(
   }
 
   const resolvedCityName = String(primary.cityName || cityName || "București").trim();
-  cityPoisCache.set(slug, {
+  setCityPoisCacheEntry(slug, {
     expiresAt: now + CITY_POIS_CACHE_TTL_MS,
     pois: allPois,
     cityName: resolvedCityName,
@@ -321,7 +325,7 @@ export async function enrichPublicPropertyMapEditorLayers(payload: any): Promise
     if (Math.abs(poi.lat - centerLat) > latMargin || Math.abs(poi.lng - centerLng) > lngMargin) {
       continue;
     }
-    const dist = haversineMeters(centerLat, centerLng, poi.lat, poi.lng);
+    const dist = haversineDistanceMeters(centerLat, centerLng, poi.lat, poi.lng);
     const isTransport = poi.kind === "transport" || VALID_TRANSPORT_CATEGORIES.has(poi.category);
     const insideCircle = dist <= circleRadius;
 

@@ -89,6 +89,30 @@ async function startServer() {
       viteInitPromise = import("vite")
         .then(({ createServer: createViteServer }) =>
           createViteServer({
+            plugins: hmrDisabled
+              ? [
+                  {
+                    name: "skip-vite-hmr-ws-when-disabled",
+                    enforce: "post",
+                    transform(code: string, id: string) {
+                      if (id.replace(/\\/g, "/").endsWith("/vite/dist/client/client.mjs")) {
+                        const startMarker = "const transport = normalizeModuleRunnerTransport(";
+                        const endMarker = "\n);\nlet willUnload = false;";
+                        const startIdx = code.indexOf(startMarker);
+                        const endIdx = startIdx !== -1 ? code.indexOf(endMarker, startIdx) : -1;
+                        if (startIdx !== -1 && endIdx !== -1) {
+                          return (
+                            code.slice(0, startIdx) +
+                            "const transport = normalizeModuleRunnerTransport({ async connect() {}, async disconnect() {}, send() {} });\nlet willUnload = false;" +
+                            code.slice(endIdx + endMarker.length)
+                          );
+                        }
+                      }
+                      return null;
+                    },
+                  },
+                ]
+              : [],
             server: {
               middlewareMode: true,
               ...(hmrDisabled
@@ -779,8 +803,17 @@ async function startServer() {
       express.static(distPath, {
         maxAge: "1h",
         setHeaders: (res, filePath) => {
-          if (filePath.endsWith(".html")) {
+          if (
+            filePath.endsWith(".html") ||
+            filePath.endsWith("sw.js") ||
+            filePath.endsWith("registerSW.js") ||
+            filePath.endsWith(".webmanifest") ||
+            filePath.endsWith("manifest.json")
+          ) {
             res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+          }
+          if (filePath.endsWith(".webmanifest")) {
+            res.setHeader("Content-Type", "application/manifest+json; charset=utf-8");
           }
         },
       })

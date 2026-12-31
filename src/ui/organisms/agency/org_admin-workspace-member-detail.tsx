@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { MolDetailHeaderBar } from "../../molecules/common/mol_detail-header-bar";
-import { MolIntermediereContractFile } from "../../molecules/common/mol_intermediere-contract-file";
+import { MolIntermediereContractFile } from "../../molecules/common/mol_brokerage-contract-file";
 import {
   MolGeneratedContractsPicker,
   type SelectedGeneratedContractItem,

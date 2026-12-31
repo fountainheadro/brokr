@@ -17,7 +17,7 @@ import { getThumbnailImageUrl } from "../utils/imageUtils";
 import { formatCardPriceWithEuro } from "../utils/leadPresentationUtils";
 import type { SimilarPublicPropertySummary } from "../services/leadsService";
 import { useTenantContext } from "../core/tenancy/ctx_tenant";
-import { MolIntermediereContractFile } from "../ui/molecules/common/mol_intermediere-contract-file";
+import { MolIntermediereContractFile } from "../ui/molecules/common/mol_brokerage-contract-file";
 import {
   MolGeneratedContractsPicker,
   type SelectedGeneratedContractItem,

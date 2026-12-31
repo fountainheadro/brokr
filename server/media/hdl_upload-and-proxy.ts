@@ -110,7 +110,7 @@ export async function handleUploadPhoto(req: Request, res: Response) {
     }
 
     // Clean watermark using detailed non-AI inpainting if present
-    let finalBuffer = buffer;
+    let finalBuffer: Buffer = buffer;
     try {
       finalBuffer = await cleanImageWatermarks(buffer, detected.mime, "upload", {
         tenantId: verifiedTenantId,

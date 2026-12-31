@@ -88,7 +88,7 @@ export const CONTRACT_GLOBAL_PLACEHOLDER_FIELDS: ContractPlaceholderFieldDef[] =
   {
     key: "pret_proprietate",
     label: "Preț proprietate",
-    group: "Date proprietate",
+    group: "Proprietate",
     personTypes: ["fizica", "juridica"],
     inputType: "text",
     placeholder: "ex. 120.000 EUR",
@@ -98,7 +98,7 @@ export const CONTRACT_GLOBAL_PLACEHOLDER_FIELDS: ContractPlaceholderFieldDef[] =
   {
     key: "adresa_proprietate",
     label: "Adresă proprietate",
-    group: "Date proprietate",
+    group: "Proprietate",
     personTypes: ["fizica", "juridica"],
     inputType: "text",
     placeholder: "ex. Str. Exemplu nr. 10, București",
@@ -112,75 +112,75 @@ export const CONTRACT_PROPERTY_PLACEHOLDER_KEYS = new Set<string>(
 );
 
 export const CONTRACT_PLACEHOLDER_FIELDS_PF: ContractPlaceholderFieldDef[] = [
-  // Informații de bază
-  { key: "name", label: "Nume", group: "Date de bază", personTypes: ["fizica"], inputType: "text", placeholder: "ex. Popescu", aliases: ["nume"] },
-  { key: "prenume", label: "Prenume", group: "Date de bază", personTypes: ["fizica"], inputType: "text", placeholder: "ex. Andrei", aliases: ["first_name", "firstname"] },
-  { key: "telefon", label: "Telefon", group: "Date de bază", personTypes: ["fizica", "juridica"], inputType: "tel", placeholder: "07xx xxx xxx", aliases: ["phone"] },
-  { key: "email", label: "Email", group: "Date de bază", personTypes: ["fizica", "juridica"], inputType: "email", placeholder: "ex. nume@exemplu.ro" },
+  // Identitate
+  { key: "nume", label: "Nume", group: "Identitate", personTypes: ["fizica"], inputType: "text", placeholder: "ex. Popescu", aliases: ["name"] },
+  { key: "prenume", label: "Prenume", group: "Identitate", personTypes: ["fizica"], inputType: "text", placeholder: "ex. Andrei", aliases: ["first_name", "firstname"] },
+
+  // Contact
+  { key: "telefon", label: "Telefon", group: "Contact", personTypes: ["fizica", "juridica"], inputType: "tel", placeholder: "07xx xxx xxx", aliases: ["phone"] },
+  { key: "email", label: "Email", group: "Contact", personTypes: ["fizica", "juridica"], inputType: "email", placeholder: "ex. nume@exemplu.ro" },
+
+  // Document
   {
     key: "rezidenta",
     label: "Rezidență",
-    group: "Date de bază",
+    group: "Document",
     personTypes: ["fizica"],
     inputType: "text",
     placeholder: "Str., nr., bl., sc., ap., localitate, județ",
     aliases: ["adresa", "domiciliu", "rezidenta_completa"],
   },
-
-  // Document identitate
-  { key: "cnp", label: "CNP", group: "Document identitate", personTypes: ["fizica"], inputType: "text", placeholder: "13 cifre" },
-  { key: "tip_document", label: "Tip document", group: "Document identitate", personTypes: ["fizica"], inputType: "select_doc_type" },
-  { key: "serie", label: "Serie", group: "Document identitate", personTypes: ["fizica"], inputType: "text", placeholder: "ex. RX", aliases: ["serie_ci"] },
-  { key: "numar_document", label: "Număr", group: "Document identitate", personTypes: ["fizica"], inputType: "text", placeholder: "ex. 123456", aliases: ["numar", "numar_ci", "nr_ci"] },
-  { key: "data_emiterii", label: "Data emiterii", group: "Document identitate", personTypes: ["fizica"], inputType: "date" },
-  { key: "data_expirarii", label: "Data expirării", group: "Document identitate", personTypes: ["fizica"], inputType: "date" },
-  { key: "emitent", label: "Emitent", group: "Document identitate", personTypes: ["fizica"], inputType: "text", placeholder: "ex. SPCEP Sector 1" },
-  { key: "cetatenie", label: "Cetățenie", group: "Document identitate", personTypes: ["fizica"], inputType: "select_country" },
-  { key: "data_nasterii", label: "Data naștere", group: "Document identitate", personTypes: ["fizica"], inputType: "date", aliases: ["data_nastere"] },
-  { key: "locul_nasterii", label: "Locul nașterii", group: "Document identitate", personTypes: ["fizica"], inputType: "text", placeholder: "ex. București" },
+  { key: "cnp", label: "CNP", group: "Document", personTypes: ["fizica"], inputType: "text", placeholder: "13 cifre" },
+  { key: "tip_document", label: "Tip document", group: "Document", personTypes: ["fizica"], inputType: "select_doc_type" },
+  { key: "serie", label: "Serie", group: "Document", personTypes: ["fizica"], inputType: "text", placeholder: "ex. RX", aliases: ["serie_ci"] },
+  { key: "numar_document", label: "Număr", group: "Document", personTypes: ["fizica"], inputType: "text", placeholder: "ex. 123456", aliases: ["numar", "numar_ci", "nr_ci"] },
+  { key: "data_emiterii", label: "Data emiterii", group: "Document", personTypes: ["fizica"], inputType: "date" },
+  { key: "data_expirarii", label: "Data expirării", group: "Document", personTypes: ["fizica"], inputType: "date" },
+  { key: "emitent", label: "Emitent", group: "Document", personTypes: ["fizica"], inputType: "text", placeholder: "ex. SPCEP Sector 1" },
+  { key: "cetatenie", label: "Cetățenie", group: "Document", personTypes: ["fizica"], inputType: "select_country" },
+  { key: "data_nasterii", label: "Data naștere", group: "Document", personTypes: ["fizica"], inputType: "date", aliases: ["data_nastere"] },
+  { key: "locul_nasterii", label: "Locul nașterii", group: "Document", personTypes: ["fizica"], inputType: "text", placeholder: "ex. București" },
 ];
 
 /** Legacy individual address tags retained strictly for backwards-compatible parsing of older saved templates (never shown in editor UI) */
 const LEGACY_ADDRESS_PLACEHOLDER_FIELDS: ContractPlaceholderFieldDef[] = [
-  { key: "tara", label: "Țară", group: "Date de bază", personTypes: ["fizica"], inputType: "select_country" },
-  { key: "judet", label: "Județ", group: "Date de bază", personTypes: ["fizica"], inputType: "select_county" },
-  { key: "localitate", label: "Localitate", group: "Date de bază", personTypes: ["fizica"], inputType: "text", placeholder: "ex. București" },
-  { key: "cod_postal", label: "Cod poștal", group: "Date de bază", personTypes: ["fizica"], inputType: "text", placeholder: "ex. 010101" },
-  { key: "strada", label: "Stradă", group: "Date de bază", personTypes: ["fizica"], inputType: "text", placeholder: "ex. Bd. Unirii" },
-  { key: "numar_strada", label: "Număr stradă", group: "Date de bază", personTypes: ["fizica"], inputType: "text", placeholder: "ex. 10" },
-  { key: "bloc", label: "Bloc", group: "Date de bază", personTypes: ["fizica"], inputType: "text", placeholder: "ex. B2" },
-  { key: "scara", label: "Scară", group: "Date de bază", personTypes: ["fizica"], inputType: "text", placeholder: "ex. A" },
-  { key: "etaj", label: "Etaj", group: "Date de bază", personTypes: ["fizica"], inputType: "text", placeholder: "ex. 3" },
-  { key: "apartament", label: "Apartament", group: "Date de bază", personTypes: ["fizica"], inputType: "text", placeholder: "ex. 14" },
+  { key: "tara", label: "Țară", group: "Document", personTypes: ["fizica"], inputType: "select_country" },
+  { key: "judet", label: "Județ", group: "Document", personTypes: ["fizica"], inputType: "select_county" },
+  { key: "localitate", label: "Localitate", group: "Document", personTypes: ["fizica"], inputType: "text", placeholder: "ex. București" },
+  { key: "cod_postal", label: "Cod poștal", group: "Document", personTypes: ["fizica"], inputType: "text", placeholder: "ex. 010101" },
+  { key: "strada", label: "Stradă", group: "Document", personTypes: ["fizica"], inputType: "text", placeholder: "ex. Bd. Unirii" },
+  { key: "numar_strada", label: "Număr stradă", group: "Document", personTypes: ["fizica"], inputType: "text", placeholder: "ex. 10" },
+  { key: "bloc", label: "Bloc", group: "Document", personTypes: ["fizica"], inputType: "text", placeholder: "ex. B2" },
+  { key: "scara", label: "Scară", group: "Document", personTypes: ["fizica"], inputType: "text", placeholder: "ex. A" },
+  { key: "etaj", label: "Etaj", group: "Document", personTypes: ["fizica"], inputType: "text", placeholder: "ex. 3" },
+  { key: "apartament", label: "Apartament", group: "Document", personTypes: ["fizica"], inputType: "text", placeholder: "ex. 14" },
 ];
 
 export const CONTRACT_PLACEHOLDER_FIELDS_PJ: ContractPlaceholderFieldDef[] = [
-  // Firmă
-  { key: "denumire", label: "Denumire", group: "Firmă", personTypes: ["juridica"], inputType: "text", placeholder: "ex. SC Exemplu SRL", aliases: ["firma", "companie"] },
-  { key: "cif", label: "CIF", group: "Firmă", personTypes: ["juridica"], inputType: "text", placeholder: "ex. RO12345678", aliases: ["cui"] },
-  { key: "telefon", label: "Telefon", group: "Firmă", personTypes: ["fizica", "juridica"], inputType: "tel", placeholder: "07xx xxx xxx", aliases: ["phone"] },
-  { key: "email", label: "Email", group: "Firmă", personTypes: ["fizica", "juridica"], inputType: "email", placeholder: "ex. office@firma.ro" },
+  // General
+  { key: "denumire", label: "Denumire", group: "General", personTypes: ["juridica"], inputType: "text", placeholder: "ex. SC Exemplu SRL", aliases: ["firma", "companie"] },
 
-  // PJ avansate
-  { key: "nr_reg_com", label: "Nr.reg com.", group: "PJ avansate", personTypes: ["juridica"], inputType: "text", placeholder: "ex. J40/1234/2020" },
-  { key: "euid", label: "EUID", group: "PJ avansate", personTypes: ["juridica"], inputType: "text", placeholder: "ex. ROONRC.J40/1234/2020" },
-  { key: "iban", label: "IBAN", group: "PJ avansate", personTypes: ["juridica"], inputType: "text", placeholder: "ex. RO49 AAAA ..." },
+  // Contact
+  { key: "telefon", label: "Telefon", group: "Contact", personTypes: ["fizica", "juridica"], inputType: "tel", placeholder: "07xx xxx xxx", aliases: ["phone"] },
+  { key: "email", label: "Email", group: "Contact", personTypes: ["fizica", "juridica"], inputType: "email", placeholder: "ex. office@firma.ro" },
 
-  // Reprezentant
-  { key: "rep_nume", label: "Nume reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "ex. Popescu" },
-  { key: "rep_prenume", label: "Prenume reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "ex. Andrei" },
-  { key: "rep_telefon", label: "Telefon reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "tel", placeholder: "07xx xxx xxx" },
-  { key: "rep_email", label: "Email reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "email", placeholder: "ex. nume@exemplu.ro" },
-  { key: "rep_cnp", label: "CNP reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "13 cifre" },
-  { key: "rep_tip_document", label: "Tip document reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "select_doc_type" },
-  { key: "rep_serie", label: "Serie reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "ex. RX" },
-  { key: "rep_numar_document", label: "Număr reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "ex. 123456", aliases: ["rep_numar"] },
-  { key: "rep_data_emiterii", label: "Data emiterii reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "date" },
-  { key: "rep_data_expirarii", label: "Data expirării reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "date" },
-  { key: "rep_emitent", label: "Emitent reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "ex. SPCEP Sector 1" },
-  { key: "rep_cetatenie", label: "Cetățenie reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "select_country" },
-  { key: "rep_data_nasterii", label: "Data naștere reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "date", aliases: ["rep_data_nastere"] },
-  { key: "rep_locul_nasterii", label: "Locul nașterii reprezentant", group: "Reprezentant", personTypes: ["juridica"], inputType: "text", placeholder: "ex. București" },
+  // Identitate
+  { key: "cif", label: "CIF", group: "Identitate", personTypes: ["juridica"], inputType: "text", placeholder: "ex. RO12345678", aliases: ["cui"] },
+  { key: "nr_reg_com", label: "Nr.reg com.", group: "Identitate", personTypes: ["juridica"], inputType: "text", placeholder: "ex. J40/1234/2020" },
+  { key: "euid", label: "EUID", group: "Identitate", personTypes: ["juridica"], inputType: "text", placeholder: "ex. ROONRC.J40/1234/2020" },
+  { key: "iban", label: "IBAN", group: "Identitate", personTypes: ["juridica"], inputType: "text", placeholder: "ex. RO49 AAAA ..." },
+
+  // Reprezentant — mirrors all Persoană fizică fields with "rep_" prefix
+  ...CONTRACT_PLACEHOLDER_FIELDS_PF.map(
+    (pf): ContractPlaceholderFieldDef => ({
+      ...pf,
+      key: `rep_${pf.key}`,
+      label: `${pf.label} reprezentant`,
+      group: "Reprezentant",
+      personTypes: ["juridica"],
+      aliases: pf.aliases?.map((alias) => `rep_${alias}`),
+    })
+  ),
 ];
 
 export const ALL_CONTRACT_PLACEHOLDER_FIELDS: ContractPlaceholderFieldDef[] = (() => {
@@ -201,6 +201,15 @@ const CANONICAL_BRACKET_FIELD_MAP: Map<string, ContractPlaceholderFieldDef> = ((
   const map = new Map<string, ContractPlaceholderFieldDef>();
   for (const def of ALL_CONTRACT_PLACEHOLDER_FIELDS) {
     map.set(def.key.toLowerCase(), def);
+  }
+  // Backwards compatibility for legacy [name#] / [rep_name#] tags in saved templates
+  const numeDef = map.get("nume");
+  if (numeDef) {
+    map.set("name", numeDef);
+  }
+  const repNumeDef = map.get("rep_nume");
+  if (repNumeDef) {
+    map.set("rep_name", repNumeDef);
   }
   return map;
 })();
@@ -226,12 +235,9 @@ export function getPlaceholderFieldsForPersonType(
 
 export function formatSignaturePlaceholder(
   signerIndex: SignerSlotIndex,
-  isCurrentAgent?: boolean
+  _isCurrentAgent?: boolean
 ): string {
-  if (signerIndex === 1 && isCurrentAgent) {
-    return "[semnatura_agent1]";
-  }
-  return `[signature${signerIndex}]`;
+  return `[semnatura${signerIndex}]`;
 }
 
 export function formatBracketPlaceholder(
@@ -579,11 +585,11 @@ export function parseSingleBracketToken(rawToken: string): ParsedBracketPlacehol
   const signerIndex = Number(m[2]) as SignerSlotIndex;
   const isRequired = Boolean(m[3]);
 
-  if (rawBase === "signature") {
+  if (rawBase === "semnatura" || rawBase === "signature") {
     if (isRequired) return null;
     return {
       rawToken,
-      tokenKey: `signature${signerIndex}`,
+      tokenKey: `${rawBase}${signerIndex}`,
       fieldKey: "signature",
       signerIndex,
       isSignature: true,
@@ -663,25 +669,25 @@ const MUSTACHE_FIELD_DEFINITIONS: Record<
   string,
   { fieldKey: string; label: string; group: string; inputType: ContractPlaceholderInputType; placeholder?: string }
 > = {
-  nume: { fieldKey: "name", label: "Nume complet", group: "Date de bază", inputType: "text", placeholder: "ex. Popescu Andrei" },
-  nume_familie: { fieldKey: "name", label: "Nume", group: "Date de bază", inputType: "text", placeholder: "ex. Popescu" },
-  prenume: { fieldKey: "prenume", label: "Prenume", group: "Date de bază", inputType: "text", placeholder: "ex. Andrei" },
-  nume_complet: { fieldKey: "name", label: "Nume complet", group: "Date de bază", inputType: "text", placeholder: "ex. Popescu Andrei" },
-  nume_prenume: { fieldKey: "name", label: "Nume și prenume", group: "Date de bază", inputType: "text", placeholder: "ex. Popescu Andrei" },
-  beneficiar: { fieldKey: "name", label: "Nume beneficiar", group: "Date de bază", inputType: "text", placeholder: "ex. Popescu Andrei" },
-  client: { fieldKey: "name", label: "Nume client", group: "Date de bază", inputType: "text", placeholder: "ex. Popescu Andrei" },
-  semnatar: { fieldKey: "name", label: "Nume semnatar", group: "Date de bază", inputType: "text", placeholder: "ex. Popescu Andrei" },
-  telefon: { fieldKey: "telefon", label: "Telefon", group: "Date de bază", inputType: "tel", placeholder: "07xx xxx xxx" },
-  email: { fieldKey: "email", label: "Email", group: "Date de bază", inputType: "email", placeholder: "ex. nume@exemplu.ro" },
-  cnp: { fieldKey: "cnp", label: "CNP", group: "Document identitate", inputType: "text", placeholder: "13 cifre" },
-  serie: { fieldKey: "serie", label: "Serie CI", group: "Document identitate", inputType: "text", placeholder: "ex. RX" },
-  serie_ci: { fieldKey: "serie", label: "Serie CI", group: "Document identitate", inputType: "text", placeholder: "ex. RX" },
-  numar_ci: { fieldKey: "numar_document", label: "Număr CI", group: "Document identitate", inputType: "text", placeholder: "ex. 123456" },
-  nr_ci: { fieldKey: "numar_document", label: "Număr CI", group: "Document identitate", inputType: "text", placeholder: "ex. 123456" },
-  serie_nr_ci: { fieldKey: "serie_nr_ci", label: "Serie și număr CI", group: "Document identitate", inputType: "text", placeholder: "ex. RX 123456" },
-  ci: { fieldKey: "serie_nr_ci", label: "Serie și număr CI", group: "Document identitate", inputType: "text", placeholder: "ex. RX 123456" },
-  adresa: { fieldKey: "rezidenta", label: "Rezidență", group: "Date de bază", inputType: "text", placeholder: "Str., nr., bl., sc., ap., localitate, județ" },
-  domiciliu: { fieldKey: "rezidenta", label: "Rezidență", group: "Date de bază", inputType: "text", placeholder: "Str., nr., bl., sc., ap., localitate, județ" },
+  nume: { fieldKey: "nume", label: "Nume complet", group: "Identitate", inputType: "text", placeholder: "ex. Popescu Andrei" },
+  nume_familie: { fieldKey: "nume", label: "Nume", group: "Identitate", inputType: "text", placeholder: "ex. Popescu" },
+  prenume: { fieldKey: "prenume", label: "Prenume", group: "Identitate", inputType: "text", placeholder: "ex. Andrei" },
+  nume_complet: { fieldKey: "nume", label: "Nume complet", group: "Identitate", inputType: "text", placeholder: "ex. Popescu Andrei" },
+  nume_prenume: { fieldKey: "nume", label: "Nume și prenume", group: "Identitate", inputType: "text", placeholder: "ex. Popescu Andrei" },
+  beneficiar: { fieldKey: "nume", label: "Nume beneficiar", group: "Identitate", inputType: "text", placeholder: "ex. Popescu Andrei" },
+  client: { fieldKey: "nume", label: "Nume client", group: "Identitate", inputType: "text", placeholder: "ex. Popescu Andrei" },
+  semnatar: { fieldKey: "nume", label: "Nume semnatar", group: "Identitate", inputType: "text", placeholder: "ex. Popescu Andrei" },
+  telefon: { fieldKey: "telefon", label: "Telefon", group: "Contact", inputType: "tel", placeholder: "07xx xxx xxx" },
+  email: { fieldKey: "email", label: "Email", group: "Contact", inputType: "email", placeholder: "ex. nume@exemplu.ro" },
+  cnp: { fieldKey: "cnp", label: "CNP", group: "Document", inputType: "text", placeholder: "13 cifre" },
+  serie: { fieldKey: "serie", label: "Serie CI", group: "Document", inputType: "text", placeholder: "ex. RX" },
+  serie_ci: { fieldKey: "serie", label: "Serie CI", group: "Document", inputType: "text", placeholder: "ex. RX" },
+  numar_ci: { fieldKey: "numar_document", label: "Număr CI", group: "Document", inputType: "text", placeholder: "ex. 123456" },
+  nr_ci: { fieldKey: "numar_document", label: "Număr CI", group: "Document", inputType: "text", placeholder: "ex. 123456" },
+  serie_nr_ci: { fieldKey: "serie_nr_ci", label: "Serie și număr CI", group: "Document", inputType: "text", placeholder: "ex. RX 123456" },
+  ci: { fieldKey: "serie_nr_ci", label: "Serie și număr CI", group: "Document", inputType: "text", placeholder: "ex. RX 123456" },
+  adresa: { fieldKey: "rezidenta", label: "Rezidență", group: "Document", inputType: "text", placeholder: "Str., nr., bl., sc., ap., localitate, județ" },
+  domiciliu: { fieldKey: "rezidenta", label: "Rezidență", group: "Document", inputType: "text", placeholder: "Str., nr., bl., sc., ap., localitate, județ" },
 };
 
 function parseMustacheKey(rawKey: string): ParsedMustacheField | null {
@@ -748,9 +754,6 @@ export function getRequestedDataFieldsForSigner(
   signerIndex: SignerSlotIndex,
   options?: { isCurrentAgent?: boolean; optionalVariables?: string[] }
 ): RequestedSignerField[] {
-  // When Persoana 1 is the current agent, only property data fields (pret_proprietate1, adresa_proprietate1)
-  // are usable as data fields for slot 1 (in addition to [semnatura_agent1])
-  const isCurrentAgentSlot = signerIndex === 1 && Boolean(options?.isCurrentAgent);
   const optionalSet = new Set(
     (options?.optionalVariables || []).map((k) => String(k || "").trim().toLowerCase())
   );
@@ -766,7 +769,6 @@ export function getRequestedDataFieldsForSigner(
   for (const item of parsed) {
     if (item.isSignature || item.isGlobal || !item.def) continue;
     if (item.signerIndex !== signerIndex) continue;
-    if (isCurrentAgentSlot && !CONTRACT_PROPERTY_PLACEHOLDER_KEYS.has(item.fieldKey)) continue;
     if (seen.has(item.tokenKey)) continue;
     seen.add(item.tokenKey);
     out.push({
@@ -790,7 +792,6 @@ export function getRequestedDataFieldsForSigner(
       if (!match[1]) continue;
       const mField = parseMustacheKey(match[1]);
       if (!mField || mField.signerIndex !== signerIndex) continue;
-      if (isCurrentAgentSlot && !CONTRACT_PROPERTY_PLACEHOLDER_KEYS.has(mField.fieldKey)) continue;
       if (seen.has(mField.tokenKey)) continue;
       seen.add(mField.tokenKey);
       out.push({
@@ -856,7 +857,11 @@ export function hasSignatureForSlot(
   return parseBracketPlaceholders(blocks).some((p) => {
     if (!p.isSignature || p.signerIndex !== slot) return false;
     if (slot === 1 && options?.signer1IsCurrentAgent) {
-      return p.tokenKey === "semnatura_agent1";
+      return (
+        p.tokenKey === "semnatura_agent1" ||
+        p.tokenKey === "semnatura1" ||
+        p.tokenKey === "signature1"
+      );
     }
     return true;
   });
@@ -903,6 +908,7 @@ const PJ_ONLY_FIELD_KEYS = new Set<string>(
 export interface DetectedTemplatePersonsConfig {
   enabledSigners: SignerSlotIndex[];
   signer1IsCurrentAgent: boolean;
+  signerIsCurrentUser: Record<SignerSlotIndex, boolean>;
   signerPersonTypes: Record<SignerSlotIndex, ContractPersonType>;
   signerLabels: Record<SignerSlotIndex, string>;
 }
@@ -915,7 +921,12 @@ export interface DetectedTemplatePersonsConfig {
 export function detectTemplatePersonsConfig(
   template: Pick<
     ContractTemplate,
-    "blocks" | "signatureFields" | "signerPersonTypes" | "signerLabels" | "signer1IsCurrentAgent"
+    | "blocks"
+    | "signatureFields"
+    | "signerPersonTypes"
+    | "signerLabels"
+    | "signer1IsCurrentAgent"
+    | "signerIsCurrentUser"
   >,
   defaultLabels?: Partial<Record<SignerSlotIndex, string>>
 ): DetectedTemplatePersonsConfig {
@@ -941,6 +952,12 @@ export function detectTemplatePersonsConfig(
       slots.add(num as SignerSlotIndex);
     }
   }
+  for (const rawKey of Object.keys(template.signerIsCurrentUser || {})) {
+    const num = Number(rawKey);
+    if (num >= 1 && num <= 5 && template.signerIsCurrentUser?.[num]) {
+      slots.add(num as SignerSlotIndex);
+    }
+  }
 
   const hasAgentSignatureToken = parsedBracket.some(
     (p) => p.isSignature && p.tokenKey === "semnatura_agent1"
@@ -959,9 +976,26 @@ export function detectTemplatePersonsConfig(
   const labelIndicatesAgent =
     !hasSlot1NonSigDataTokens && /\bagent\b/i.test(slot1LabelHint);
 
+  const signerIsCurrentUser: Record<SignerSlotIndex, boolean> = {
+    1: false,
+    2: false,
+    3: false,
+    4: false,
+    5: false,
+  };
+  for (const slot of [1, 2, 3, 4, 5] as SignerSlotIndex[]) {
+    if (template.signerIsCurrentUser && typeof template.signerIsCurrentUser[slot] === "boolean") {
+      signerIsCurrentUser[slot] = template.signerIsCurrentUser[slot];
+    }
+  }
+
   const signer1IsCurrentAgent = Boolean(
-    template.signer1IsCurrentAgent || hasAgentSignatureToken || labelIndicatesAgent
+    signerIsCurrentUser[1] ||
+      template.signer1IsCurrentAgent ||
+      hasAgentSignatureToken ||
+      labelIndicatesAgent
   );
+  signerIsCurrentUser[1] = signer1IsCurrentAgent;
   if (signer1IsCurrentAgent) {
     slots.add(1);
   }
@@ -1011,13 +1045,16 @@ export function detectTemplatePersonsConfig(
       signerLabels[slot] = savedLabel.trim();
     }
   }
-  if (signer1IsCurrentAgent && (!signerLabels[1] || signerLabels[1] === fallbackDefaults[1])) {
-    signerLabels[1] = "Agent";
+  for (const slot of [1, 2, 3, 4, 5] as SignerSlotIndex[]) {
+    if (signerIsCurrentUser[slot] && (!signerLabels[slot] || signerLabels[slot] === fallbackDefaults[slot])) {
+      signerLabels[slot] = "Agent curent";
+    }
   }
 
   return {
     enabledSigners,
     signer1IsCurrentAgent,
+    signerIsCurrentUser,
     signerPersonTypes,
     signerLabels,
   };
@@ -1184,11 +1221,6 @@ export function extractVariablesFromBlocks(
     }
   }
   for (const p of parseBracketPlaceholders(blocks)) {
-    if (options?.signer1IsCurrentAgent && !p.isGlobal && p.signerIndex === 1) {
-      if (p.tokenKey !== "semnatura_agent1" && !CONTRACT_PROPERTY_PLACEHOLDER_KEYS.has(p.fieldKey)) {
-        continue;
-      }
-    }
     found.add(`[${p.tokenKey}]`);
   }
   return Array.from(found);

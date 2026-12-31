@@ -31,6 +31,18 @@ export interface TenantBillingProfile {
   updatedAt?: string;
 }
 
+export type ModuleEntityStatusLimits = Record<
+  string,
+  Record<string, number | null> | undefined
+>;
+
+export interface AgencyModuleConfig {
+  allowedRoles?: UserRole[];
+  limits?: ModuleEntityStatusLimits;
+}
+
+export type AgencyModuleConfigsMap = Partial<Record<string, AgencyModuleConfig>>;
+
 export interface TenantRecord {
   id: string;
   subdomain: string;
@@ -48,6 +60,8 @@ export interface TenantRecord {
   enabledModules: string[];
   /** Modules toggled OFF at the agency level (hides them in Operational for all users of this agency). */
   agencyDisabledModules?: string[];
+  /** Per-module agency settings: allowed staff roles and per-status entity limits. */
+  agencyModuleConfigs?: AgencyModuleConfigsMap;
   /** Additive numeric revocation epoch (default 1 when absent on legacy docs). Bumped on suspension. */
   authVersion?: number;
   createdAt: string;

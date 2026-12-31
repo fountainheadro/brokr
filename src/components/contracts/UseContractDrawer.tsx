@@ -68,6 +68,8 @@ export interface UseContractDrawerProps {
   contacts: Contact[];
   leads: Lead[];
   agentName?: string;
+  agentFirstName?: string;
+  agentLastName?: string;
   agentPhone?: string;
   agentEmail?: string;
   agentUid?: string;
@@ -149,6 +151,7 @@ function extractBasePlaceholderValuesFromContact(c: Contact): Record<string, str
       set("rep_locul_nasterii", rep.loculNasterii);
     }
   } else {
+    set("nume", c.identityCard?.nume || c.lastName);
     set("name", c.identityCard?.nume || c.lastName);
     set("prenume", c.identityCard?.prenume || c.firstName);
     set("telefon", c.phone);
@@ -197,8 +200,8 @@ function mapBaseValuesToSlotTokenValues(
       if (combined) result[field.tokenKey] = combined;
       continue;
     }
-    if (field.tokenKey.startsWith("mustache_") && field.fieldKey === "name") {
-      const full = `${baseValues["name"] || ""} ${baseValues["prenume"] || ""}`.trim() || baseValues["denumire"] || "";
+    if (field.tokenKey.startsWith("mustache_") && (field.fieldKey === "nume" || field.fieldKey === "name")) {
+      const full = `${baseValues["nume"] || baseValues["name"] || ""} ${baseValues["prenume"] || ""}`.trim() || baseValues["denumire"] || "";
       if (full) result[field.tokenKey] = full;
       continue;
     }
@@ -319,6 +322,8 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
   initialDraft = null,
   contacts,
   agentName = "",
+  agentFirstName = "",
+  agentLastName = "",
   agentPhone = "",
   agentEmail = "",
   agentUid = "",
@@ -354,14 +359,54 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
       ...(initialDraft?.propertyAddress ? { adresa_proprietate: initialDraft.propertyAddress } : {}),
     });
 
+    const buildCurrentAgentBaseValues = (): {
+      firstName: string;
+      lastName: string;
+      phone: string;
+      email: string;
+      baseValues: Record<string, string>;
+    } => {
+      const nameParts = splitAgentFullName(agentName);
+      const resolvedFirstName = (agentFirstName || nameParts.firstName || "").trim();
+      const resolvedLastName = (agentLastName || nameParts.lastName || "").trim();
+      const resolvedPhone = (agentPhone || "").trim();
+      const resolvedEmail = (agentEmail || "").trim();
+      const baseValues: Record<string, string> = {};
+      if (resolvedLastName) {
+        baseValues["nume"] = resolvedLastName;
+        baseValues["name"] = resolvedLastName;
+      }
+      if (resolvedFirstName) {
+        baseValues["prenume"] = resolvedFirstName;
+      }
+      if (resolvedPhone) {
+        baseValues["telefon"] = resolvedPhone;
+      }
+      if (resolvedEmail) {
+        baseValues["email"] = resolvedEmail;
+      }
+      return {
+        firstName: resolvedFirstName,
+        lastName: resolvedLastName,
+        phone: resolvedPhone,
+        email: resolvedEmail,
+        baseValues,
+      };
+    };
+
     const buildCurrentAgentSignerState = (
       signerIndex: SignerSlotIndex,
       label: string
     ): SignerFormState => {
-      const nameParts = splitAgentFullName(agentName);
+      const staffData = buildCurrentAgentBaseValues();
+      const prefilledSlotValues = mapBaseValuesToSlotTokenValues(
+        template.blocks || [],
+        signerIndex,
+        staffData.baseValues
+      );
       return {
         signerIndex,
-        label: label || "Agent imobiliar",
+        label: label || "Agent curent",
         personType: template.signerPersonTypes?.[signerIndex] || "fizica",
         mode: "manual",
         isCurrentAgent: true,
@@ -369,16 +414,16 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
         contactId: "",
         contactDisplayId: "",
         selectedContact: null,
-        firstName: nameParts.firstName,
-        lastName: nameParts.lastName,
-        phone: agentPhone || "",
-        email: agentEmail || "",
+        firstName: staffData.firstName,
+        lastName: staffData.lastName,
+        phone: staffData.phone,
+        email: staffData.email,
         cnp: "",
         serieCi: "",
         numarCi: "",
         address: "",
-        extraFieldValues: {},
-        fieldValues: {},
+        extraFieldValues: staffData.baseValues,
+        fieldValues: prefilledSlotValues,
       };
     };
 
@@ -402,6 +447,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
     };
 
     if (initialDraft && Array.isArray(initialDraft.signers) && initialDraft.signers.length > 0) {
+      const staffData = buildCurrentAgentBaseValues();
       const nextDraftSigners: SignerFormState[] = initialDraft.signers.map((s) => {
           const matchedContactIdx = s.contactId || s.contactDisplayId
             ? contacts.findIndex(
@@ -416,7 +462,9 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
             normalizeContactDisplayId(s.contactDisplayId) ||
             (matchedContactIdx >= 0 ? formatContactCode(matchedContactIdx + 1) : "");
           const isAgentSlot = Boolean(
-            s.isCurrentAgent || (s.signerIndex === 1 && template.signer1IsCurrentAgent)
+            s.isCurrentAgent ||
+              template.signerIsCurrentUser?.[s.signerIndex] ||
+              (s.signerIndex === 1 && template.signer1IsCurrentAgent)
           );
           const selectedContact: SelectedContactItem | null =
             s.mode === "contact" && (s.contactId || s.fullName)
@@ -427,17 +475,17 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                   phone: s.phone || "",
                 }
               : null;
-          const contactBaseValues = matchedContact
-            ? extractBasePlaceholderValuesFromContact(matchedContact)
-            : {};
-          const slotFieldValues = isAgentSlot
-            ? { ...(s.prefilledFieldValues || {}) }
-            : mapBaseValuesToSlotTokenValues(
-                template.blocks || [],
-                s.signerIndex,
-                contactBaseValues,
-                s.prefilledFieldValues
-              );
+          const contactBaseValues = isAgentSlot
+            ? staffData.baseValues
+            : matchedContact
+              ? extractBasePlaceholderValuesFromContact(matchedContact)
+              : {};
+          const slotFieldValues = mapBaseValuesToSlotTokenValues(
+            template.blocks || [],
+            s.signerIndex,
+            contactBaseValues,
+            s.prefilledFieldValues
+          );
 
           return {
             signerIndex: s.signerIndex,
@@ -446,18 +494,18 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
               s.personType ||
               template.signerPersonTypes?.[s.signerIndex] ||
               "fizica",
-            mode: s.mode || "manual",
+            mode: isAgentSlot ? "manual" : s.mode || "manual",
             isCurrentAgent: isAgentSlot,
             agentDisplayId: isAgentSlot
               ? normalizeStaffDisplayId(s.agentDisplayId) || normalizedAgentDisplayId
               : "",
             contactId: isAgentSlot ? "" : s.contactId || "",
             contactDisplayId: isAgentSlot ? "" : resolvedContactDisplayId,
-            selectedContact,
-            firstName: s.firstName || "",
-            lastName: s.lastName || "",
-            phone: s.phone || "",
-            email: s.email || "",
+            selectedContact: isAgentSlot ? null : selectedContact,
+            firstName: s.firstName || (isAgentSlot ? staffData.firstName : ""),
+            lastName: s.lastName || (isAgentSlot ? staffData.lastName : ""),
+            phone: s.phone || (isAgentSlot ? staffData.phone : ""),
+            email: s.email || (isAgentSlot ? staffData.email : ""),
             cnp: s.cnp || "",
             serieCi: s.serieCi || "",
             numarCi: s.numarCi || "",
@@ -476,12 +524,14 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
     const orderedSlots = detected.enabledSigners;
 
     const nextFreshSigners: SignerFormState[] = orderedSlots.map((signerIndex) => {
+        const isAgentSlot = Boolean(
+          detected.signerIsCurrentUser[signerIndex] ||
+            (signerIndex === 1 && detected.signer1IsCurrentAgent)
+        );
         const resolvedLabel =
           detected.signerLabels[signerIndex] ||
-          (signerIndex === 1 && detected.signer1IsCurrentAgent
-            ? "Agent"
-            : `Persoana ${signerIndex}`);
-        if (signerIndex === 1 && detected.signer1IsCurrentAgent) {
+          (isAgentSlot ? "Agent curent" : `Persoana ${signerIndex}`);
+        if (isAgentSlot) {
           return buildCurrentAgentSignerState(signerIndex, resolvedLabel);
         }
         return {
@@ -507,7 +557,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
       });
     setSignersForm(nextFreshSigners);
     setOpenAccordionKey(computeDefaultAccordionKey(nextFreshSigners));
-  }, [isOpen, template, initialDraft, contacts, agentName, agentPhone, agentEmail, normalizedAgentDisplayId]);
+  }, [isOpen, template, initialDraft, contacts, agentName, agentFirstName, agentLastName, agentPhone, agentEmail, normalizedAgentDisplayId]);
 
   if (!isOpen || !template) return null;
 
@@ -530,7 +580,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
           fieldValues: nextFieldValues,
           extraFieldValues: nextExtra,
         };
-        if (fieldKey === "name" || fieldKey === "denumire") patch.lastName = value;
+        if (fieldKey === "nume" || fieldKey === "name" || fieldKey === "denumire") patch.lastName = value;
         if (fieldKey === "prenume") patch.firstName = value;
         if (fieldKey === "telefon") patch.phone = value;
         if (fieldKey === "email") patch.email = value;
@@ -589,7 +639,10 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
         baseValues["denumire"] = picked.name.trim();
       } else if (nameEdited) {
         if (pickedParts[0]) baseValues["prenume"] = pickedParts[0];
-        if (pickedParts.slice(1).join(" ")) baseValues["name"] = pickedParts.slice(1).join(" ");
+        if (pickedParts.slice(1).join(" ")) {
+          baseValues["nume"] = pickedParts.slice(1).join(" ");
+          baseValues["name"] = pickedParts.slice(1).join(" ");
+        }
       }
       if (picked.phone) baseValues["telefon"] = picked.phone;
 
@@ -633,7 +686,10 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
     } else {
       const parts = picked.name.trim().split(/\s+/);
       const baseValues: Record<string, string> = {};
-      if (parts[0]) baseValues["name"] = parts[0];
+      if (parts[0]) {
+        baseValues["nume"] = parts[0];
+        baseValues["name"] = parts[0];
+      }
       if (parts.slice(1).join(" ")) baseValues["prenume"] = parts.slice(1).join(" ");
       if (picked.phone) baseValues["telefon"] = picked.phone;
 
@@ -746,7 +802,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
       const resolvedLastName =
         s.personType === "juridica"
           ? companyName
-          : s.lastName.trim() || getVal("name");
+          : s.lastName.trim() || getVal("nume") || getVal("name");
       const resolvedFirstName =
         s.personType === "juridica" ? "" : s.firstName.trim() || getVal("prenume");
       const resolvedPhone = s.phone.trim() || getVal("telefon");
@@ -914,10 +970,32 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
       const idx = s.signerIndex;
       const prefilledFieldValues: Record<string, string> = {};
       if (s.isCurrentAgent) {
+        for (const [baseKey, val] of Object.entries(s.extraFieldValues || {})) {
+          if (val && val.trim()) {
+            prefilledFieldValues[`${baseKey}${idx}`] = val.trim();
+          }
+        }
         for (const [tokenKey, val] of Object.entries(s.fieldValues || {})) {
           if (val && val.trim()) {
             prefilledFieldValues[tokenKey] = val.trim();
           }
+        }
+        if (s.lastName.trim()) {
+          if (!prefilledFieldValues[`nume${idx}`]) {
+            prefilledFieldValues[`nume${idx}`] = s.lastName.trim();
+          }
+          if (!prefilledFieldValues[`name${idx}`]) {
+            prefilledFieldValues[`name${idx}`] = s.lastName.trim();
+          }
+        }
+        if (s.firstName.trim() && !prefilledFieldValues[`prenume${idx}`]) {
+          prefilledFieldValues[`prenume${idx}`] = s.firstName.trim();
+        }
+        if (s.phone.trim() && !prefilledFieldValues[`telefon${idx}`]) {
+          prefilledFieldValues[`telefon${idx}`] = s.phone.trim();
+        }
+        if (s.email.trim() && !prefilledFieldValues[`email${idx}`]) {
+          prefilledFieldValues[`email${idx}`] = s.email.trim();
         }
       } else {
         // 1. Base contact values
@@ -938,6 +1016,9 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
             prefilledFieldValues[`denumire${idx}`] = s.lastName.trim();
           }
         } else {
+          if (s.lastName.trim() && !prefilledFieldValues[`nume${idx}`]) {
+            prefilledFieldValues[`nume${idx}`] = s.lastName.trim();
+          }
           if (s.lastName.trim() && !prefilledFieldValues[`name${idx}`]) {
             prefilledFieldValues[`name${idx}`] = s.lastName.trim();
           }
@@ -1149,7 +1230,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
 
       const essentialFieldKeys = isPj
         ? new Set(["denumire", "telefon"])
-        : new Set(["name", "prenume", "telefon"]);
+        : new Set(["nume", "name", "prenume", "telefon"]);
       for (const field of templateFieldsForSlot) {
         if (essentialFieldKeys.has(field.fieldKey) && !field.tokenKey.startsWith("mustache_")) {
           continue;
@@ -1627,7 +1708,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                   const isPj = signer.personType === "juridica";
                   const essentialFieldKeys = isPj
                     ? new Set(["denumire", "telefon"])
-                    : new Set(["name", "prenume", "telefon"]);
+                    : new Set(["nume", "name", "prenume", "telefon"]);
                   const extraTemplateFieldsForManual = templateFieldsForSlot.filter(
                     (f) => !essentialFieldKeys.has(f.fieldKey) || f.tokenKey.startsWith("mustache_")
                   );
@@ -1752,7 +1833,8 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                                   const nameField = templateFieldsForSlot.find(
                                     (f) =>
                                       f.tokenKey.toLowerCase() ===
-                                      `${isPj ? "denumire" : "name"}${signer.signerIndex}`
+                                        `${isPj ? "denumire" : "nume"}${signer.signerIndex}` ||
+                                      (!isPj && f.tokenKey.toLowerCase() === `name${signer.signerIndex}`)
                                   );
                                   const required = nameField ? nameField.required !== false : true;
                                   return required ? (
@@ -1767,7 +1849,7 @@ export const UseContractDrawer: React.FC<UseContractDrawerProps> = ({
                                 value={signer.lastName}
                                 onChange={(e) => {
                                   const v = e.target.value;
-                                  const key = isPj ? "denumire" : "name";
+                                  const key = isPj ? "denumire" : "nume";
                                   updateSignerFieldValue(idx, `${key}${signer.signerIndex}`, key, v);
                                 }}
                                 placeholder={isPj ? "ex: SC Exemplu SRL" : "ex: Popescu"}

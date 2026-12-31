@@ -7,6 +7,7 @@ import {
   NewsArticleFetchError,
 } from "../services/dashboardService";
 import type { PlatformNewsArticle } from "../core/news/typ_news";
+import { useScrollDirectionHeader } from "../hooks/useScrollDirectionHeader";
 
 function formatFullDate(iso?: string | null): string {
   if (!iso) return "";
@@ -29,6 +30,7 @@ export const PgPlatformNewsArticle: React.FC = () => {
   const [authRequired, setAuthRequired] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const isHeaderVisible = useScrollDirectionHeader();
 
   const loadArticle = useCallback(async () => {
     if (!id) {
@@ -85,7 +87,11 @@ export const PgPlatformNewsArticle: React.FC = () => {
   return (
     <div className="min-h-screen bg-gray-50 font-sans flex flex-col">
       {/* Top Bar matching Brokr header height (56px / h-14) */}
-      <header className="h-[64px] sm:h-14 bg-white border-b border-gray-200 px-4 sm:px-8 flex items-center justify-between sticky top-0 z-20">
+      <header
+        className={`h-[64px] sm:h-14 bg-white border-b border-gray-200 px-4 sm:px-8 flex items-center justify-between sticky top-0 z-20 transition-transform duration-200 ease-out will-change-transform ${
+          isHeaderVisible ? "translate-y-0" : "-translate-y-full pointer-events-none"
+        }`}
+      >
         <div className="flex items-center gap-4">
           <button
             type="button"

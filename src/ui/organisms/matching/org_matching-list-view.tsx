@@ -35,7 +35,7 @@ import type { ListViewMode } from "../../atoms/common/atm_view-mode-select";
 import {
   MolMatchingCerereCard,
   type ConsolidatedCerereMatchesGroup,
-} from "../../molecules/matching/mol_matching-cerere-card";
+} from "../../molecules/matching/mol_matching-request-card";
 import type { MatchingContactClickPayload } from "../../molecules/matching/mol_matching-result-card";
 import {
   buildTelHref,

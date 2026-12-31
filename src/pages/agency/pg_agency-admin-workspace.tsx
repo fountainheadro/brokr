@@ -530,7 +530,8 @@ export const PgAgencyAdministrativ: React.FC = () => {
     activeRoute.id === "rapoarte-agenti" ||
     activeRoute.id === "rapoarte-call-center" ||
     activeRoute.id === "comunicare-academie" ||
-    activeRoute.id === "documente";
+    activeRoute.id === "documente" ||
+    activeRoute.id === "configurare-module";
 
   const shellHeaderTitle =
     activeRoute.tabs && activeRoute.tabs.length > 0
@@ -700,7 +701,10 @@ export const PgAgencyAdministrativ: React.FC = () => {
                 />
               </Suspense>
             ) : activeRoute.id === "configurare-module" ? (
-              <OrgAdministrativModulesConfig focusModuleRequest={pendingModuleFocus} />
+              <OrgAdministrativModulesConfig
+                icon={activeRouteIcon}
+                focusModuleRequest={pendingModuleFocus}
+              />
             ) : activeRoute.id === "configurare-publicare" ? (
               <main className="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar bg-gray-50">
                 <div className="max-w-5xl mx-auto">

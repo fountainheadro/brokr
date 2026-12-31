@@ -401,6 +401,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
         signerPersonTypes: tpl.signerPersonTypes,
         signerLabels: tpl.signerLabels,
         signer1IsCurrentAgent: tpl.signer1IsCurrentAgent,
+        signerIsCurrentUser: tpl.signerIsCurrentUser,
       },
       DEFAULT_SIGNER_LABELS
     );
@@ -515,6 +516,7 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
     if (slot === 1) return;
     setEnabledSigners((prev) => prev.filter((s) => s !== slot));
     setSignatureFields((prev) => prev.filter((f) => f.signerIndex !== slot));
+    setSignerPersonTypes((prev) => ({ ...prev, [slot]: "fizica" }));
     setSignerIsCurrentUser((prev) => ({ ...prev, [slot]: false }));
     setExpandedSignerSlots((prev) => ({ ...prev, [slot]: false }));
     if (activeSignerSlot === slot) setActiveSignerSlot(1);
@@ -542,16 +544,21 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
     setSignerIsCurrentUser((prev) => ({ ...prev, [slot]: checked }));
     if (slot === 1) {
       setSigner1IsCurrentAgent(checked);
-      setSignerLabels((prev) => {
-        if (checked && (!prev[1] || prev[1] === DEFAULT_SIGNER_LABELS[1])) {
-          return { ...prev, 1: "Agent" };
-        }
-        if (!checked && (prev[1] === "Agent" || prev[1] === "Agent imobiliar")) {
-          return { ...prev, 1: DEFAULT_SIGNER_LABELS[1] };
-        }
-        return prev;
-      });
     }
+    setSignerLabels((prev) => {
+      if (checked && (!prev[slot] || prev[slot] === DEFAULT_SIGNER_LABELS[slot])) {
+        return { ...prev, [slot]: "Agent curent" };
+      }
+      if (
+        !checked &&
+        (prev[slot] === "Agent" ||
+          prev[slot] === "Agent curent" ||
+          prev[slot] === "Agent imobiliar")
+      ) {
+        return { ...prev, [slot]: DEFAULT_SIGNER_LABELS[slot] };
+      }
+      return prev;
+    });
   };
 
   const handleToggleSigner1IsCurrentAgent = (checked: boolean) => {
@@ -1055,11 +1062,14 @@ export const PgAgencyAdminContracts: React.FC<PgAgencyAdminContractsProps> = ({
                   activeSignerSlot={activeSignerSlot}
                   signerPersonTypes={signerPersonTypes}
                   signer1IsCurrentAgent={signer1IsCurrentAgent}
+                  signerIsCurrentUser={signerIsCurrentUser}
                   optionalVariables={optionalVariables}
                   onToggleVariableRequired={handleToggleVariableRequired}
                   onToggleSigner1IsCurrentAgent={handleToggleSigner1IsCurrentAgent}
+                  onToggleSignerIsCurrentUser={handleToggleSignerIsCurrentUser}
                   onSelectSignerSlot={setActiveSignerSlot}
                   onAddSignerSlot={handleAddSignerSlot}
+                  onRemoveSignerSlot={handleRemoveSignerSlot}
                   onChangeSignerPersonType={handleSignerPersonTypeChange}
                   onChangeBlocks={handleBlocksChange}
                 />

@@ -26,7 +26,7 @@ interface ExtractedSignatureToken {
   isAgent: boolean;
 }
 
-const INLINE_SIG_TOKEN_REGEX = /\[(signature([1-5])|semnatura_agent(1))\]/gi;
+const INLINE_SIG_TOKEN_REGEX = /\[((?:semnatura|signature)([1-5])|semnatura_agent(1))\]/gi;
 const DYNAMIC_TOKEN_REGEX = /(\[[a-zA-Z_]+(?:[1-5])?\*?\]|\{\{\s*[a-zA-Z0-9_.-]+\s*\}\})/g;
 
 function extractSignaturesFromText(text: string): {

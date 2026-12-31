@@ -859,22 +859,37 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
       (snap) => {
         if (!snap.exists()) return;
         const data = snap.data() as Partial<TenantRecord>;
-        if (!Array.isArray(data.agencyDisabledModules)) return;
-        const nextDisabled: ModuleId[] = data.agencyDisabledModules.filter((m): m is ModuleId =>
-          isValidModuleId(m)
-        );
-        setResolvedAgencyDisabledModules((prev) => {
-          if (
-            prev.length === nextDisabled.length &&
-            prev.every((id, idx) => id === nextDisabled[idx])
-          ) {
-            return prev;
-          }
-          return nextDisabled;
-        });
-        setTenant((prev) =>
-          prev ? { ...prev, agencyDisabledModules: nextDisabled } : prev
-        );
+        const nextDisabled: ModuleId[] | null = Array.isArray(data.agencyDisabledModules)
+          ? data.agencyDisabledModules.filter((m): m is ModuleId => isValidModuleId(m))
+          : null;
+        if (nextDisabled !== null) {
+          setResolvedAgencyDisabledModules((prev) => {
+            if (
+              prev.length === nextDisabled.length &&
+              prev.every((id, idx) => id === nextDisabled[idx])
+            ) {
+              return prev;
+            }
+            return nextDisabled;
+          });
+        }
+        const nextModuleConfigs =
+          data.agencyModuleConfigs && typeof data.agencyModuleConfigs === "object"
+            ? data.agencyModuleConfigs
+            : undefined;
+        if (nextDisabled !== null || nextModuleConfigs !== undefined) {
+          setTenant((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  ...(nextDisabled !== null ? { agencyDisabledModules: nextDisabled } : {}),
+                  ...(nextModuleConfigs !== undefined
+                    ? { agencyModuleConfigs: nextModuleConfigs }
+                    : {}),
+                }
+              : prev
+          );
+        }
       },
       () => {
         unsub = null;

@@ -27,6 +27,7 @@ import { ContractPdfPreview } from "../components/contracts/ContractPdfPreview";
 import { buildWhatsAppUrl, type RequestedSignerField } from "../types/contracts";
 import { ALL_COUNTRIES_RO, ROMANIAN_COUNTIES } from "../data/geoRegions";
 import { CONTACT_DOCUMENT_TYPE_OPTIONS } from "../components/ManualContactFields";
+import { useScrollDirectionHeader } from "../hooks/useScrollDirectionHeader";
 
 const BASE_INPUT_CLASS =
   "w-full h-[48px] sm:h-9 px-3 rounded-md border bg-white text-[13px] sm:text-xs font-normal text-gray-900 placeholder:text-gray-400 focus:outline-none transition-colors";
@@ -103,6 +104,7 @@ export const PublicContractSignPage: React.FC = () => {
   const strokesRef = useRef<Array<Array<{ nx: number; ny: number }>>>([]);
   const dprRef = useRef<number>(1);
   const fieldContainerRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const isHeaderVisible = useScrollDirectionHeader({ locked: showContractModal });
 
   // Unlock document scrolling (app shell sets html/body/#root overflow:hidden by default)
   useEffect(() => {
@@ -693,7 +695,11 @@ export const PublicContractSignPage: React.FC = () => {
   return (
     <div className="min-h-screen w-full bg-gray-50 font-sans flex flex-col">
       {/* Top Header — centered, showing only Agency Name: Contract Name */}
-      <header className="h-[56px] sm:h-12 bg-white border-b border-gray-200 sticky top-0 z-30 shrink-0">
+      <header
+        className={`h-[56px] sm:h-12 bg-white border-b border-gray-200 sticky top-0 z-30 shrink-0 transition-transform duration-200 ease-out will-change-transform ${
+          isHeaderVisible ? "translate-y-0" : "-translate-y-full pointer-events-none"
+        }`}
+      >
         <div className="max-w-[1160px] h-full mx-auto px-4 sm:px-6 flex items-center justify-center">
           <h1
             className="font-title text-[16px] sm:text-[15px] font-semibold tracking-tight text-brand-navy leading-none truncate text-center"

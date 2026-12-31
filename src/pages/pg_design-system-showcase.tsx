@@ -57,12 +57,16 @@ import {
   OrgTimeline,
 } from "../ui/organisms/common";
 import { OrgLeadQuickCard } from "../ui/organisms/agency/org_lead-quick-card";
+import { useScrollDirectionHeader } from "../hooks/useScrollDirectionHeader";
 
 export const PgDesignSystemShowcase: React.FC = () => {
   const [activeTab, setActiveTab] = useState<string>("tokens");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const isHeaderVisible = useScrollDirectionHeader({
+    locked: isModalOpen || isDrawerOpen || isConfirmOpen,
+  });
 
   // Form states for demonstration
   const [inputText, setInputText] = useState("Exemplu text");
@@ -95,7 +99,11 @@ export const PgDesignSystemShowcase: React.FC = () => {
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col font-sans text-gray-800">
       {/* Top Navbar */}
-      <header className="h-[56px] sm:h-12 bg-white border-b border-gray-200 px-6 flex items-center justify-between sticky top-0 z-[1200] shadow-2xs select-none">
+      <header
+        className={`h-[56px] sm:h-12 bg-white border-b border-gray-200 px-6 flex items-center justify-between sticky top-0 z-[1200] shadow-2xs select-none transition-transform duration-200 ease-out will-change-transform ${
+          isHeaderVisible ? "translate-y-0" : "-translate-y-full pointer-events-none"
+        }`}
+      >
         <div className="flex items-center gap-3">
           <Link
             to="/"

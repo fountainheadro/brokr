@@ -10,10 +10,10 @@ import {
   ListOrdered,
   Undo2,
   Redo2,
-  PenTool,
   Plus,
   Minus,
   ChevronDown,
+  Check,
   Table2,
   Trash2,
 } from "lucide-react";
@@ -41,11 +41,14 @@ export interface ContractWysiwygEditorProps {
   activeSignerSlot: SignerSlotIndex;
   signerPersonTypes: Record<SignerSlotIndex, ContractPersonType>;
   signer1IsCurrentAgent?: boolean;
+  signerIsCurrentUser?: Record<SignerSlotIndex, boolean>;
   optionalVariables?: string[];
   onToggleVariableRequired?: (tokenKey: string, isRequired: boolean) => void;
   onToggleSigner1IsCurrentAgent?: (checked: boolean) => void;
+  onToggleSignerIsCurrentUser?: (slot: SignerSlotIndex, checked: boolean) => void;
   onSelectSignerSlot: (slot: SignerSlotIndex) => void;
   onAddSignerSlot: () => void;
+  onRemoveSignerSlot?: (slot: SignerSlotIndex) => void;
   onChangeSignerPersonType: (slot: SignerSlotIndex, personType: ContractPersonType) => void;
   onChangeBlocks: (blocks: ContractBlock[]) => void;
 }
@@ -706,12 +709,11 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
   enabledSigners,
   activeSignerSlot,
   signerPersonTypes,
-  signer1IsCurrentAgent = false,
   optionalVariables = [],
   onToggleVariableRequired,
-  onToggleSigner1IsCurrentAgent,
   onSelectSignerSlot,
   onAddSignerSlot,
+  onRemoveSignerSlot,
   onChangeSignerPersonType,
   onChangeBlocks,
 }) => {
@@ -722,8 +724,11 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
   const savedRangeRef = useRef<Range | null>(null);
   const activeCellRef = useRef<HTMLTableCellElement | null>(null);
   const tableMenuRef = useRef<HTMLDivElement | null>(null);
+  const signerSlotBarRef = useRef<HTMLDivElement | null>(null);
 
   const [showTableMenu, setShowTableMenu] = useState(false);
+  const [openPersonTypeMenuSlot, setOpenPersonTypeMenuSlot] =
+    useState<SignerSlotIndex | null>(null);
   const [newTableRows, setNewTableRows] = useState(2);
   const [newTableCols, setNewTableCols] = useState(2);
   const [newTableBordered, setNewTableBordered] = useState(true);
@@ -743,19 +748,13 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
 
   const currentPersonType: ContractPersonType =
     signerPersonTypes[activeSignerSlot] || "fizica";
-  const isActiveCurrentAgent = activeSignerSlot === 1 && signer1IsCurrentAgent;
-  const activeSignatureToken = formatSignaturePlaceholder(
-    activeSignerSlot,
-    isActiveCurrentAgent
-  );
+  const activeSignatureToken = formatSignaturePlaceholder(activeSignerSlot, false);
 
   const groupedFields = useMemo(() => {
-    const defs = isActiveCurrentAgent
-      ? [...CONTRACT_GLOBAL_PLACEHOLDER_FIELDS]
-      : [
-          ...getPlaceholderFieldsForPersonType(currentPersonType),
-          ...CONTRACT_GLOBAL_PLACEHOLDER_FIELDS,
-        ];
+    const defs = [
+      ...getPlaceholderFieldsForPersonType(currentPersonType),
+      ...CONTRACT_GLOBAL_PLACEHOLDER_FIELDS,
+    ];
     const groups: Array<{ group: string; fields: typeof defs }> = [];
     for (const def of defs) {
       let existing = groups.find((g) => g.group === def.group);
@@ -766,7 +765,35 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
       existing.fields.push(def);
     }
     return groups;
-  }, [currentPersonType, isActiveCurrentAgent]);
+  }, [currentPersonType]);
+
+  const flatFields = useMemo(
+    () => groupedFields.flatMap((section) => section.fields),
+    [groupedFields]
+  );
+
+  useEffect(() => {
+    if (openPersonTypeMenuSlot === null) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        signerSlotBarRef.current &&
+        !signerSlotBarRef.current.contains(event.target as Node)
+      ) {
+        setOpenPersonTypeMenuSlot(null);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpenPersonTypeMenuSlot(null);
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openPersonTypeMenuSlot]);
 
   const clearActiveTagHighlight = () => {
     if (activeTagElRef.current) {
@@ -1587,134 +1614,171 @@ export const ContractWysiwygEditor: React.FC<ContractWysiwygEditorProps> = ({
         </button>
       </div>
 
-      {/* Placeholders Bar: Person Slot + Person Type + Signature + Contact Fields */}
+      {/* Placeholders Bar: Person Slot Split Buttons + Tags Paragraph */}
       <div className="px-3.5 py-2.5 border-b border-gray-200 bg-white space-y-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Person index selector */}
-          <div className="flex items-center gap-1">
-            {enabledSigners.map((slot) => {
-              const p = SIGNER_SLOT_COLORS[slot];
-              const active = slot === activeSignerSlot;
-              return (
+        <div
+          ref={signerSlotBarRef}
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          {enabledSigners.map((slot) => {
+            const p = SIGNER_SLOT_COLORS[slot];
+            const active = slot === activeSignerSlot;
+            const slotPersonType: ContractPersonType =
+              signerPersonTypes[slot] || "fizica";
+            const isMenuOpen = openPersonTypeMenuSlot === slot;
+            const slotButtonTitle =
+              slotPersonType === "juridica"
+                ? `Persoană juridică ${slot}`
+                : `Persoană fizică ${slot}`;
+            const canRemoveSlot = slot > 1 && Boolean(onRemoveSignerSlot);
+
+            return (
+              <div key={slot} className="relative inline-flex items-stretch">
                 <button
-                  key={slot}
                   type="button"
-                  onClick={() => onSelectSignerSlot(slot)}
-                  className={`h-[40px] sm:h-7 px-2.5 rounded-md text-[13px] sm:text-[11px] font-semibold transition-colors cursor-pointer ${
+                  onClick={() => {
+                    onSelectSignerSlot(slot);
+                    setOpenPersonTypeMenuSlot(null);
+                  }}
+                  className={`h-[40px] sm:h-7 px-2.5 rounded-l-md text-[13px] sm:text-[11px] font-semibold transition-colors cursor-pointer ${
                     active
                       ? p.badge
                       : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                   }`}
                 >
-                  Persoana {slot}
+                  {slotButtonTitle}
                 </button>
-              );
-            })}
-            {enabledSigners.length < 5 && (
-              <button
-                type="button"
-                onClick={onAddSignerSlot}
-                title="Adaugă persoană"
-                className="h-[40px] sm:h-7 px-2 rounded-md border border-dashed border-gray-300 hover:border-brand-gold text-gray-500 hover:text-brand-navy text-[13px] sm:text-[11px] font-medium flex items-center gap-0.5 transition-colors cursor-pointer"
-              >
-                <Plus size={12} />
-              </button>
-            )}
-          </div>
+                <button
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded={isMenuOpen}
+                  aria-label={`Opțiuni pentru ${slotButtonTitle}`}
+                  title={slotButtonTitle}
+                  onClick={() => {
+                    setOpenPersonTypeMenuSlot((prev) =>
+                      prev === slot ? null : slot
+                    );
+                  }}
+                  className={`h-[40px] sm:h-7 px-1.5 rounded-r-md border-l flex items-center justify-center transition-colors cursor-pointer ${
+                    active
+                      ? `${p.badge} border-white/25 hover:opacity-90`
+                      : "bg-gray-100 text-gray-600 border-gray-300/80 hover:bg-gray-200"
+                  }`}
+                >
+                  <ChevronDown
+                    size={12}
+                    className={`transition-transform ${
+                      isMenuOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
 
-          {/* Person type select (hidden for Persoana 1 when Agent curent is active) */}
-          {!isActiveCurrentAgent && (
-            <div className="relative">
-              <select
-                value={currentPersonType}
-                onChange={(e) =>
-                  onChangeSignerPersonType(
-                    activeSignerSlot,
-                    e.target.value as ContractPersonType
-                  )
-                }
-                aria-label="Tip persoană"
-                className="h-[40px] sm:h-7 pl-2.5 pr-7 rounded-md border border-gray-200 bg-white text-[13px] sm:text-[11px] font-medium text-gray-800 focus:outline-none focus:border-brand-gold appearance-none cursor-pointer"
-              >
-                <option value="fizica">Persoană fizică</option>
-                <option value="juridica">Persoană juridică</option>
-              </select>
-              <ChevronDown
-                size={12}
-                className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-gray-400"
-              />
-            </div>
-          )}
+                {isMenuOpen && (
+                  <div
+                    role="menu"
+                    aria-label={`Selectează tip persoană pentru ${slotButtonTitle}`}
+                    className="absolute left-0 top-full mt-1 z-40 min-w-[176px] rounded-md border border-gray-200 bg-white py-1 shadow-lg"
+                  >
+                    {(
+                      [
+                        { value: "fizica", label: "Persoană fizică" },
+                        { value: "juridica", label: "Persoană juridică" },
+                      ] as const
+                    ).map((option) => {
+                      const isSelected = slotPersonType === option.value;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={isSelected}
+                          onClick={() => {
+                            onChangeSignerPersonType(slot, option.value);
+                            onSelectSignerSlot(slot);
+                            setOpenPersonTypeMenuSlot(null);
+                          }}
+                          className={`w-full px-2.5 py-1.5 text-left text-[13px] sm:text-[12px] flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                            isSelected
+                              ? "bg-brand-gold/10 text-brand-navy font-medium"
+                              : "text-gray-700 hover:bg-gray-50"
+                          }`}
+                        >
+                          <span>{option.label}</span>
+                          {isSelected && (
+                            <Check size={12} className="text-brand-navy shrink-0" />
+                          )}
+                        </button>
+                      );
+                    })}
 
-          {/* Current Agent checkbox right next to Persoana 1 select control */}
-          {activeSignerSlot === 1 && onToggleSigner1IsCurrentAgent && (
-            <label
-              className="h-[40px] sm:h-7 px-2.5 rounded-md border border-gray-200 bg-gray-50/80 hover:border-brand-gold/60 flex items-center gap-1.5 text-[13px] sm:text-[11px] font-medium text-gray-700 cursor-pointer select-none transition-colors"
-              title="Folosește automat datele agentului curent și generează un link separat de semnare pentru agent"
+                    <div className="my-1 border-t border-gray-200" role="separator" />
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={!canRemoveSlot}
+                      title={
+                        slot === 1
+                          ? "Persoana 1 nu poate fi ștearsă"
+                          : "Șterge persoana"
+                      }
+                      onClick={() => {
+                        if (!canRemoveSlot) return;
+                        setOpenPersonTypeMenuSlot(null);
+                        onRemoveSignerSlot?.(slot);
+                      }}
+                      className={`w-full px-2.5 py-1.5 text-left text-[13px] sm:text-[12px] flex items-center gap-2 transition-colors ${
+                        canRemoveSlot
+                          ? "text-red-600 hover:bg-red-50 cursor-pointer"
+                          : "text-gray-300 cursor-not-allowed"
+                      }`}
+                    >
+                      <Trash2 size={12} className="shrink-0" />
+                      <span>Șterge persoana</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          {enabledSigners.length < 5 && (
+            <button
+              type="button"
+              onClick={onAddSignerSlot}
+              title="Adaugă persoană"
+              className="h-[40px] sm:h-7 px-2 rounded-md border border-dashed border-gray-300 hover:border-brand-gold text-gray-500 hover:text-brand-navy text-[13px] sm:text-[11px] font-medium flex items-center gap-0.5 transition-colors cursor-pointer"
             >
-              <input
-                type="checkbox"
-                checked={signer1IsCurrentAgent}
-                onChange={(e) => onToggleSigner1IsCurrentAgent(e.target.checked)}
-                className="h-3.5 w-3.5 rounded border-gray-300 accent-brand-navy cursor-pointer"
-              />
-              <span>Agent curent</span>
-            </label>
+              <Plus size={12} />
+            </button>
           )}
+        </div>
 
-          {/* Signature placeholder button */}
+        {/* Available contact, property, and signature tags in one continuous paragraph */}
+        <div className="flex flex-wrap items-center gap-1">
+          {flatFields.map((field) => {
+            const token = formatBracketPlaceholder(field.key, activeSignerSlot);
+            return (
+              <button
+                key={token}
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => insertTokenAtCursor(token)}
+                title={`Inserează ${token} (${field.label})`}
+                className={`px-2 py-0.5 rounded border font-sans font-normal text-[14px] sm:text-[12px] transition-colors cursor-pointer flex items-center bg-gray-50 hover:bg-brand-gold/10 border-gray-200 hover:border-brand-gold/60 ${palette.text}`}
+              >
+                {token}
+              </button>
+            );
+          })}
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => insertTokenAtCursor(activeSignatureToken)}
-            className="ml-auto h-[40px] sm:h-7 px-2.5 rounded-md bg-brand-navy hover:bg-brand-navy-hover text-white text-[13px] sm:text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            title={`Inserează ${activeSignatureToken} (Semnătură Persoana ${activeSignerSlot})`}
+            className={`px-2 py-0.5 rounded border font-sans font-normal text-[14px] sm:text-[12px] transition-colors cursor-pointer flex items-center bg-gray-50 hover:bg-brand-gold/10 border-gray-200 hover:border-brand-gold/60 ${palette.text}`}
           >
-            <PenTool size={11} className="text-brand-gold" />
-            <span>{activeSignatureToken}</span>
+            {activeSignatureToken}
           </button>
-        </div>
-
-        {/* Available contact & property data fields (brackets & token only) */}
-        <div className="space-y-1.5">
-          {isActiveCurrentAgent && (
-            <div className="flex flex-wrap items-center gap-1">
-              <span className="text-[12px] sm:text-[10px] font-semibold text-gray-400 uppercase tracking-wide mr-1 min-w-[104px]">
-                Agent curent
-              </span>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => insertTokenAtCursor("[semnatura_agent1]")}
-                title="Inserează [semnatura_agent1] (Semnătură agent curent)"
-                className={`px-2 py-0.5 rounded border text-[13px] sm:text-[11px] font-mono transition-colors cursor-pointer flex items-center bg-gray-50 hover:bg-brand-gold/10 border-gray-200 hover:border-brand-gold/60 ${palette.text}`}
-              >
-                [semnatura_agent1]
-              </button>
-            </div>
-          )}
-
-          {groupedFields.map((section) => (
-            <div key={section.group} className="flex flex-wrap items-center gap-1">
-              <span className="text-[12px] sm:text-[10px] font-semibold text-gray-400 uppercase tracking-wide mr-1 min-w-[104px]">
-                {section.group}
-              </span>
-              {section.fields.map((field) => {
-                const token = formatBracketPlaceholder(field.key, activeSignerSlot);
-                return (
-                  <button
-                    key={token}
-                    type="button"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => insertTokenAtCursor(token)}
-                    title={`Inserează ${token} (${field.label})`}
-                    className={`px-2 py-0.5 rounded border text-[13px] sm:text-[11px] font-mono transition-colors cursor-pointer flex items-center bg-gray-50 hover:bg-brand-gold/10 border-gray-200 hover:border-brand-gold/60 ${palette.text}`}
-                  >
-                    {token}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
         </div>
       </div>
 

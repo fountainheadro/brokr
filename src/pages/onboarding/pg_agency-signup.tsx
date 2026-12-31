@@ -24,6 +24,7 @@ import type {
   ModuleId,
   SubscriptionPlanRecord,
 } from "../../core/subscription/typ_subscription";
+import { useScrollDirectionHeader } from "../../hooks/useScrollDirectionHeader";
 
 interface SubdomainCheckState {
   checking: boolean;
@@ -37,6 +38,7 @@ export const PgAgencySignup: React.FC = () => {
   const navigate = useNavigate();
   const { user, isLoading: isAuthLoading, loginWithGoogle, logout } = useAuth();
   const [isSigningIn, setIsSigningIn] = useState<boolean>(false);
+  const isHeaderVisible = useScrollDirectionHeader();
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [rootDomain, setRootDomain] = useState<string>("highline.ro");
@@ -350,7 +352,11 @@ export const PgAgencySignup: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#f9fafb] text-gray-900">
       {/* Top Bar */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-20">
+      <header
+        className={`bg-white border-b border-gray-200 sticky top-0 z-20 transition-transform duration-200 ease-out will-change-transform ${
+          isHeaderVisible ? "translate-y-0" : "-translate-y-full pointer-events-none"
+        }`}
+      >
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-[64px] sm:h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button

@@ -93,7 +93,8 @@
     "@types/react-dom": "^19.3.0",
     "@types/ws": "^8.18.1",
     "autoprefixer": "^10.4.21",
-    "tailwindcss": "^4.1.14"
+    "tailwindcss": "^4.1.14",
+    "vite-plugin-pwa": "^2.0.0"
   },
   "overrides": {
     "node-domexception": "file:./local-node-domexception"

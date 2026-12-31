@@ -1,23 +1,31 @@
 {
-  "short_name": "Brokr CRM",
-  "name": "Brokr CRM - Asistent Imobiliar",
+  "id": "/",
+  "short_name": "brokr.",
+  "name": "brokr. — CRM Imobiliar",
+  "description": "Platformă CRM imobiliară inteligentă pentru gestionarea proprietăților, lead-urilor, cererilor și contractelor.",
   "icons": [
     {
-      "src": "/icon-192.png",
+      "src": "/pwa-192x192.png",
       "type": "image/png",
       "sizes": "192x192",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "/icon-512.png",
+      "src": "/pwa-512x512.png",
       "type": "image/png",
       "sizes": "512x512",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
     }
   ],
   "start_url": "/",
-  "background_color": "#0f172a",
-  "theme_color": "#ea580c",
-  "display": "standalone",
-  "orientation": "portrait"
+  "scope": "/",
+  "background_color": "#051D35",
+  "theme_color": "#051D35",
+  "display": "standalone"
 }

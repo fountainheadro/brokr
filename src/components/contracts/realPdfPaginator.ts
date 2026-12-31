@@ -21,7 +21,7 @@ const MARGIN_BOTTOM = 54;
 const CONTENT_WIDTH = A4_WIDTH - MARGIN_X * 2;
 const EMPTY_LINE_HEIGHT = 14;
 
-const INLINE_SIG_TOKEN_REGEX = /\[(?:signature([1-5])|semnatura_agent(1))\]/gi;
+const INLINE_SIG_TOKEN_REGEX = /\[(?:(?:semnatura|signature)([1-5])|semnatura_agent(1))\]/gi;
 
 const PDF_FONT_FAMILY = "BrokrRealPdfLiberation";
 const FALLBACK_FONT_STACK = `"${PDF_FONT_FAMILY}", "Liberation Sans", Arial, Helvetica, sans-serif`;
@@ -100,7 +100,7 @@ function extractInlineSigOccurrences(text: string): InlineSigOccurrence[] {
       found.push({
         slot: n as SignerSlotIndex,
         isAgent,
-        rawToken: isAgent ? "[semnatura_agent1]" : `[signature${n}]`,
+        rawToken: m[0] || (isAgent ? "[semnatura_agent1]" : `[semnatura${n}]`),
       });
     }
   }

@@ -13,6 +13,7 @@ import {
   type SubmenuOverflowMenuItem,
 } from "../../molecules/common/mol_submenu-overflow-menu";
 import { sanitizeExternalHttpUrl } from "../../../utils/urlUtils";
+import { useScrollDirectionHeader } from "../../../hooks/useScrollDirectionHeader";
 
 export interface OrgPropertyDetailHeaderProps {
   isPublicShared: boolean;
@@ -44,6 +45,9 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
   }) => {
     const publicTabsContainerRef = useRef<HTMLDivElement | null>(null);
     const publicTabButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+    const isLogoBarVisible = useScrollDirectionHeader({
+      enabled: showTopNavbar,
+    });
 
     const centerActivePublicTab = useCallback(
       (behavior: ScrollBehavior) => {
@@ -98,7 +102,13 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
 
     if (isPublicShared) {
       return (
-        <header className="fixed top-0 left-0 right-0 w-full z-40 bg-white select-none shadow-none">
+        <header
+          className={`fixed top-0 left-0 right-0 w-full z-40 bg-white select-none shadow-none transition-transform duration-200 ease-out will-change-transform ${
+            showTopNavbar && !isLogoBarVisible
+              ? "-translate-y-[56px] sm:-translate-y-12"
+              : "translate-y-0"
+          }`}
+        >
           {showTopNavbar && (
             <div className="w-full h-[56px] sm:h-12 bg-white">
               <div className="w-full max-w-[1024px] mx-auto px-4 sm:px-6 lg:px-0 h-[56px] sm:h-12 flex items-center justify-between">
@@ -224,7 +234,13 @@ export const OrgPropertyDetailHeader: React.FC<OrgPropertyDetailHeaderProps> = R
     return (
       <>
         {showTopNavbar && (
-          <nav className="h-[56px] sm:h-12 shrink-0 bg-white border-b border-gray-200 select-none z-30">
+          <nav
+            className={`h-[56px] sm:h-12 shrink-0 bg-white border-b border-gray-200 select-none z-30 transition-[margin-top,opacity] duration-200 ease-out will-change-[margin-top] ${
+              isLogoBarVisible
+                ? "mt-0 opacity-100"
+                : "-mt-[56px] sm:-mt-12 opacity-0 pointer-events-none"
+            }`}
+          >
             <div className="w-full px-4 h-[56px] sm:h-12 flex items-center justify-between">
               <div className="flex items-center h-full">
                 <span className="font-title text-[26px] sm:text-[22px] font-extrabold tracking-tight text-brand-navy leading-none flex items-center">

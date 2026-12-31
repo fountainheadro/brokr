@@ -184,8 +184,8 @@ export function usePropertyDetailNavigation({
           return;
         }
 
-        const headerHeight =
-          document.querySelector("header")?.getBoundingClientRect().height || 77;
+        const headerRect = document.querySelector("header")?.getBoundingClientRect();
+        const headerHeight = headerRect ? Math.max(0, headerRect.bottom) : 77;
         const sectionGap =
           parseFloat(getComputedStyle(document.documentElement).fontSize) || 14;
         const triggerLine = headerHeight + sectionGap;
@@ -267,14 +267,21 @@ export function usePropertyDetailNavigation({
       if (!el) return;
 
       if (isPublicShared) {
-        const headerHeight =
-          document.querySelector("header")?.getBoundingClientRect().height || 77;
+        const headerEl = document.querySelector("header");
+        const headerRect = headerEl?.getBoundingClientRect();
+        const fullHeaderHeight = headerRect?.height || 96;
+        const tabsOnlyHeight = 48;
         const sectionGap =
           parseFloat(getComputedStyle(document.documentElement).fontSize) || 14;
-        const topOffset = headerHeight + sectionGap;
         const currentScroll =
           window.pageYOffset || document.documentElement.scrollTop || window.scrollY || 0;
-        const targetTop = el.getBoundingClientRect().top + currentScroll - topOffset;
+        const rawTargetY = el.getBoundingClientRect().top + currentScroll;
+        const isScrollingDown = rawTargetY - fullHeaderHeight > currentScroll;
+        const restingHeaderHeight = isScrollingDown
+          ? Math.min(fullHeaderHeight, tabsOnlyHeight)
+          : fullHeaderHeight;
+        const topOffset = restingHeaderHeight + sectionGap;
+        const targetTop = rawTargetY - topOffset;
         window.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
         return;
       }
